@@ -1,0 +1,189 @@
+package org.hypersona.sdk.rdf.jsonld;
+
+import org.hypersona.sdk.rdf.ModelWithId;
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
+import org.hypersona.sdk.rdf.utils.RdfUtils;
+import com.apicatalog.jsonld.JsonLd;
+import com.apicatalog.jsonld.JsonLdError;
+import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.document.JsonDocument;
+import com.apicatalog.jsonld.document.RdfDocument;
+import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.rdf.RdfDataset;
+import com.apicatalog.rdf.RdfResource;
+import com.apicatalog.rdf.RdfTriple;
+import jakarta.json.Json;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonArrayBuilder;
+import jakarta.json.JsonStructure;
+import lombok.extern.slf4j.Slf4j;
+import org.eclipse.rdf4j.model.Model;
+import org.eclipse.rdf4j.model.Resource;
+import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
+
+import java.net.URI;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * "Pretty prints" rdf in json-ld using a frame that is created based on a given context and the rdf graph itself.
+ *
+ * @throws JsonLdException when something goes wrong processing a Json-LD structure.
+ */
+@Slf4j
+public class RdfToJsonLdConverter {
+    private final DocumentLoader loader;
+    
+    public RdfToJsonLdConverter(DocumentLoader loader) {
+        this.loader = loader;
+    }
+    
+    public JsonStructure convert(RdfDataset rdf, Resource id, Context context) {
+        var expanded = fromRdf(rdf);
+        log.trace("Generated Json-LD before framing: {}", expanded);
+        return frame(expanded, rdf, id, context);
+    }
+    
+    /**
+     * Generates an expanded Json-LD structure from an RDF dataset.
+     */
+    public JsonArray expanded(RdfDataset rdf) {
+    	return fromRdf(rdf);
+    }
+
+    public JsonStructure convert(RdfDataset rdf, String id, Context context) {
+    	return convert(rdf, SimpleValueFactory.getInstance().createIRI(id), context);
+    }
+
+    public JsonStructure convert(ModelWithId rdf, Context context) {
+    	log.debug("Converting to Json-LD: {} (id: {})", rdf.getModel(), rdf.getIdResource());
+    	return convert(RdfUtils.fromModel(rdf.getModel()), rdf.getIdResource(), context);
+    }
+    
+    /**
+     * Converts the given model to JsonLD using the specified frame.
+     */
+    public JsonStructure convert(Model rdf, JsonStructure frame) {
+    	log.debug("Converting model of size {} to JsonLD...", rdf.size());
+        var expanded = fromRdf(RdfUtils.fromModel(rdf));
+        log.debug("Framing JsonLD model...");
+        return this.frame(expanded, JsonDocument.of(frame));
+    }
+    
+    private JsonStructure frame(JsonStructure json, RdfDataset rdf, Resource id, Context context) {
+    	return frame(json, createFrame(rdf, id, context));
+    }
+    
+    private JsonStructure frame(JsonStructure json, Document frame) {
+        try {
+        	var jc = frame.getJsonContent();
+        	if (log.isDebugEnabled() && jc.isPresent()) {
+	        	log.debug("Framing JSON structure using frame {}", jc);
+        	}
+            return JsonLd.frame(JsonDocument.of(json), frame)
+                         .loader(loader)
+                         .get();
+        } catch (JsonLdError e) {
+            throw new JsonLdException("Failed to frame rdf to json-ld", e);
+        }
+    }
+    
+    private JsonArray fromRdf(RdfDataset rdf) {
+        try {
+            return JsonLd.fromRdf(RdfDocument.of(rdf))
+                         .loader(loader)
+                         .get();
+        } catch (JsonLdError e) {
+            throw new JsonLdException("Failed to map rdf to json-array", e);
+        }
+    }
+    
+    /**
+     * Frame must include contexts and named graphs in the rdf.
+     * 
+     * The rdf.getGraphNames returns the resources names that will match
+     * the object of the default graphs triples. We can use the predicate
+     * of those to define what graphs we need in the frame.
+     */
+    private Document createFrame(RdfDataset rdf, Resource id, Context context) {
+    	var builder = new FrameBuilder()
+    			.id(id)
+    			.context(context.asJson());
+    	if (hasNonDefaultGraphs(rdf)) {
+    		getGraphs(rdf).forEach(builder::graph);
+    	}
+    	return JsonDocument.of(builder.build());
+    }
+    
+    private boolean hasNonDefaultGraphs(RdfDataset rdf) {
+        return rdf.getDefaultGraph()
+                  .toList()
+                  .stream()
+                  .anyMatch(tr -> isGraphTriple(tr, rdf));
+    }
+    
+    private Stream<String> getGraphs(RdfDataset rdf) {
+        return rdf.getDefaultGraph()
+                  .toList()
+                  .stream()
+                  .filter(tr -> isGraphTriple(tr, rdf))
+                  .map(RdfTriple::getPredicate)
+                  .map(RdfResource::getValue);
+    }
+    
+    private boolean isGraphTriple(RdfTriple triple, RdfDataset rdf) {
+        return rdf.getGraphNames().contains(triple.getObject());
+    }
+
+    public interface Context {
+        
+        JsonStructure asJson();
+        
+    }
+    
+    public static class JsonStructureContext implements Context {
+        private final JsonStructure json;
+        
+        private JsonStructureContext(JsonStructure json) {
+            this.json = json;
+        }
+        
+        @Override
+        public JsonStructure asJson() {
+            return json;
+        }
+        
+        public static Context of(JsonStructure json) {
+            return new JsonStructureContext(json);
+        }
+    }
+
+    /**
+     * Context builder that creates a context that is a list or uri's
+     */
+    public static class SimpleContextBuilder {
+        private final Set<String> contexts = new HashSet<>();
+        
+    	public SimpleContextBuilder addContext(String uri) {
+    	    contexts.add(uri);
+    		return this;
+    	}
+    	
+    	public SimpleContextBuilder addContext(URI uri) {
+    		return addContext(uri.toString());
+    	}
+    	
+    	public Context build() {
+    		return new JsonStructureContext(contexts.stream()
+    		                                        .reduce(Json.createArrayBuilder(),
+                                                            JsonArrayBuilder::add,
+    		                                                JsonArrayBuilder::addAll)
+    		                                        .build());
+    	}
+    }
+    
+    public SimpleContextBuilder contextBuilder() {
+    	return new SimpleContextBuilder();
+    }
+}

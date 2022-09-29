@@ -1,0 +1,83 @@
+package org.hypersona.sdk.rdf.jsonld;
+
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
+import org.hypersona.sdk.rdf.utils.RdfUtils;
+import com.apicatalog.jsonld.JsonLd;
+import com.apicatalog.jsonld.JsonLdError;
+import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.document.JsonDocument;
+import com.apicatalog.jsonld.http.media.MediaType;
+import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.rdf.RdfDataset;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.TreeNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.eclipse.rdf4j.model.Model;
+
+import java.io.StringReader;
+
+/**
+ * Converts an object (presumably parsed Json-LD) to an Rdf dataset.
+ *
+ * @throws JsonLdException when something goes wrong processing a Json-LD structure.
+ */
+public class JsonLdConverter { // TODO maybe it rename it to JsonLdToRdfConverter for clarity.
+	
+	private final DocumentLoader documentLoader;
+	private final ObjectMapper mapper;
+
+	public JsonLdConverter(DocumentLoader documentLoader) {
+		this(documentLoader, new ObjectMapper());
+	}
+
+	public JsonLdConverter(DocumentLoader documentLoader, ObjectMapper mapper) {
+		this.documentLoader = documentLoader;
+		this.mapper = mapper;
+	}
+	
+	/**
+	 * Converts the given Json string to an Rdf4j model
+	 */
+	public Model toRdf4jModel(String json) {
+		// We can't use Rdf4j Rio to parse directly from JsonLD because it only
+		// supports v1.0, so we use Titanium instead and then convert to Rdf4j.
+		return RdfUtils.toModel(toRdf(asDocument(json)));
+	}
+	
+	/**
+	 * Converts the given Json structure to an Rdf4j model
+	 */
+	public Model toRdf4jModel(TreeNode json) {
+		// Serialize to string, then back to a document.  This is not very efficient, 
+		// but due to the nature of Json parsing and the fact that sometimes the RDF is
+		// embedded in "regular" Json, we can't get the string representation at Jackson
+		// parsing moment.  The only possible alternative would be to traverse the 
+		// tree here and convert it directly into jakarta.json structure.  But this could
+		// lead to errors on version changes, so we opt for the safest (albeit probably
+		// slowest) way here.
+		try {
+            return toRdf4jModel(mapper.writeValueAsString(json));
+		} catch(JsonProcessingException ex) {
+		    throw new JsonLdException("Unable to write the json TreeNode to a string for further processing as Json-LD", ex);
+		}
+	}
+
+	RdfDataset toRdf(Document doc) {
+		try {
+            return JsonLd.toRdf(doc)
+            		     .loader(documentLoader)
+            		     .get();
+		} catch(JsonLdError ex) {
+		    throw new JsonLdException("Unable to convert Json-LD to RDF", ex);
+		}
+	}
+	
+	private Document asDocument(String json) {
+		try (var r = new StringReader(json)) {
+			return JsonDocument.of(MediaType.JSON_LD, r);
+		}
+		catch(JsonLdError ex) {
+			throw new JsonLdException("Unable to parse Json-LD", ex);
+		}
+	}
+}

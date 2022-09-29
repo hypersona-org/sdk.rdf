@@ -1,0 +1,127 @@
+[
+  {
+    "@id": "https://vc.pod.datanutsbedrijf.be/vc/4fd17f92-3769-4d94-9363-2a7026bd1cbd",
+    "@type": [
+      "https://www.w3.org/2018/credentials#VerifiableCredential",
+      "http://www.w3.org/ns/solid/vc#SolidAccessGrant"
+    ],
+    "https://www.w3.org/2018/credentials#credentialStatus": [
+      {
+        "@id": "https://vc.pod.datanutsbedrijf.be/status/hc3l#0",
+        "https://w3id.org/vc-revocation-list-2020#revocationListCredential": [
+          {
+            "@id": "https://vc.pod.datanutsbedrijf.be/status/hc3l"
+          }
+        ],
+        "https://w3id.org/vc-revocation-list-2020#revocationListIndex": [
+          {
+            "@value": "0"
+          }
+        ],
+        "@type": [
+          "https://w3id.org/vc-revocation-list-2020#RevocationList2020Status"
+        ]
+      }
+    ],
+    "https://www.w3.org/2018/credentials#credentialSubject": [
+      {
+        "@id": "https://datasubject.example/webid",
+        "https://w3id.org/GConsent#providedConsent": [
+          {
+            "http://www.w3.org/ns/auth/acl#mode": [
+              {
+                "@id": "http://www.w3.org/ns/auth/acl#Read"
+              },
+              {
+                "@id": "http://www.w3.org/ns/auth/acl#Write"
+              },
+              {
+                "@id": "http://www.w3.org/ns/auth/acl#Append"
+              }
+            ],
+            "https://w3id.org/GConsent#hasStatus": [
+              {
+                "@id": "https://w3id.org/GConsent#ConsentStatusExplicitlyGiven"
+              }
+            ],
+            "https://w3id.org/GConsent#isProvidedTo": [
+              {
+                "@id": "https://datacontroller.example/webid"
+              }
+            ],
+            "https://w3id.org/GConsent#forPersonalData": [
+              {
+                "@id": "https://storage.pod.datanutsbedrijf.be/a3134e31-b794-4f45-b466-50335379d9a3/looncredential/"
+              }
+            ],
+            "https://w3id.org/GConsent#forPurpose": [
+              {
+                "@id": "https://solid.data.vlaanderen.be/id/concept/Purpose/Randstad-Sollicitatie"
+              }
+            ],
+            "https://solid.data.vlaanderen.be/ns/access#originalAccessRequest": [
+              {
+                "@value": "https://vc.pod.datanutsbedrijf.be/vc/8c61e2d3-a36a-426a-a644-28c50e07853c"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "https://www.w3.org/2018/credentials#expirationDate": [
+      {
+        "@value": "2023-07-08T22:00:00.000Z",
+        "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+      }
+    ],
+    "https://www.w3.org/2018/credentials#issuanceDate": [
+      {
+        "@value": "2023-07-01T22:00:00.000Z",
+        "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+      }
+    ],
+    "https://www.w3.org/2018/credentials#issuer": [
+      {
+        "@id": "https://vc.pod.datanutsbedrijf.be"
+      }
+    ],
+    "https://w3id.org/security#proof": [
+      {
+        "@graph": [
+          {
+            "@type": [
+              "https://w3id.org/security#Ed25519Signature2020"
+            ],
+            "http://purl.org/dc/terms/created": [
+              {
+                "@value": "2023-07-01T22:00:00.000Z",
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+              }
+            ],
+            "https://w3id.org/security#domain": [
+              {
+                "@value": "solid"
+              }
+            ],
+            "https://w3id.org/security#proofPurpose": [
+              {
+                "@id": "https://w3id.org/security#assertionMethod"
+              }
+            ],
+            "https://w3id.org/security#proofValue": [
+              {
+                "@value": "ur3PYzz5ZkRI1tfiHixRJ4JuARVQe8ErDU-SyN6FaOBnV74pPrUlitTrAqRghtdMZUDJQR-ia0rxBatzuoWCDw",
+                "@type": "https://w3id.org/security#multibase"
+              }
+            ],
+            "https://w3id.org/security#verificationMethod": [
+              {
+                "@id": "https://vc.pod.datanutsbedrijf.be/key/96fa975b-6bb8-352a-b672-354a14d97ff8"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
