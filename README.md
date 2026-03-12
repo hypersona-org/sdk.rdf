@@ -52,6 +52,26 @@ person.getName();            // "Alice"
 person.getEmail();           // Optional["alice@example.org"]
 ```
 
+#### Mutating RDF through Proxies
+
+Add setter methods to your interface (same `@Predicate`, `void` return, one parameter) and use `asMutable()`:
+
+```java
+@Rdf
+public interface Person extends RdfReaderAware {
+    @Id String getId();
+    @Predicate("https://schema.org/name") String getName();
+    @Predicate("https://schema.org/name") void setName(String name);
+    @Reader RdfReader getReader();
+}
+
+var mutable = reader.asMutable(Person.class);
+mutable.setName("Bob");
+Model updated = mutable.getReader().getModel();
+```
+
+The original model is never modified — `asMutable()` works on a clone.
+
 ### Building RDF Models
 
 Use `AbstractRdfBuilder` to construct RDF programmatically:

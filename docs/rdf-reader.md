@@ -11,7 +11,8 @@ The [`RdfReader`](../src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) 
 | `hasStatements()` | Checks whether the underlying model contains any data |
 | `getQuad(Query)` | Returns a single `Quad` matching the query |
 | `getQuads(Query)` | Returns all `Quad`s matching the query |
-| `as(Class<T>)` | Binds the reader to an annotated proxy interface |
+| `as(Class<T>)` | Binds the reader to an annotated proxy interface (read-only) |
+| `asMutable(Class<T>)` | Binds the reader to a mutable proxy backed by a cloned model |
 | `asOptional(Class<T>)` | Returns an `Optional` proxy, empty if type validation fails |
 | `subModelReaderById(String)` | Extracts a sub-model by subject IRI |
 | `subModelReaderByPredicate(String)` | Extracts a sub-model by predicate |
@@ -134,6 +135,69 @@ credential.validate();
 
 String issuer = credential.getIssuer();
 int index = credential.getCredentialStatus().getRevocationListIndex();
+```
+
+### Mutable Proxies
+
+By default, proxies created with `as()` are read-only. To mutate the underlying RDF model through a proxy, use `asMutable()`. This creates a proxy backed by a **cloned model** — the original `RdfReader`'s model is never modified.
+
+Setter methods are detected automatically: any `@Predicate`-annotated method with a `void` return type and exactly one parameter is treated as a setter.
+
+```java
+@Rdf
+public interface Person extends RdfReaderAware {
+    @Id String getId();
+
+    @Predicate("https://schema.org/name")
+    String getName();
+
+    @Predicate("https://schema.org/name")
+    void setName(String name);
+
+    @Predicate("https://schema.org/email")
+    Optional<String> getEmail();
+
+    @Predicate("https://schema.org/email")
+    void setEmail(String email);
+
+    @Reader RdfReader getReader();
+}
+```
+
+```java
+// Read-only (unchanged behavior)
+var person = reader.as(Person.class);
+person.getName();  // works as before
+person.setName("Alice");  // throws UnsupportedOperationException
+
+// Mutable
+var mutable = reader.asMutable(Person.class);
+mutable.setName("Alice");
+mutable.setEmail("alice@example.com");
+mutable.getName();  // "Alice"
+
+// The original model is untouched
+reader.as(Person.class).getName();  // still the original value
+
+// Retrieve the updated model
+Model updated = mutable.getReader().getModel();
+```
+
+#### Setter behavior
+
+| Operation | Effect |
+|-----------|--------|
+| Set a scalar value (`String`, `Integer`, `OffsetDateTime`) | Removes existing value for that predicate, adds the new one |
+| Set `null` | Removes all statements for that subject + predicate |
+| Set a `List<T>` | Full replacement — removes all existing values, adds each element |
+| Set a nested `@Rdf` proxy | Links the subject to the nested proxy's subject IRI and merges its model statements |
+
+#### DynamicResolver support
+
+`asMutable()` also accepts a `DynamicResolver` for IRI remapping, matching the `as()` API:
+
+```java
+var mutable = reader.asMutable(Person.class, myResolver);
 ```
 
 ### Proxy Equivalence

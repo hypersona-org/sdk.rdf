@@ -7,10 +7,14 @@ import org.hypersona.sdk.rdf.reader.annotations.Rdf;
 import org.hypersona.sdk.rdf.reader.annotations.Reader;
 import org.eclipse.rdf4j.model.Resource;
 
+import org.eclipse.rdf4j.model.IRI;
+import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
+
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Proxy;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.function.BiFunction;
@@ -62,6 +66,10 @@ class RdfReaderInvocationHandler implements InvocationHandler {
         else if(isReader(method)) {
             return getReader(method);
         }
+        else if(isSetter(method)) {
+            setFromPredicate(method, args[0]);
+            return null;
+        }
         else if(isPredicate(method)) {
             return getFromPredicate(method);
         }
@@ -106,8 +114,18 @@ class RdfReaderInvocationHandler implements InvocationHandler {
         return method.isAnnotationPresent(Predicate.class);
     }
 
+    private boolean isSetter(Method method) {
+        return isPredicate(method) &&
+               method.getParameterCount() == 1 &&
+               method.getReturnType().equals(Void.TYPE);
+    }
+
+    private boolean isPredicateGetter(Method method) {
+        return isPredicate(method) && method.getParameterCount() == 0;
+    }
+
     private boolean isDataBinding(Method method) {
-        return isId(method) || isPredicate(method) || isReader(method);
+        return isId(method) || isPredicateGetter(method) || isReader(method);
     }
 
     private List<Method> getDataBindingMethods() {
@@ -214,6 +232,82 @@ class RdfReaderInvocationHandler implements InvocationHandler {
         throw new IllegalStateException("Incorrect return type for method %s, expected is a RdfReader".formatted(method));
     }
     
+    RdfReader getReaderInstance() {
+        return reader;
+    }
+
+    private void setFromPredicate(Method method, Object value) {
+        if (!(reader instanceof MutableRdfReader mutableReader)) {
+            throw new UnsupportedOperationException(
+                    "Cannot call setter on a read-only proxy. Use asMutable() to create a mutable proxy.");
+        }
+
+        var predicate = getPredicate(method);
+        var predicateIri = SimpleValueFactory.getInstance().createIRI(predicate);
+        var subject = reader.getIdResource();
+        var paramType = method.getParameterTypes()[0];
+
+        if (value == null) {
+            mutableReader.setLiteral(subject, predicateIri, null);
+        } else if (paramType.isAssignableFrom(List.class)) {
+            setListValue(mutableReader, subject, predicateIri, (List<?>) value, method);
+        } else if (isProxy(paramType)) {
+            setProxyValue(mutableReader, subject, predicateIri, value);
+        } else {
+            mutableReader.setLiteral(subject, predicateIri, value);
+        }
+    }
+
+    private void setListValue(MutableRdfReader mutableReader, Resource subject, IRI predicateIri, List<?> values, Method method) {
+        var genericType = getGenericParameterType(method);
+        if (genericType != null && isProxy(genericType)) {
+            // List of proxies: remove all existing, then add each proxy's subject link and merge its model
+            mutableReader.getModel().remove(subject, predicateIri, null);
+            for (Object item : values) {
+                if (item != null) {
+                    var handler = getProxyHandler(item);
+                    if (handler != null) {
+                        var nestedReader = handler.getReaderInstance();
+                        mutableReader.getModel().add(subject, predicateIri, nestedReader.getIdResource());
+                        mutableReader.mergeModel(nestedReader.getModel());
+                    }
+                }
+            }
+        } else {
+            mutableReader.setLiterals(subject, predicateIri, values);
+        }
+    }
+
+    private void setProxyValue(MutableRdfReader mutableReader, Resource subject, IRI predicateIri, Object value) {
+        var handler = getProxyHandler(value);
+        if (handler != null) {
+            var nestedReader = handler.getReaderInstance();
+            mutableReader.setResource(subject, predicateIri, nestedReader.getIdResource());
+            mutableReader.mergeModel(nestedReader.getModel());
+        }
+    }
+
+    private static RdfReaderInvocationHandler getProxyHandler(Object proxyInstance) {
+        if (Proxy.isProxyClass(proxyInstance.getClass())) {
+            var handler = Proxy.getInvocationHandler(proxyInstance);
+            if (handler instanceof RdfReaderInvocationHandler rdfHandler) {
+                return rdfHandler;
+            }
+        }
+        return null;
+    }
+
+    private Class<?> getGenericParameterType(Method method) {
+        var genericType = method.getGenericParameterTypes()[0];
+        if (genericType instanceof ParameterizedType parameterized) {
+            var typeArg = parameterized.getActualTypeArguments()[0];
+            if (typeArg instanceof Class<?> cls) {
+                return cls;
+            }
+        }
+        return null;
+    }
+
     private Object getFromPredicate(Method method) {
         var predicate = getPredicate(method);
         if(isList(method)) {
