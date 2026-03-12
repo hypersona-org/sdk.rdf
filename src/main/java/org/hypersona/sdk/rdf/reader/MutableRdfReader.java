@@ -71,17 +71,13 @@ public class MutableRdfReader extends RdfReader {
     }
 
     private Value toRdfValue(Object value) {
-        if (value instanceof String s) {
-            return VF.createLiteral(s);
-        } else if (value instanceof Integer i) {
-            return VF.createLiteral(i);
-        } else if (value instanceof OffsetDateTime odt) {
-            return VF.createLiteral(odt);
-        } else if (value instanceof Value v) {
-            return v;
-        } else {
-            return VF.createLiteral(value.toString());
-        }
+      return switch (value) {
+        case String s -> VF.createLiteral(s);
+        case Integer i -> VF.createLiteral(i);
+        case OffsetDateTime odt -> VF.createLiteral(odt);
+        case Value v -> v;
+        default -> VF.createLiteral(value.toString());
+      };
     }
 
     private static Model cloneModel(Model model) {
