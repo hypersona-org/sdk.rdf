@@ -1,0 +1,319 @@
+package org.hypersona.sdk.rdf.reader;
+
+import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
+import org.hypersona.sdk.rdf.reader.annotations.Id;
+import org.hypersona.sdk.rdf.reader.annotations.Predicate;
+import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.reader.annotations.Reader;
+import org.eclipse.rdf4j.model.Resource;
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.function.BiFunction;
+
+class RdfReaderInvocationHandler implements InvocationHandler {
+    private final RdfReader reader;
+    private final DynamicResolver resolver;
+    private final Class<?> rdfClass;
+
+    // to extend how the invocation handler retrieves types
+    // add methods to GETTERS or LIST_GETTERS
+    private static final Map<Class<?>, BiFunction<RdfReader, String, ?>> GETTERS = Map.of(
+            String.class,           InvocationHandlerUtils::getString,
+            OffsetDateTime.class,   InvocationHandlerUtils::getOffsetDatetime,
+            Integer.class,          InvocationHandlerUtils::getInt,
+            int.class,              InvocationHandlerUtils::getInt,
+            Quad.class,             InvocationHandlerUtils::getQuad,
+            RdfReader.class,        InvocationHandlerUtils::getRdfReader);
+
+    private static final Map<Class<?>, BiFunction<RdfReader, String, ?>> LIST_GETTERS = Map.of(
+            String.class,           InvocationHandlerUtils::getStrings,
+            Quad.class,             InvocationHandlerUtils::getQuads,
+            RdfReader.class,        InvocationHandlerUtils::getRdfReaders);
+    
+    RdfReaderInvocationHandler(RdfReader reader, DynamicResolver resolver, Class<?> rdfClass) {
+        this.reader = reader;
+        this.resolver = resolver;
+        this.rdfClass = rdfClass;
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if(isId(method)) {
+            return getId(method);
+        }
+        else if(isToString(method)) {
+            return toStringValue();
+        }
+        else if(isEquals(method)) {
+            return isEqualTo(proxy, args[0]);
+        }
+        else if(isHashCode(method)) {
+            return computeHashCode(proxy);
+        }
+        else if(isValidate(method)) {
+            validate(proxy);
+            return null;
+        }
+        else if(isReader(method)) {
+            return getReader(method);
+        }
+        else if(isPredicate(method)) {
+            return getFromPredicate(method);
+        }
+        else {
+            throw new IllegalStateException("Method %s is missing a predicate or id annotation".formatted(method));
+        }
+    }
+    
+    private boolean isId(Method method) {
+        return method.isAnnotationPresent(Id.class);
+    }
+    
+    private boolean isToString(Method method) {
+        return method.getName().equals("toString") &&
+               method.getReturnType().equals(String.class) &&
+               method.getParameterCount() == 0;
+    }
+
+    private boolean isEquals(Method method) {
+        return method.getName().equals("equals") &&
+                method.getReturnType().equals(Boolean.TYPE) &&
+                method.getParameterCount() == 1;
+    }
+
+    private boolean isHashCode(Method method) {
+        return method.getName().equals("hashCode") &&
+                method.getReturnType().equals(Integer.TYPE) &&
+                method.getParameterCount() == 0;
+    }
+
+    private boolean isValidate(Method method) {
+        return method.getName().equals("validate") &&
+                method.getReturnType().equals(Void.TYPE) &&
+                method.getParameterCount() == 0;
+    }
+    
+    private boolean isReader(Method method) {
+        return method.isAnnotationPresent(Reader.class);
+    }
+    
+    private boolean isPredicate(Method method) {
+        return method.isAnnotationPresent(Predicate.class);
+    }
+
+    private boolean isDataBinding(Method method) {
+        return isId(method) || isPredicate(method) || isReader(method);
+    }
+
+    private List<Method> getDataBindingMethods() {
+        return Arrays.stream(rdfClass.getMethods())
+                .filter(this::isDataBinding)
+                .toList();
+    }
+
+    private Object getId(Method method) {
+        if(method.getReturnType().equals(String.class)) {
+            return reader.getId();
+        }
+        else if(method.getReturnType().equals(Resource.class)) {
+            return reader.getIdResource();
+        }
+        throw new IllegalStateException("Incorrect return type for method %s, expected is a String or a Resource".formatted(method));
+    }
+    
+    private String toStringValue() {
+        return reader.toString();
+    }
+
+    private Boolean isEqualTo(Object proxy, Object other) throws InvocationTargetException, IllegalAccessException {
+        if(!proxy.getClass().equals(other.getClass())) {
+            return false;
+        }
+
+        for(var method : getDataBindingMethods()) {
+            if(!Objects.equals(method.invoke(proxy), method.invoke(other))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private int computeHashCode(Object proxy) {
+        return Arrays.hashCode(getDataBindingMethods().stream().map(m -> {
+            try {
+                return m.invoke(proxy);
+            } catch (IllegalAccessException | InvocationTargetException ex) {
+                throw new IllegalStateException("Failed to compute hashCode for proxy due to exceptions thrown by data binding method: %s".formatted(m.getName()), ex);
+            }
+        }).toArray());
+    }
+
+    private void validate(Object proxy) throws IllegalAccessException {
+        for(var method : getDataBindingMethods()) {
+            Object value;
+            try {
+                value = method.invoke(proxy);
+            } catch(InvocationTargetException ex) {
+                throw new InvalidRdfProxyException("Value for binding '%s' could not be parsed".formatted(method.getName()), ex.getCause());
+            }
+
+            if(value == null) {
+                throw new InvalidRdfProxyException("Value for binding '%s' is null".formatted(method.getName()));
+            } else {
+                var returnType = method.getReturnType();
+                if(isProxy(returnType)) {
+                    validateSubproxy(value, returnType, method);
+                } else if(isProxyList(method)) {
+                    var genericType = getGenericType(method);
+                    for(Object item : (List<?>) value) {
+                        validateSubproxy(item, genericType, method);
+                    }
+                }
+            }
+        }
+    }
+
+    private void validateSubproxy(Object subproxy, Class<?> type, Method method) throws IllegalAccessException {
+        var validateMethod = getValidateMethod(type);
+        if(validateMethod.isPresent()) {
+            try {
+                validateMethod.get().invoke(subproxy);
+            } catch(InvocationTargetException ex) {
+                if(ex.getCause() instanceof InvalidRdfProxyException) {
+                    throw new InvalidRdfProxyException("Value for binding '%s' is an invalid sub-proxy (%s)".formatted(method.getName(), method.getReturnType().getName()), ex);
+                } else {
+                    throw new IllegalStateException("BUG: validate method threw some exception other than an InvalidRdfProxyException: %s".formatted(ex.getCause().getClass().getName()), ex);
+                }
+            }
+        }
+    }
+
+    private Optional<Method> getValidateMethod(Class<?> type) {
+        try {
+            var method = type.getMethod("validate");
+            if(isValidate(method)) {
+                return Optional.of(method);
+            } else {
+                return Optional.empty();
+            }
+        } catch (NoSuchMethodException e) {
+            return Optional.empty();
+        }
+    }
+    
+    private Object getReader(Method method) {
+        if(method.getReturnType().equals(RdfReader.class)) {
+            return reader;
+        }
+        throw new IllegalStateException("Incorrect return type for method %s, expected is a RdfReader".formatted(method));
+    }
+    
+    private Object getFromPredicate(Method method) {
+        var predicate = getPredicate(method);
+        if(isList(method)) {
+            return createList(predicate, method);
+        }
+        if(isOptional(method)) {
+            return createOptionalValue(predicate, getGenericType(method));
+        }
+
+        return createValue(predicate, method.getReturnType());
+    }
+    
+    private String getPredicate(Method method) {
+        return Optional.ofNullable(method.getAnnotation(Predicate.class))
+                       .map(Predicate::value)
+                       .map(resolver::resolve)
+                       .orElseThrow(() -> new IllegalArgumentException("No Predicate annotation found on method " + method));
+    }
+    
+    private boolean isList(Method method) {
+        return isReturnType(List.class, method);
+    }
+    
+    private boolean isOptional(Method method) {
+        return isReturnType(Optional.class, method);
+    }
+    
+    private boolean isProxyList(Method method) {
+        var type = method.getReturnType();
+        if(type.isAssignableFrom(List.class)) {
+            return getGenericType(method).isAnnotationPresent(Rdf.class);
+        }
+        return false;
+    }
+    
+    private boolean isProxy(Class<?> type) {
+        return type.isAnnotationPresent(Rdf.class);
+    }
+    
+    private boolean isReturnType(Class<?> cl, Method method) {
+        return method.getReturnType().isAssignableFrom(cl);
+    }
+    
+    private Class<?> getGenericType(Method method) {
+        var genericType = (ParameterizedType) method.getGenericReturnType();
+        return (Class<?>) genericType.getActualTypeArguments()[0];
+    }
+    
+    private Object createListProxy(String predicate, Method method) {
+        var proxy = getGenericType(method);
+        return InvocationHandlerUtils.getListIds(reader, predicate)
+                                     .stream()
+                                     .map(reader::subModelReaderById)
+                                     .map(r -> r.as(proxy))
+                                     .toList();
+    }
+    
+    private Object createProxy(String predicate, Class<?> returnType) {
+        return Optional.of(reader.subModelReaderByPredicate(predicate))
+                       .filter(RdfReader::hasStatements)
+                       .map(r -> r.as(returnType, resolver))
+                       .orElse(null);
+    }
+
+    private Optional<?> createOptionalProxy(String predicate, Class<?> returnType) {
+        return Optional.of(reader.subModelReaderByPredicate(predicate))
+                .filter(RdfReader::hasStatements)
+                .flatMap(r -> r.asOptional(returnType, resolver));
+    }
+    
+    private Object createList(String predicate, Method method) {
+        var type = getGenericType(method);
+        if(isProxyList(method)) {
+            return createListProxy(predicate, method);
+        }
+        return getListGetterFunction(type).apply(reader, predicate);
+    }
+    
+    private Object createValue(String predicate, Class<?> returnType) {
+        if(isProxy(returnType)) {
+            return createProxy(predicate, returnType);
+        }
+        return getGetterFunction(returnType).apply(reader, predicate);
+    }
+
+    private Optional<?> createOptionalValue(String predicate, Class<?> returnType) {
+        if(isProxy(returnType)) {
+            return createOptionalProxy(predicate, returnType);
+        }
+        return Optional.ofNullable(getGetterFunction(returnType).apply(reader, predicate));
+    }
+    
+    private BiFunction<RdfReader, String, ?> getListGetterFunction(Class<?> cls) {
+        return Optional.ofNullable(LIST_GETTERS.get(cls))
+                       .orElseThrow(() -> new IllegalArgumentException("%s has no registered functions to retrieve a list of %s types".formatted(getClass().getSimpleName(), cls)));
+    }
+    
+    private BiFunction<RdfReader, String, ?> getGetterFunction(Class<?> cls) {
+        return Optional.ofNullable(GETTERS.get(cls))
+                       .orElseThrow(() -> new IllegalArgumentException("%s has no registered functions to retrieve %s types".formatted(getClass().getSimpleName(), cls)));
+    }
+    
+}

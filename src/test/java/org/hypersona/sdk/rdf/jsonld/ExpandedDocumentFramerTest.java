@@ -1,0 +1,43 @@
+package org.hypersona.sdk.rdf.jsonld;
+
+import org.hypersona.sdk.rdf.DocumentLoaderHelper;
+import com.apicatalog.jsonld.JsonLd;
+import com.apicatalog.jsonld.JsonLdError;
+import com.apicatalog.jsonld.document.JsonDocument;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+class ExpandedDocumentFramerTest {
+
+    @Test
+    void frameExpandedDocument() throws IOException, JsonLdError {
+        var expandedDocument = parseResource("/data/access-grant-expanded.jsonld");
+        var frame = parseResource("/data/access-grant-frame.jsonld");
+        var expandedFrame = parseResource("/data/access-grant-frame-expanded.jsonld");
+
+        var loader = DocumentLoaderHelper.createTestInstance();
+        var expandedFrameDocument = new ExpandedDocument(frame, expandedFrame.getJsonContent()
+                .orElseThrow(() -> new RuntimeException("Expanded frame has no JSON content"))
+                .asJsonArray());
+        var rdf = JsonLd.toRdf(expandedDocument).loader(loader).get();
+        var converter = new RdfToJsonLdConverter(loader);
+        var expandedInput = new ExpandedDocument(expandedDocument, converter.expanded(rdf));
+
+        var options = new com.apicatalog.jsonld.JsonLdOptions();
+        options.setDocumentLoader(loader);
+        var framed = new ExpandedDocumentFramer(expandedInput, expandedFrameDocument, options)
+                .frame();
+
+        assertNotNull(framed);
+    }
+
+    private static JsonDocument parseResource(String path) throws IOException, JsonLdError {
+        try (var is = PerformanceTest.class.getResourceAsStream(path)) {
+            assertNotNull(is);
+            return JsonDocument.of(is);
+        }
+    }
+}
