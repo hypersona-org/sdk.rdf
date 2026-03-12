@@ -261,14 +261,14 @@ class RdfReaderInvocationHandler implements InvocationHandler {
     private void setListValue(MutableRdfReader mutableReader, Resource subject, IRI predicateIri, List<?> values, Method method) {
         var genericType = getGenericParameterType(method);
         if (genericType != null && isProxy(genericType)) {
-            // List of proxies: link each proxy's subject and merge its model
+            // List of proxies: remove all existing, then add each proxy's subject link and merge its model
             mutableReader.getModel().remove(subject, predicateIri, null);
             for (Object item : values) {
                 if (item != null) {
                     var handler = getProxyHandler(item);
                     if (handler != null) {
                         var nestedReader = handler.getReaderInstance();
-                        mutableReader.setResource(subject, predicateIri, nestedReader.getIdResource());
+                        mutableReader.getModel().add(subject, predicateIri, nestedReader.getIdResource());
                         mutableReader.mergeModel(nestedReader.getModel());
                     }
                 }

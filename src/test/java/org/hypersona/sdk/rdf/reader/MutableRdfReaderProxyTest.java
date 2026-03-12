@@ -1,11 +1,13 @@
 package org.hypersona.sdk.rdf.reader;
 
 import org.hypersona.sdk.rdf.JsonLdHelper;
+import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
 import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
 import org.hypersona.sdk.rdf.reader.annotations.Reader;
+import org.hypersona.sdk.rdf.reader.annotations.Type;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.junit.jupiter.api.Nested;
@@ -67,6 +69,31 @@ class MutableRdfReaderProxyTest {
         @Predicate("uri:name") String getName();
         @Predicate("uri:name") void setName(String name);
         void validate();
+    }
+
+    @Rdf
+    public interface PersonWithAddresses extends RdfReaderAware {
+        @Id String getId();
+        @Predicate("uri:address") List<Address> getAddresses();
+        @Predicate("uri:address") void setAddresses(List<Address> addresses);
+        @Reader RdfReader getReader();
+    }
+
+    @Rdf
+    @Type("uri:typed-person")
+    public interface TypedPerson extends RdfReaderAware {
+        @Id String getId();
+        @Predicate("uri:name") String getName();
+        @Predicate("uri:name") void setName(String name);
+        @Reader RdfReader getReader();
+    }
+
+    @Rdf
+    public interface PersonWithIntTags extends RdfReaderAware {
+        @Id String getId();
+        @Predicate("uri:score") List<String> getScores();
+        @Predicate("uri:score") void setScores(List<String> scores);
+        @Reader RdfReader getReader();
     }
 
     @Nested
@@ -328,6 +355,341 @@ class MutableRdfReaderProxyTest {
             person.setAddress(null);
 
             assertThat(person.getAddress(), is(nullValue()));
+        }
+    }
+
+    @Rdf
+    public interface PersonWithLong extends RdfReaderAware {
+        @Id String getId();
+        @Predicate("uri:bignum") Long getBignum();
+        @Predicate("uri:bignum") void setBignum(Long bignum);
+        @Reader RdfReader getReader();
+    }
+
+    @Nested
+    class FallbackTypeConversion {
+
+        @Test
+        void setUnknownTypeUsesToStringFallback() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1" }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(PersonWithLong.class);
+            person.setBignum(999L);
+
+            // Verify via model since Long isn't a registered getter type
+            var vf = SimpleValueFactory.getInstance();
+            var stmts = person.getReader().getModel().filter(
+                    vf.createIRI("uri:person-1"),
+                    vf.createIRI("uri:bignum"),
+                    null);
+            assertThat(stmts.size(), is(equalTo(1)));
+            assertThat(stmts.iterator().next().getObject().stringValue(), is(equalTo("999")));
+        }
+    }
+
+    @Nested
+    class ScalarSettersOverwrite {
+
+        @Test
+        void overwriteExistingValueMultipleTimes() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:name": "Alice" }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(Person.class);
+            person.setName("Bob");
+            person.setName("Charlie");
+
+            assertThat(person.getName(), is(equalTo("Charlie")));
+        }
+
+        @Test
+        void setMultipleFieldsIndependently() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:name": "Alice", "uri:age": 25 }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(Person.class);
+            person.setName("Bob");
+            person.setAge(42);
+
+            assertAll(
+                    () -> assertThat(person.getName(), is(equalTo("Bob"))),
+                    () -> assertThat(person.getAge(), is(equalTo(42))));
+        }
+    }
+
+    @Nested
+    class ListOfProxiesSetters {
+
+        @Test
+        void setListOfProxies() {
+            var addr1Reader = readerFor("""
+                    { "@id": "uri:addr-1", "uri:street": "First St" }
+                    """, "uri:addr-1");
+            var addr1 = addr1Reader.asMutable(Address.class);
+
+            var addr2Reader = readerFor("""
+                    { "@id": "uri:addr-2", "uri:street": "Second St" }
+                    """, "uri:addr-2");
+            var addr2 = addr2Reader.asMutable(Address.class);
+
+            var personReader = readerFor("""
+                    { "@id": "uri:person-1" }
+                    """, "uri:person-1");
+            var person = personReader.asMutable(PersonWithAddresses.class);
+            person.setAddresses(List.of(addr1, addr2));
+
+            var addresses = person.getAddresses();
+            assertThat(addresses, hasSize(2));
+            var streets = addresses.stream().map(Address::getStreet).toList();
+            assertThat(streets, containsInAnyOrder("First St", "Second St"));
+        }
+
+        @Test
+        void setEmptyListOfProxiesRemovesAll() {
+            var personReader = readerFor("""
+                    {
+                        "@id": "uri:person-1",
+                        "uri:address": [{
+                            "@id": "uri:addr-1",
+                            "uri:street": "First St"
+                        }]
+                    }
+                    """, "uri:person-1");
+            var person = personReader.asMutable(PersonWithAddresses.class);
+            person.setAddresses(List.of());
+
+            assertThat(person.getAddresses(), is(empty()));
+        }
+
+        @Test
+        void replaceExistingListOfProxies() {
+            var personReader = readerFor("""
+                    {
+                        "@id": "uri:person-1",
+                        "uri:address": [{
+                            "@id": "uri:addr-1",
+                            "uri:street": "Old St"
+                        }]
+                    }
+                    """, "uri:person-1");
+            var person = personReader.asMutable(PersonWithAddresses.class);
+
+            var newAddrReader = readerFor("""
+                    { "@id": "uri:addr-new", "uri:street": "New St" }
+                    """, "uri:addr-new");
+            var newAddr = newAddrReader.asMutable(Address.class);
+            person.setAddresses(List.of(newAddr));
+
+            var addresses = person.getAddresses();
+            assertThat(addresses, hasSize(1));
+            assertThat(addresses.get(0).getStreet(), is(equalTo("New St")));
+        }
+    }
+
+    @Nested
+    class AsMutableWithDynamicResolver {
+
+        @Test
+        void asMutableWithResolver() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:resolved:name": "Alice" }
+                    """, "uri:person-1");
+
+            DynamicResolver resolver = iri -> iri.replace("uri:name", "uri:resolved:name");
+            var person = reader.asMutable(Person.class, resolver);
+
+            assertThat(person.getName(), is(equalTo("Alice")));
+        }
+
+        @Test
+        void asMutableWithResolverSetterWorks() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:resolved:name": "Alice" }
+                    """, "uri:person-1");
+
+            DynamicResolver resolver = iri -> iri.replace("uri:name", "uri:resolved:name");
+            var person = reader.asMutable(Person.class, resolver);
+            person.setName("Bob");
+
+            assertThat(person.getName(), is(equalTo("Bob")));
+        }
+    }
+
+    @Nested
+    class AsMutableWithTypeValidation {
+
+        @Test
+        void asMutableRespectsTypeAnnotation() {
+            var reader = readerFor("""
+                    {
+                        "@id": "uri:person-1",
+                        "http://www.w3.org/1999/02/22-rdf-syntax-ns#type": "uri:typed-person",
+                        "uri:name": "Alice"
+                    }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(TypedPerson.class);
+            person.setName("Bob");
+
+            assertThat(person.getName(), is(equalTo("Bob")));
+        }
+
+        @Test
+        void asMutableThrowsOnTypeMismatch() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:name": "Alice" }
+                    """, "uri:person-1");
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> reader.asMutable(TypedPerson.class));
+        }
+    }
+
+    @Nested
+    class ToStringOnMutableProxy {
+
+        @Test
+        void toStringWorksOnMutableProxy() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:name": "Alice" }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(Person.class);
+
+            assertDoesNotThrow(person::toString);
+        }
+    }
+
+    @Nested
+    class ValidateAfterMutation {
+
+        @Test
+        void validateFailsAfterSettingRequiredValueToNull() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:name": "Alice" }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(PersonWithValidation.class);
+            person.setName(null);
+
+            assertThrows(InvalidRdfProxyException.class, person::validate);
+        }
+
+        @Test
+        void validatePassesAfterSettingValue() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1" }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(PersonWithValidation.class);
+            person.setName("Alice");
+
+            assertDoesNotThrow(person::validate);
+        }
+    }
+
+    @Nested
+    class HashCodeAfterMutation {
+
+        @Test
+        void hashCodeChangesAfterMutation() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:name": "Alice" }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(PersonWithValidation.class);
+            int hashBefore = person.hashCode();
+            person.setName("Bob");
+            int hashAfter = person.hashCode();
+
+            assertNotEquals(hashBefore, hashAfter);
+        }
+    }
+
+    @Nested
+    class NestedProxyReplace {
+
+        @Test
+        void replaceExistingNestedProxy() {
+            var personReader = readerFor("""
+                    {
+                        "@id": "uri:person-1",
+                        "uri:name": "Bob",
+                        "uri:address": {
+                            "@id": "uri:addr-1",
+                            "uri:street": "Old St"
+                        }
+                    }
+                    """, "uri:person-1");
+            var person = personReader.asMutable(PersonWithAddress.class);
+
+            var newAddrReader = readerFor("""
+                    { "@id": "uri:addr-2", "uri:street": "New St" }
+                    """, "uri:addr-2");
+            var newAddress = newAddrReader.asMutable(Address.class);
+            person.setAddress(newAddress);
+
+            assertThat(person.getAddress().getStreet(), is(equalTo("New St")));
+            assertThat(person.getAddress().getId(), is(equalTo("uri:addr-2")));
+        }
+    }
+
+    @Nested
+    class ReadOnlyGettersStillWork {
+
+        @Test
+        void gettersWorkOnMutableProxyWithoutMutation() {
+            var reader = readerFor("""
+                    {
+                        "@id": "uri:person-1",
+                        "uri:name": "Alice",
+                        "uri:age": 30,
+                        "uri:email": "alice@example.com",
+                        "uri:date": "2023-06-15T12:00:00Z"
+                    }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(Person.class);
+
+            assertAll(
+                    () -> assertThat(person.getId(), is(equalTo("uri:person-1"))),
+                    () -> assertThat(person.getName(), is(equalTo("Alice"))),
+                    () -> assertThat(person.getAge(), is(equalTo(30))),
+                    () -> assertThat(person.getEmail(), is(Optional.of("alice@example.com"))),
+                    () -> assertThat(person.getDate(), is(equalTo(OffsetDateTime.parse("2023-06-15T12:00:00Z")))));
+        }
+    }
+
+    @Nested
+    class SetNullOnNestedProxyAddress {
+
+        @Test
+        void setNullOnProxyClearsPredicateStatements() {
+            var personReader = readerFor("""
+                    {
+                        "@id": "uri:person-1",
+                        "uri:name": "Bob",
+                        "uri:address": {
+                            "@id": "uri:addr-1",
+                            "uri:street": "123 Main St"
+                        }
+                    }
+                    """, "uri:person-1");
+            var person = personReader.asMutable(PersonWithAddress.class);
+            person.setAddress(null);
+
+            Model model = person.getReader().getModel();
+            var vf = SimpleValueFactory.getInstance();
+            var addressStatements = model.filter(
+                    vf.createIRI("uri:person-1"),
+                    vf.createIRI("uri:address"),
+                    null);
+
+            assertThat(addressStatements.size(), is(equalTo(0)));
         }
     }
 

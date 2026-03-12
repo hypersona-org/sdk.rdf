@@ -64,20 +64,6 @@ public class MutableRdfReader extends RdfReader {
     }
 
     /**
-     * Sets multiple resource links for the given subject and predicate (full replacement).
-     */
-    void setResources(Resource subject, IRI predicate, List<Resource> resources) {
-        getModel().remove(subject, predicate, null);
-        if (resources != null) {
-            for (Resource resource : resources) {
-                if (resource != null) {
-                    getModel().add(subject, predicate, resource);
-                }
-            }
-        }
-    }
-
-    /**
      * Merges all statements from another model into this reader's model.
      */
     void mergeModel(Model other) {
