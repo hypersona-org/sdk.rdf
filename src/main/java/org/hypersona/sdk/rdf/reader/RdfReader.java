@@ -132,6 +132,38 @@ public class RdfReader implements ModelWithId {
 	}
 
 	/**
+	 * Binds the RdfReader to a mutable @Rdf proxy class backed by a cloned model.
+	 * Setter methods on the proxy will write to the cloned model.
+	 * The original model is never modified.
+	 *
+	 * @param cl the @Rdf proxy class
+	 * @return a mutable @Rdf proxy class of the given type 'cl'
+	 *
+	 * @see org.hypersona.sdk.rdf.reader.annotations.Rdf
+	 */
+	public <T> T asMutable(Class<T> cl) {
+		return asMutable(cl, v -> v);
+	}
+
+	/**
+	 * Binds the RdfReader to a mutable @Rdf proxy class backed by a cloned model, with a custom IRI resolver.
+	 * Setter methods on the proxy will write to the cloned model.
+	 * The original model is never modified.
+	 *
+	 * @param cl the @Rdf proxy class
+	 * @param resolver the resolver
+	 * @return a mutable @Rdf proxy class of the given type 'cl'
+	 *
+	 * @see org.hypersona.sdk.rdf.reader.annotations.Rdf
+	 * @see DynamicResolver
+	 */
+	public <T> T asMutable(Class<T> cl, DynamicResolver resolver) {
+		validateType(cl, resolver);
+		var mutableReader = new MutableRdfReader(model, idResource);
+		return mutableReader.createInstance(cl, resolver);
+	}
+
+	/**
 	 * Binds the RdfReader to an @Rdf proxy class, with a custom IRI resolver.
 	 *
 	 * @param cl the @Rdf proxy class
@@ -194,7 +226,7 @@ public class RdfReader implements ModelWithId {
 	}
 
 	@SuppressWarnings("unchecked")
-	private <T> T createInstance(Class<T> cl, DynamicResolver resolver) {
+	<T> T createInstance(Class<T> cl, DynamicResolver resolver) {
 		return (T) Proxy.newProxyInstance(RdfReader.class.getClassLoader(),
 				new Class[] { cl },
 				new RdfReaderInvocationHandler(this, resolver, cl));
