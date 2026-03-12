@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.hypersona.sdk</groupId>
 	<artifactId>rdf</artifactId>
-	<version>1.1.0</version>
+	<version>1.1.1-SNAPSHOT</version>
 	<name>rdf</name>
 	<description>Library project with centralized rdf functionalities</description>
 
