@@ -15,17 +15,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.hypersona.sdk.rdf.JsonLdHelper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 class JsonLdConverterTest {
     private ObjectMapper mapper = new ObjectMapper();
 	private JsonLdConverter converter = JsonLdHelper.getJsonLdConverter();
 	
 	@Test
-	void convertsEmptyStructure() throws JsonProcessingException {
+	void convertsEmptyStructure() throws JacksonException {
 		var result = toRdf(Map.of());
 		assertNotNull(result);
 		assertEquals(0, result.size());
@@ -47,7 +47,7 @@ class JsonLdConverterTest {
 	}
 	
 	@Test
-	void convertsStructureWithContext() throws JsonProcessingException {
+	void convertsStructureWithContext() throws JacksonException {
 		var input = Map.of(
 				"@context", List.of(Map.of(
     						"schema", "http://schema.org/",
@@ -116,7 +116,7 @@ class JsonLdConverterTest {
 		assertTrue(obj.isLiteral());
 	}
 
-	private Model toRdf(Map<?,?> map) throws JsonProcessingException {
+	private Model toRdf(Map<?,?> map) throws JacksonException {
 		return converter.toRdf4jModel(mapper.writeValueAsString(map));
 	}
 }

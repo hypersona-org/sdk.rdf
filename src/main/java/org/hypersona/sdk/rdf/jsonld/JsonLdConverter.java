@@ -9,12 +9,12 @@ import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.http.media.MediaType;
 import com.apicatalog.jsonld.loader.DocumentLoader;
 import com.apicatalog.rdf.RdfDataset;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.TreeNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.TreeNode;
 import org.eclipse.rdf4j.model.Model;
 
 import java.io.StringReader;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Converts an object (presumably parsed Json-LD) to an Rdf dataset.
@@ -57,7 +57,7 @@ public class JsonLdConverter { // TODO maybe it rename it to JsonLdToRdfConverte
 		// slowest) way here.
 		try {
             return toRdf4jModel(mapper.writeValueAsString(json));
-		} catch(JsonProcessingException ex) {
+		} catch(JacksonException ex) {
 		    throw new JsonLdException("Unable to write the json TreeNode to a string for further processing as Json-LD", ex);
 		}
 	}

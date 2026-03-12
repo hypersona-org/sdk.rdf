@@ -8,7 +8,6 @@ import java.util.Optional;
 import org.assertj.core.api.SoftAssertionsProvider.ThrowingRunnable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.RepetitionInfo;
@@ -81,7 +80,6 @@ class PerformanceTest {
 				waitForProfiler();
 			}
 	
-			@Disabled
 			@RepeatedTest(numIterations)
 			void timeFramingOfLargeObject() throws Exception {
 				time("Framing a large structure", () -> {
@@ -148,7 +146,6 @@ class PerformanceTest {
 			}
 		}
 		
-		@Disabled
 		@RepeatedTest(5)
 		void timeCompactingOfLargeObject() throws Exception {
 			var ctx = Json.createObjectBuilder()
