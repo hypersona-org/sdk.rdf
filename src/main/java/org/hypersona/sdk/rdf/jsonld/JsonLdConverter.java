@@ -1,5 +1,8 @@
 package org.hypersona.sdk.rdf.jsonld;
 
+import com.apicatalog.rdf.model.RdfDataset;
+import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
+import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.hypersona.sdk.rdf.utils.RdfUtils;
 import com.apicatalog.jsonld.JsonLd;
@@ -8,7 +11,6 @@ import com.apicatalog.jsonld.document.Document;
 import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.http.media.MediaType;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.rdf.RdfDataset;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.TreeNode;
 import org.eclipse.rdf4j.model.Model;
@@ -64,9 +66,11 @@ public class JsonLdConverter { // TODO maybe it rename it to JsonLdToRdfConverte
 
 	RdfDataset toRdf(Document doc) {
 		try {
-            return JsonLd.toRdf(doc)
-            		     .loader(documentLoader)
-            		     .get();
+			var rdfDataset = new OrderedQuadDataset();
+            JsonLd.toRdf(doc)
+					.loader(documentLoader)
+					.provide(new QuadAcceptor(rdfDataset));
+			return rdfDataset;
 		} catch(JsonLdError ex) {
 		    throw new JsonLdException("Unable to convert Json-LD to RDF", ex);
 		}

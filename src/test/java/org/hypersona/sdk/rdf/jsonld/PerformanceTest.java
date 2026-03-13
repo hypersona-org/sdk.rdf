@@ -2,6 +2,9 @@ package org.hypersona.sdk.rdf.jsonld;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import com.apicatalog.rdf.model.RdfDataset;
+import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
+import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import java.io.IOException;
 import java.util.Optional;
 
@@ -9,6 +12,7 @@ import org.assertj.core.api.SoftAssertionsProvider.ThrowingRunnable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.RepetitionInfo;
 import org.junit.jupiter.api.condition.EnabledIf;
@@ -17,7 +21,6 @@ import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.loader.DocumentLoader;
 import com.apicatalog.jsonld.loader.HttpLoader;
-import com.apicatalog.rdf.RdfDataset;
 
 import org.hypersona.sdk.rdf.utils.RdfUtils;
 import jakarta.json.Json;
@@ -76,7 +79,12 @@ class PerformanceTest {
 
 			@BeforeAll
 			static void prepare() throws Exception {
-				rdf = timeGet("Converting to RDF", () -> JsonLd.toRdf(largeDocument).loader(loader).get());
+				rdf = timeGet("Converting to RDF", () -> {
+					var rdf = new OrderedQuadDataset();
+					var e = JsonLd.toRdf(largeDocument).loader(loader);
+					e.provide(new QuadAcceptor(rdf));
+					return rdf;
+				});
 				waitForProfiler();
 			}
 	
@@ -123,7 +131,12 @@ class PerformanceTest {
 			@BeforeAll
 			static void prepare() throws Exception {
 				expandedFrame = new ExpandedDocument(frame, JsonLd.expand(frame).get());
-				rdf = JsonLd.toRdf(largeDocument).loader(loader).get();
+
+				var ds = new OrderedQuadDataset();
+				var c = JsonLd.toRdf(largeDocument).loader(loader);
+				c.provide(new QuadAcceptor(ds));
+				rdf = ds;
+
 				var converter = new RdfToJsonLdConverter(loader);
 				expandedInput = new ExpandedDocument(largeDocument, converter.expanded(rdf));
 				waitForProfiler();

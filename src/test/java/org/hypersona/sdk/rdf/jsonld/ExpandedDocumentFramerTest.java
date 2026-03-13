@@ -1,5 +1,7 @@
 package org.hypersona.sdk.rdf.jsonld;
 
+import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
+import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
 import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.JsonLdError;
@@ -22,7 +24,9 @@ class ExpandedDocumentFramerTest {
         var expandedFrameDocument = new ExpandedDocument(frame, expandedFrame.getJsonContent()
                 .orElseThrow(() -> new RuntimeException("Expanded frame has no JSON content"))
                 .asJsonArray());
-        var rdf = JsonLd.toRdf(expandedDocument).loader(loader).get();
+        var rdf = new OrderedQuadDataset();
+        var c = JsonLd.toRdf(expandedDocument).loader(loader);
+        c.provide(new QuadAcceptor(rdf));
         var converter = new RdfToJsonLdConverter(loader);
         var expandedInput = new ExpandedDocument(expandedDocument, converter.expanded(rdf));
 
