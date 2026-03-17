@@ -4,7 +4,7 @@ plugins {
     java
     jacoco
     `maven-publish`
-    id("org.sonarqube") version "5.1.0.4882"
+    id("org.sonarqube") version "7.2.3.7755"
 }
 
 java {
