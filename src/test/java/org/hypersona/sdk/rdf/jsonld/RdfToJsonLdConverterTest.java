@@ -14,12 +14,11 @@ import com.apicatalog.rdf.primitive.Resource;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import java.io.StringReader;
 
+import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
+import org.eclipse.rdf4j.model.util.ModelBuilder;
+import org.hypersona.sdk.rdf.ModelWithId;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-
-import com.apicatalog.rdf.Rdf;
-import com.apicatalog.rdf.RdfNQuad;
-import com.apicatalog.rdf.RdfValue;
 
 import org.hypersona.sdk.rdf.JsonLdHelper;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter.JsonStructureContext;
@@ -130,9 +129,67 @@ class RdfToJsonLdConverterTest {
             
             assertThat(result, is(equalTo(expected)));
         }
-        
+
+        @Test
+        void convertsModelWithId() {
+            var vf = SimpleValueFactory.getInstance();
+            var subjectIri = vf.createIRI("https://www.w3.org/2018/credentials#VerifiableCredential");
+            var model = new ModelBuilder()
+                    .add("https://example.org/credential/1",
+                            "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+                            subjectIri)
+                    .build();
+            var idResource = vf.createIRI("https://example.org/credential/1");
+            ModelWithId modelWithId = new ModelWithId() {
+                @Override public org.eclipse.rdf4j.model.Model getModel() { return model; }
+                @Override public org.eclipse.rdf4j.model.Resource getIdResource() { return idResource; }
+            };
+            var context = JsonStructureContext.of(
+                    Json.createArrayBuilder()
+                            .add("https://www.w3.org/2018/credentials/v1")
+                            .build());
+
+            var result = converter.convert(modelWithId, context);
+
+            assertNotNull(result);
+        }
     }
-    
+
+    @Nested
+    class ContextBuilding {
+
+        @Test
+        void buildsContextFromSingleUri() {
+            var ctx = converter.contextBuilder()
+                    .addContext("https://www.w3.org/2018/credentials/v1")
+                    .build();
+
+            assertNotNull(ctx);
+            assertNotNull(ctx.asJson());
+        }
+
+        @Test
+        void buildsContextFromMultipleUris() {
+            var ctx = converter.contextBuilder()
+                    .addContext("https://www.w3.org/2018/credentials/v1")
+                    .addContext("https://w3id.org/vc-revocation-list-2020/v1")
+                    .build();
+
+            assertNotNull(ctx);
+            assertNotNull(ctx.asJson());
+        }
+
+        @Test
+        void buildsContextFromJavaUri() {
+            var ctx = converter.contextBuilder()
+                    .addContext(java.net.URI.create("https://www.w3.org/2018/credentials/v1"))
+                    .build();
+
+            assertNotNull(ctx);
+            assertNotNull(ctx.asJson());
+        }
+    }
+
     @Nested
     class Expanded {
     	
