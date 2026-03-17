@@ -9,14 +9,16 @@ Hypersona RDF SDK — a Java 21 library for type-safe RDF data access using anno
 ## Build & Test Commands
 
 ```bash
-mvn clean install              # Build and install
-mvn test                       # Run all tests
-mvn verify                     # Build with JaCoCo coverage report (target/site/jacoco/jacoco.xml)
-mvn test -Dtest=ClassName      # Run a single test class
-mvn test -Dtest=ClassName#method  # Run a single test method
+./gradlew build                # Build and run all checks
+./gradlew assemble             # Compile and package (skip tests)
+./gradlew test                 # Run all tests
+./gradlew test jacocoTestReport  # Run tests with JaCoCo coverage report (build/reports/jacoco/test/jacocoTestReport.xml)
+./gradlew test --tests "ClassName"         # Run a single test class
+./gradlew test --tests "ClassName.method"  # Run a single test method
+./gradlew publish              # Publish to GitHub Packages (requires GITHUB_ACTOR and GITHUB_TOKEN)
 ```
 
-CI runs on Java 25 (Temurin), but the compiler target is Java 21.
+CI runs on Java 25 (Temurin), but the compiler toolchain targets Java 21.
 
 ## Architecture
 
