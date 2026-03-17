@@ -9,17 +9,34 @@ The SDK provides type-safe, annotation-driven proxy binding for RDF models, a fl
 ### Requirements
 
 - Java 21+
-- Maven 3.8+
 
 ### Installation
 
-Add the dependency to your `pom.xml`:
+Add the dependency to your `build.gradle.kts`:
+
+```kotlin
+repositories {
+    maven {
+        url = uri("https://maven.pkg.github.com/thundr-be/sdk.rdf")
+        credentials {
+            username = System.getenv("GITHUB_ACTOR")
+            password = System.getenv("GITHUB_TOKEN")
+        }
+    }
+}
+
+dependencies {
+    implementation("org.hypersona.sdk:rdf:1.1.0")
+}
+```
+
+Or with Maven in your `pom.xml`:
 
 ```xml
 <dependency>
     <groupId>org.hypersona.sdk</groupId>
     <artifactId>rdf</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -129,13 +146,13 @@ Detailed documentation for each module:
 ### Building
 
 ```bash
-mvn clean install
+./gradlew build
 ```
 
 ### Running Tests
 
 ```bash
-mvn test
+./gradlew test
 ```
 
 ### Code Quality
@@ -143,10 +160,10 @@ mvn test
 The project uses JaCoCo for code coverage and SonarQube for static analysis:
 
 ```bash
-# Generate coverage report
-mvn verify
+# Run tests and generate coverage report
+./gradlew test jacocoTestReport
 
-# Coverage report is written to target/site/jacoco/jacoco.xml
+# Coverage report is written to build/reports/jacoco/test/jacocoTestReport.xml
 ```
 
 ### Project Structure

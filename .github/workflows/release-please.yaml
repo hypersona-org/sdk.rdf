@@ -35,9 +35,10 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-          cache: maven
+          cache: gradle
 
       - name: Publish to GitHub Packages
-        run: mvn -B deploy -DskipTests --no-transfer-progress
+        run: ./gradlew publish
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
