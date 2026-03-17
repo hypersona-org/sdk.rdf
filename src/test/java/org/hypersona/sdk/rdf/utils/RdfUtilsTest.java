@@ -1,6 +1,5 @@
 package org.hypersona.sdk.rdf.utils;
 
-import com.apicatalog.rdf.Rdf;
 import com.apicatalog.rdf.lang.XsdConstants;
 import com.apicatalog.rdf.primitive.LangString;
 import com.apicatalog.rdf.primitive.Literal;

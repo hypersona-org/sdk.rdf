@@ -10,7 +10,6 @@ import com.apicatalog.rdf.model.RdfDataset;
 import com.apicatalog.rdf.model.RdfResource;
 import com.apicatalog.rdf.model.RdfTriple;
 import com.apicatalog.rdf.primitive.flow.QuadEmitter;
-import no.hasmac.rdf.io.nquad.NQuadsReader;
 import org.hypersona.sdk.rdf.ModelWithId;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.hypersona.sdk.rdf.utils.RdfUtils;
@@ -133,7 +132,7 @@ public class RdfToJsonLdConverter {
     }
     
     private boolean isGraphTriple(RdfTriple triple, RdfDataset rdf) {
-        return rdf.graphNames().stream().anyMatch(gn -> gn.equals(triple.object()));
+        return rdf.graphNames().contains(triple.object());
     }
 
     public interface Context {

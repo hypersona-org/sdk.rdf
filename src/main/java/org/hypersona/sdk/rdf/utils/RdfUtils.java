@@ -7,7 +7,6 @@ import com.apicatalog.rdf.model.RdfTerm;
 import com.apicatalog.rdf.primitive.LangString;
 import com.apicatalog.rdf.primitive.Quad;
 import com.apicatalog.rdf.primitive.Resource;
-import com.apicatalog.rdf.primitive.Triple;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Literal;
@@ -62,7 +61,7 @@ public class RdfUtils {
         } else if(obj.isLiteral()) {
         	var lit = (Literal)obj;
         	return lit.getLanguage()
-        			.map(l -> (com.apicatalog.rdf.primitive.Literal)LangString.of(lit.stringValue(),"http://www.w3.org/1999/02/22-rdf-syntax-ns#langString", l))
+        			.<RdfTerm>map(l -> LangString.of(lit.stringValue(), "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString", l))
         			.orElseGet(() -> com.apicatalog.rdf.primitive.Literal.of(lit.stringValue(), lit.getDatatype().toString()));
         } else {
 			throw new IllegalArgumentException("Object must be either a Resource or a Literal: " + obj);
