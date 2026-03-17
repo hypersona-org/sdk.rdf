@@ -1,6 +1,11 @@
 package org.hypersona.sdk.rdf.utils;
 
-import com.apicatalog.rdf.Rdf;
+import com.apicatalog.rdf.lang.XsdConstants;
+import com.apicatalog.rdf.primitive.LangString;
+import com.apicatalog.rdf.primitive.Literal;
+import com.apicatalog.rdf.primitive.Quad;
+import com.apicatalog.rdf.primitive.Resource;
+import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
@@ -22,7 +27,7 @@ class RdfUtilsTest {
 
 		@Test
 		void convertsEmptyDataset() {
-			var ds = Rdf.createDataset();
+			var ds = new OrderedQuadDataset();
 
 			var model = RdfUtils.toModel(ds);
 
@@ -32,17 +37,17 @@ class RdfUtilsTest {
 
 		@Test
 		void convertsQuads() {
-			var ds = Rdf.createDataset();
-			ds.add(Rdf.createNQuad(Rdf.createTriple(
-					Rdf.createIRI("iri:subjectA"),
-					Rdf.createIRI("iri:predicateA"),
-					Rdf.createValue("objectA")),
-					Rdf.createIRI("iri:graphA")));
-			ds.add(Rdf.createNQuad(Rdf.createTriple(
-							Rdf.createIRI("iri:subjectB"),
-							Rdf.createIRI("iri:predicateB"),
-							Rdf.createValue("objectB")),
-					Rdf.createIRI("iri:graphB")));
+			var ds = new OrderedQuadDataset();
+			ds.add(Quad.of(
+					Resource.createIRI("iri:subjectA"),
+					Resource.createIRI("iri:predicateA"),
+					Literal.of("objectA", XsdConstants.STRING),
+					Resource.createIRI("iri:graphA")));
+			ds.add(Quad.of(
+							Resource.createIRI("iri:subjectB"),
+							Resource.createIRI("iri:predicateB"),
+					Literal.of("objectB", XsdConstants.STRING),
+					Resource.createIRI("iri:graphB")));
 
 			var model = RdfUtils.toModel(ds);
 
@@ -52,12 +57,12 @@ class RdfUtilsTest {
 
 		@Test
 		void convertsLangStrings() {
-			var ds = Rdf.createDataset();
-			ds.add(Rdf.createNQuad(Rdf.createTriple(
-							Rdf.createIRI("iri:subjectA"),
-							Rdf.createIRI("iri:predicateA"),
-							Rdf.createLangString("testperson", "nl")),
-					Rdf.createIRI("iri:graphA")));
+			var ds = new OrderedQuadDataset();
+			ds.add(Quad.of(
+							Resource.createIRI("iri:subjectA"),
+							Resource.createIRI("iri:predicateA"),
+					LangString.of("testperson", null, "nl"),
+					Resource.createIRI("iri:graphA")));
 
 			var model = RdfUtils.toModel(ds);
 
@@ -70,42 +75,78 @@ class RdfUtilsTest {
 
 	@Nested
 	class FromModel {
-		
+
 		@Test
 		void convertsEmptyModel() {
 			var model = new ModelBuilder().build();
 			var ds = RdfUtils.fromModel(model);
-			
+
 			assertNotNull(ds);
-			assertTrue(ds.getDefaultGraph().toList().isEmpty());
+			assertTrue(ds.defaultGraph().stream().toList().isEmpty());
 		}
-		
+
 		@Test
 		void copiesStatements() {
 			var model = new ModelBuilder()
 					.add("http://test-id", "http://schema.org#name", "testperson")
 					.build();
-			
+
 			var ds = RdfUtils.fromModel(model);
-			
+
 			assertNotNull(ds);
-			assertEquals(1, ds.getDefaultGraph().toList().size());
+			assertEquals(1, ds.defaultGraph().stream().toList().size());
 		}
-		
+
 		@Test
 		void copiesLangStrings() {
 			var model = new ModelBuilder()
 					.add("http://test-id", "http://schema.org#name", valueFactory.createLiteral("testperson", "nl"))
 					.build();
-			
+
 			var ds = RdfUtils.fromModel(model);
-			
+
 			assertNotNull(ds);
-			var statements = ds.getDefaultGraph().toList();
+			var statements = ds.defaultGraph().stream().toList();
 			assertEquals(1, statements.size());
-			var lang = statements.get(0).getObject().asLiteral().getLanguage();
+			var lang = statements.getFirst().object().asLiteral().language();
 			assertTrue(lang.isPresent());
 			assertEquals("nl", lang.get());
+		}
+
+		@Test
+		void copiesResourceObjects() {
+			var objectIri = valueFactory.createIRI("http://schema.org#Person");
+			var model = new ModelBuilder()
+					.add("http://test-id", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", objectIri)
+					.build();
+
+			var ds = RdfUtils.fromModel(model);
+
+			assertNotNull(ds);
+			var statements = ds.defaultGraph().stream().toList();
+			assertEquals(1, statements.size());
+			var object = statements.getFirst().object();
+			assertTrue(object.isResource());
+			assertTrue(object.asResource().isIRI());
+			assertEquals("http://schema.org#Person", object.asResource().value());
+		}
+
+		@Test
+		void copiesBNodeObjects() {
+			var bNode = valueFactory.createBNode("b1");
+			var model = new ModelBuilder().build();
+			model.add(valueFactory.createIRI("http://test-id"),
+					valueFactory.createIRI("http://schema.org#relatedTo"),
+					bNode);
+
+			var ds = RdfUtils.fromModel(model);
+
+			assertNotNull(ds);
+			var statements = ds.defaultGraph().stream().toList();
+			assertEquals(1, statements.size());
+			var object = statements.getFirst().object();
+			assertTrue(object.isResource());
+			assertTrue(object.asResource().isBlank());
 		}
 	}
 

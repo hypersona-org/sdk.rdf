@@ -1,17 +1,18 @@
 package org.hypersona.sdk.rdf.jsonld;
 
-import org.hypersona.sdk.rdf.ModelWithId;
-import org.hypersona.sdk.rdf.exceptions.JsonLdException;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
 import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.JsonLdError;
 import com.apicatalog.jsonld.document.Document;
 import com.apicatalog.jsonld.document.JsonDocument;
-import com.apicatalog.jsonld.document.RdfDocument;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.rdf.RdfDataset;
-import com.apicatalog.rdf.RdfResource;
-import com.apicatalog.rdf.RdfTriple;
+import com.apicatalog.rdf.api.RdfConsumerException;
+import com.apicatalog.rdf.model.RdfDataset;
+import com.apicatalog.rdf.model.RdfResource;
+import com.apicatalog.rdf.model.RdfTriple;
+import com.apicatalog.rdf.primitive.flow.QuadEmitter;
+import org.hypersona.sdk.rdf.ModelWithId;
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
+import org.hypersona.sdk.rdf.utils.RdfUtils;
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonArrayBuilder;
@@ -91,10 +92,10 @@ public class RdfToJsonLdConverter {
     
     private JsonArray fromRdf(RdfDataset rdf) {
         try {
-            return JsonLd.fromRdf(RdfDocument.of(rdf))
-                         .loader(loader)
-                         .get();
-        } catch (JsonLdError e) {
+          var quadsToJsonld = JsonLd.fromRdf();
+          QuadEmitter.create(quadsToJsonld).emit(rdf);
+          return quadsToJsonld.toJsonLd();
+        } catch (RdfConsumerException | JsonLdError e) {
             throw new JsonLdException("Failed to map rdf to json-array", e);
         }
     }
@@ -117,23 +118,21 @@ public class RdfToJsonLdConverter {
     }
     
     private boolean hasNonDefaultGraphs(RdfDataset rdf) {
-        return rdf.getDefaultGraph()
-                  .toList()
+        return rdf.defaultGraph()
                   .stream()
                   .anyMatch(tr -> isGraphTriple(tr, rdf));
     }
     
     private Stream<String> getGraphs(RdfDataset rdf) {
-        return rdf.getDefaultGraph()
-                  .toList()
+        return rdf.defaultGraph()
                   .stream()
                   .filter(tr -> isGraphTriple(tr, rdf))
-                  .map(RdfTriple::getPredicate)
-                  .map(RdfResource::getValue);
+                  .map(RdfTriple::predicate)
+                  .map(RdfResource::value);
     }
     
     private boolean isGraphTriple(RdfTriple triple, RdfDataset rdf) {
-        return rdf.getGraphNames().contains(triple.getObject());
+        return rdf.graphNames().contains(triple.object());
     }
 
     public interface Context {
