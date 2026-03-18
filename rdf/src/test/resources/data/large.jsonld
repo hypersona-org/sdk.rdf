@@ -2025,6 +2025,5056 @@
             ]
           }
         ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94587",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94587"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3941"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d21",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94588",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94588"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3942"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d22",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94589",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94589"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3943"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d23",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94590",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94590"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3944"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d24",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94591",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94591"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3945"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d25",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94592",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94592"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3946"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d26",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94593",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94593"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3947"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d27",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94594",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94594"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3948"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d28",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94595",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94595"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3949"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d29",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94596",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94596"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3950"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d30",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94597",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94597"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3951"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d31",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94598",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94598"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3952"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d32",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94599",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94599"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3953"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d33",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94600",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94600"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3954"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d34",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94601",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94601"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3955"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d35",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94602",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94602"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3956"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d36",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94603",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94603"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3957"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d37",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94604",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94604"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3958"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d38",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94605",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94605"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3959"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d39",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94606",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94606"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3960"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d40",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94607",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94607"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3961"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d41",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94608",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94608"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3962"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d42",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94609",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94609"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3963"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d43",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94610",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94610"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3964"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d44",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94611",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94611"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3965"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d45",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94612",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94612"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3966"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d46",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94613",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94613"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3967"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d47",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94614",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94614"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3968"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d48",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94615",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94615"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3969"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d49",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94616",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94616"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3970"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d50",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94617",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94617"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3971"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d51",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94618",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94618"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3972"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d52",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94619",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94619"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3973"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d53",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94620",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94620"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3974"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d54",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94621",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94621"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3975"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d55",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94622",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94622"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3976"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d56",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94623",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94623"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3977"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d57",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94624",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94624"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3978"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d58",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94625",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94625"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3979"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d59",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94626",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94626"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3980"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d60",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94627",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94627"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3981"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d61",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94628",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94628"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3982"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d62",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94629",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94629"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3983"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d63",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94630",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94630"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3984"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d64",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94631",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94631"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3985"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d65",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94632",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94632"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3986"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d66",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94633",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94633"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3987"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d67",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94634",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94634"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3988"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d68",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94635",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94635"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3989"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d69",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "@graph": [
+          {
+            "https://www.w3.org/2018/credentials#credentialStatus": [
+              {
+                "@id": "https://university.example/credentials/status/3#94636",
+                "https://www.w3.org/ns/credentials/status#statusListCredential": [
+                  {
+                    "@id": "https://university.example/credentials/status/3"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusListIndex": [
+                  {
+                    "@value": "94636"
+                  }
+                ],
+                "https://www.w3.org/ns/credentials/status#statusPurpose": [
+                  {
+                    "@value": "revocation"
+                  }
+                ],
+                "@type": [
+                  "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"
+                ]
+              }
+            ],
+            "https://www.w3.org/2018/credentials#credentialSubject": [
+              {
+                "https://www.w3.org/ns/credentials/examples#degree": [
+                  {
+                    "https://schema.org/name": [
+                      {
+                        "@value": "Bachelor of Science and Arts"
+                      }
+                    ],
+                    "@type": [
+                      "https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"
+                    ]
+                  }
+                ],
+                "@id": "https://subject.example/subject/3990"
+              }
+            ],
+            "@id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d70",
+            "https://www.w3.org/2018/credentials#issuer": [
+              {
+                "@id": "did:example:6fb1f712ebe12c27cc26eebfe11"
+              }
+            ],
+            "https://w3id.org/security#proof": [
+              {
+                "@graph": [
+                  {
+                    "http://purl.org/dc/terms/created": [
+                      {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2021-11-13T18:19:39Z"
+                      }
+                    ],
+                    "https://w3id.org/security#cryptosuite": [
+                      {
+                        "@type": "https://w3id.org/security#cryptosuiteString",
+                        "@value": "eddsa-rdfc-2022"
+                      }
+                    ],
+                    "https://w3id.org/security#proofPurpose": [
+                      {
+                        "@id": "https://w3id.org/security#assertionMethod"
+                      }
+                    ],
+                    "https://w3id.org/security#proofValue": [
+                      {
+                        "@type": "https://w3id.org/security#multibase",
+                        "@value": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                      }
+                    ],
+                    "@type": [
+                      "https://w3id.org/security#DataIntegrityProof"
+                    ],
+                    "https://w3id.org/security#verificationMethod": [
+                      {
+                        "@id": "https://university.example/issuers/14#key-1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "@type": [
+              "https://www.w3.org/2018/credentials#VerifiableCredential",
+              "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+            ],
+            "https://www.w3.org/2018/credentials#validFrom": [
+              {
+                "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                "@value": "2010-01-01T19:23:24Z"
+              }
+            ]
+          }
+        ]
       }
     ]
   }
