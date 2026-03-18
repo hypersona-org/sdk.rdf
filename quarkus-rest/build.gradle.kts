@@ -1,5 +1,6 @@
 plugins {
     java
+    jacoco
     `maven-publish`
 }
 
@@ -46,6 +47,14 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required = true
+    }
 }
 
 publishing {
