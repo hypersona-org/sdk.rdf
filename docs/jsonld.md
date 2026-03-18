@@ -4,7 +4,7 @@ The SDK provides classes for converting between RDF and JSON-LD, built on top of
 
 ## Converting JSON-LD to RDF
 
-Use [`JsonLdConverter`](../src/main/java/org/hypersona/sdk/rdf/jsonld/JsonLdConverter.java) to parse JSON-LD into an RDF4J model:
+Use [`JsonLdConverter`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/JsonLdConverter.java) to parse JSON-LD into an RDF4J model:
 
 ```java
 JsonLdConverter converter = new JsonLdConverter(documentLoader);
@@ -18,7 +18,7 @@ Model model = converter.toRdf4jModel(jacksonTreeNode);
 
 ## Converting RDF to JSON-LD
 
-Use [`RdfToJsonLdConverter`](../src/main/java/org/hypersona/sdk/rdf/jsonld/RdfToJsonLdConverter.java) to serialize RDF back to JSON-LD:
+Use [`RdfToJsonLdConverter`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/RdfToJsonLdConverter.java) to serialize RDF back to JSON-LD:
 
 ```java
 RdfToJsonLdConverter converter = new RdfToJsonLdConverter(documentLoader);
@@ -41,7 +41,7 @@ Custom `DocumentLoader` implementations for controlling how JSON-LD contexts are
 
 ### CachingDocumentLoader
 
-[`CachingDocumentLoader`](../src/main/java/org/hypersona/sdk/rdf/jsonld/CachingDocumentLoader.java) wraps another document loader and caches previously loaded documents in memory:
+[`CachingDocumentLoader`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/CachingDocumentLoader.java) wraps another document loader and caches previously loaded documents in memory:
 
 ```java
 var loader = new CachingDocumentLoader(innerLoader);
@@ -49,7 +49,7 @@ var loader = new CachingDocumentLoader(innerLoader);
 
 ### ResourceDocumentLoader
 
-[`ResourceDocumentLoader`](../src/main/java/org/hypersona/sdk/rdf/jsonld/ResourceDocumentLoader.java) maps context URIs to classpath resources, useful for bundling known contexts with your application:
+[`ResourceDocumentLoader`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ResourceDocumentLoader.java) maps context URIs to classpath resources, useful for bundling known contexts with your application:
 
 ```java
 var loader = new ResourceDocumentLoader(Map.of(
@@ -59,7 +59,7 @@ var loader = new ResourceDocumentLoader(Map.of(
 
 ### WhitelistDocumentLoader
 
-[`WhitelistDocumentLoader`](../src/main/java/org/hypersona/sdk/rdf/jsonld/WhitelistDocumentLoader.java) restricts the set of allowed URIs by pattern. Throws `DisallowedContextException` for URIs that don't match:
+[`WhitelistDocumentLoader`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/WhitelistDocumentLoader.java) restricts the set of allowed URIs by pattern. Throws `DisallowedContextException` for URIs that don't match:
 
 ```java
 var loader = new WhitelistDocumentLoader(innerLoader, List.of(
@@ -70,13 +70,13 @@ var loader = new WhitelistDocumentLoader(innerLoader, List.of(
 
 ### VerboseErrorDocumentLoader
 
-[`VerboseErrorDocumentLoader`](../src/main/java/org/hypersona/sdk/rdf/jsonld/VerboseErrorDocumentLoader.java) wraps another loader and provides detailed error messages when loading fails.
+[`VerboseErrorDocumentLoader`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/VerboseErrorDocumentLoader.java) wraps another loader and provides detailed error messages when loading fails.
 
 ## Framing
 
 ### ExpandedDocumentFramer
 
-The [`ExpandedDocumentFramer`](../src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocumentFramer.java) is a performance optimization for framing large documents. It accepts pre-expanded JSON-LD (wrapped in an [`ExpandedDocument`](../src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocument.java)) and skips the expansion step:
+The [`ExpandedDocumentFramer`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocumentFramer.java) is a performance optimization for framing large documents. It accepts pre-expanded JSON-LD (wrapped in an [`ExpandedDocument`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocument.java)) and skips the expansion step:
 
 ```java
 var framer = new ExpandedDocumentFramer();
@@ -85,4 +85,4 @@ JsonStructure result = framer.frame(expandedDocument);
 
 ### FrameBuilder
 
-The [`FrameBuilder`](../src/main/java/org/hypersona/sdk/rdf/jsonld/FrameBuilder.java) lets you construct JSON-LD frames programmatically instead of loading them from static JSON files.
+The [`FrameBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/FrameBuilder.java) lets you construct JSON-LD frames programmatically instead of loading them from static JSON files.

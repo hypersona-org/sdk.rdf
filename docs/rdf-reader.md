@@ -1,6 +1,6 @@
 # RdfReader
 
-The [`RdfReader`](../src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) is the primary class for reading data from an `org.eclipse.rdf4j.model.Model`. It provides high-level access to RDF graphs through queries, sub-model extraction, and annotation-based proxy binding.
+The [`RdfReader`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) is the primary class for reading data from an `org.eclipse.rdf4j.model.Model`. It provides high-level access to RDF graphs through queries, sub-model extraction, and annotation-based proxy binding.
 
 ## Core API
 
@@ -17,17 +17,18 @@ The [`RdfReader`](../src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) 
 | `subModelReaderById(String)` | Extracts a sub-model by subject IRI |
 | `subModelReaderByPredicate(String)` | Extracts a sub-model by predicate |
 | `transform(ModelTransformation)` | Returns a new `RdfReader` with a transformed model (non-mutating) |
+| `fromProxy(Object)` | Static method: extracts the backing `RdfReader` from a proxy instance |
 
 ## Quad
 
-[`Quad`](../src/main/java/org/hypersona/sdk/rdf/reader/Quad.java) represents a single RDF statement with convenience methods for reading its content:
+[`Quad`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/Quad.java) represents a single RDF statement with convenience methods for reading its content:
 
 - `getSubject()` / `getString()` / `getDateTime()` / `getInt()`
 - `getLanguage()` / `getObject()`
 
 ## Query
 
-The [`Query`](../src/main/java/org/hypersona/sdk/rdf/reader/Query.java) class provides factory methods for constructing queries:
+The [`Query`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/Query.java) class provides factory methods for constructing queries:
 
 ```java
 Query.predicate("https://schema.org/name")
@@ -43,11 +44,12 @@ The most powerful feature of `RdfReader` is the ability to bind RDF data to type
 
 | Annotation | Target | Description |
 |------------|--------|-------------|
-| [`@Rdf`](../src/main/java/org/hypersona/sdk/rdf/reader/annotations/Rdf.java) | Interface | Marks an interface as an RDF proxy |
-| [`@Id`](../src/main/java/org/hypersona/sdk/rdf/reader/annotations/Id.java) | Method | Returns the IRI identifier of the active node |
-| [`@Predicate`](../src/main/java/org/hypersona/sdk/rdf/reader/annotations/Predicate.java) | Method | Specifies the predicate IRI to query the model |
-| [`@Type`](../src/main/java/org/hypersona/sdk/rdf/reader/annotations/Type.java) | Interface | Validates that the RDF contains a specific type |
-| [`@Reader`](../src/main/java/org/hypersona/sdk/rdf/reader/annotations/Reader.java) | Method | Returns the underlying `RdfReader` of the active node |
+| [`@Rdf`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Rdf.java) | Interface | Marks an interface as an RDF proxy |
+| [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Id.java) | Method | Returns the IRI identifier of the active node |
+| [`@Predicate`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Predicate.java) | Method | Specifies the predicate IRI to query the model |
+| [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Type.java) | Interface | Validates that the RDF contains a specific type |
+| [`@Reader`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Reader.java) | Method | Returns the underlying `RdfReader` of the active node |
+| [`@JsonLdContext`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/JsonLdContext.java) | Interface | Specifies JSON-LD context URI(s) for serialization (used by the Quarkus REST module) |
 
 ### Supported Return Types
 
@@ -67,7 +69,7 @@ Methods annotated with `@Predicate` can return:
 | `List<@Rdf interface>` | List of sub-node proxies |
 | `Optional<T>` | Optional wrapper (non-list types only) |
 
-You may also extend the [`RdfReaderAware`](../src/main/java/org/hypersona/sdk/rdf/reader/RdfReaderAware.java) interface to add a `getReader()` method and treat a proxy abstractly.
+You may also extend the [`RdfReaderAware`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReaderAware.java) interface to add a `getReader()` method and treat a proxy abstractly.
 
 ### Example
 
@@ -81,12 +83,12 @@ Given this JSON-LD document:
         "https://w3id.org/vc-revocation-list-2020/v1"
     ],
     "@id": "urn:uuid:2236a639-28c9-4514-b7d4-b88836833203",
-    "issuer": "https://solid.api.tni-vlaanderen.be/v1/webid#magda",
+    "issuer": "https://example.org/issuers/1234",
     "type": "VerifiableCredential",
     "credentialStatus": {
-        "@id": "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
+        "@id": "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
         "type": "RevocationList2020Status",
-        "revocationListCredential": "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd",
+        "revocationListCredential": "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd",
         "revocationListIndex": 72
     }
 }
@@ -231,4 +233,4 @@ The `ModelTransformation` functional interface receives the model and ID resourc
 
 ## Lower-level Utilities
 
-The [`ReaderUtils`](../src/main/java/org/hypersona/sdk/rdf/utils/ReaderUtils.java) class provides helper methods for lower-level reading and manipulation tasks on `RdfReader` instances.
+The [`ReaderUtils`](../rdf/src/main/java/org/hypersona/sdk/rdf/utils/ReaderUtils.java) class provides helper methods for lower-level reading and manipulation tasks on `RdfReader` instances.

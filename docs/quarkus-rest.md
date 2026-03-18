@@ -1,0 +1,150 @@
+# Quarkus REST Integration
+
+The [`quarkus-rest`](../quarkus-rest/) module provides JAX-RS `MessageBodyReader` and `MessageBodyWriter` implementations that allow `@Rdf` proxy interfaces to be used directly as Quarkus REST request and response body types, with content negotiation across multiple RDF serialization formats.
+
+## Supported Media Types
+
+| Media Type | Format | Constant |
+|---|---|---|
+| `application/ld+json` | JSON-LD | [`RdfMediaTypes.APPLICATION_LD_JSON`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) |
+| `text/turtle` | Turtle | [`RdfMediaTypes.TEXT_TURTLE`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) |
+| `application/n-quads` | NQuads | [`RdfMediaTypes.APPLICATION_N_QUADS`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) |
+| `application/rdf+xml` | RDF/XML | [`RdfMediaTypes.APPLICATION_RDF_XML`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) |
+
+## Usage
+
+### Define an `@Rdf` Proxy Interface
+
+```java
+@Rdf
+@JsonLdContext("https://schema.org/")
+public interface Person extends RdfReaderAware {
+
+    @Id
+    String getId();
+
+    @Predicate("https://schema.org/name")
+    String getName();
+
+    @Predicate("https://schema.org/email")
+    Optional<String> getEmail();
+
+    @Reader
+    RdfReader getReader();
+}
+```
+
+The `@JsonLdContext` annotation specifies which JSON-LD context URI(s) to use when serializing to `application/ld+json`. Multiple contexts are supported:
+
+```java
+@Rdf
+@JsonLdContext({"https://www.w3.org/2018/credentials/v1", "https://schema.org/"})
+public interface VerifiableCredential extends RdfReaderAware { ... }
+```
+
+### Use in a Quarkus REST Endpoint
+
+```java
+@Path("/persons")
+public class PersonResource {
+
+    @GET
+    @Path("/{id}")
+    @Produces({RdfMediaTypes.TEXT_TURTLE, RdfMediaTypes.APPLICATION_LD_JSON,
+               RdfMediaTypes.APPLICATION_N_QUADS, RdfMediaTypes.APPLICATION_RDF_XML})
+    public Person get(@PathParam("id") String id) {
+        // Build or fetch the model, then return a proxy
+        var reader = new RdfReader(model, idResource);
+        return reader.as(Person.class);
+    }
+
+    @POST
+    @Consumes({RdfMediaTypes.TEXT_TURTLE, RdfMediaTypes.APPLICATION_LD_JSON,
+               RdfMediaTypes.APPLICATION_N_QUADS, RdfMediaTypes.APPLICATION_RDF_XML})
+    public Response create(Person person) {
+        // Person proxy is deserialized automatically from the request body
+        String name = person.getName();
+        // ...
+    }
+}
+```
+
+The client controls the format via HTTP content negotiation headers:
+- **Request**: `Content-Type: text/turtle` sends Turtle in the body
+- **Response**: `Accept: application/ld+json` requests JSON-LD output
+
+## How It Works
+
+### Deserialization (Reading)
+
+[`RdfMessageBodyReader`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyReader.java) handles incoming requests:
+
+1. Checks if the target type is an `@Rdf`-annotated interface
+2. Parses the request body into an RDF4J `Model` using the appropriate parser (RDF4J Rio for Turtle/NQuads/RDF-XML, `JsonLdConverter` for JSON-LD)
+3. Resolves the root subject — if the `@Rdf` interface has a `@Type` annotation, it finds the subject with that `rdf:type`; otherwise falls back to the first IRI subject
+4. Creates a read-only proxy via `RdfReader(model, subject).as(targetClass)`
+
+### Serialization (Writing)
+
+[`RdfMessageBodyWriter`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyWriter.java) handles outgoing responses:
+
+1. Checks if the response object is a proxy with an `@Rdf`-annotated interface
+2. Extracts the backing `RdfReader` via `RdfReaderAware.getReader()` or `RdfReader.fromProxy()`
+3. Serializes the model using the appropriate writer (RDF4J Rio or `RdfToJsonLdConverter`)
+4. For JSON-LD, resolves context URIs from the `@JsonLdContext` annotation (or the CDI override)
+
+### Root Subject Resolution
+
+When deserializing, the reader must determine which subject in the parsed model is the "root" entity to bind the proxy to. The resolution strategy in [`RdfReader.resolveRootSubject()`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) is:
+
+1. If the target `@Rdf` interface has a `@Type("urn:some:Type")` annotation, find the subject that has `rdf:type urn:some:Type`
+2. Otherwise, use the first IRI subject in the model
+3. If no IRI subjects exist, use the first blank node subject
+4. If no subjects exist at all, an `IllegalArgumentException` is thrown
+
+### JSON-LD Framing
+
+When serializing to JSON-LD, the output is automatically framed using `RdfToJsonLdConverter`. The converter creates a JSON-LD frame based on the root subject and the context URIs (from `@JsonLdContext` or the CDI resolver), producing a compact, human-readable JSON-LD document rather than raw expanded form.
+
+## JSON-LD Context Configuration
+
+### Via Annotation (Default)
+
+Place `@JsonLdContext` on the `@Rdf` interface:
+
+```java
+@Rdf
+@JsonLdContext("https://www.w3.org/2018/credentials/v1")
+public interface VerifiableCredential extends RdfReaderAware { ... }
+```
+
+### Via CDI Override
+
+Implement [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) as a CDI bean to override the annotation at runtime:
+
+```java
+@ApplicationScoped
+public class CustomContextResolver implements JsonLdContextResolver {
+
+    @Override
+    public String[] resolveContext(Class<?> rdfType) {
+        if (rdfType == VerifiableCredential.class) {
+            return new String[]{"https://custom-context.example.org/v2"};
+        }
+        return null; // Fall back to @JsonLdContext annotation
+    }
+}
+```
+
+Returning `null` from the resolver falls back to the annotation. This allows selective overrides per type.
+
+## Components
+
+| Class | Description |
+|---|---|
+| [`RdfMessageBodyReader`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyReader.java) | JAX-RS `MessageBodyReader` — deserializes RDF content into `@Rdf` proxies |
+| [`RdfMessageBodyWriter`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyWriter.java) | JAX-RS `MessageBodyWriter` — serializes `@Rdf` proxies into RDF content |
+| [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) | Core utility for format-agnostic RDF parsing and writing |
+| [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants, `MediaType` instances, and format conversion for all supported RDF formats |
+| [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) | CDI interface for overriding `@JsonLdContext` annotation at runtime |
+| [`RdfBodyException`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyException.java) | Runtime exception thrown when RDF parsing or writing fails |

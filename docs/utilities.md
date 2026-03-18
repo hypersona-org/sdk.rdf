@@ -2,7 +2,7 @@
 
 ## RdfUtils
 
-[`RdfUtils`](../src/main/java/org/hypersona/sdk/rdf/utils/RdfUtils.java) provides static utility methods for working with RDF4J models:
+[`RdfUtils`](../rdf/src/main/java/org/hypersona/sdk/rdf/utils/RdfUtils.java) provides static utility methods for working with RDF4J models:
 
 | Method | Description |
 |--------|-------------|
@@ -13,7 +13,7 @@
 
 ## RDF Contexts
 
-The [`Rdf`](../src/main/java/org/hypersona/sdk/rdf/context/Rdf.java) class provides standard RDF context URIs as constants:
+The [`Rdf`](../rdf/src/main/java/org/hypersona/sdk/rdf/context/Rdf.java) class provides standard RDF context URIs as constants:
 
 ```java
 Rdf.TYPE  // "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"

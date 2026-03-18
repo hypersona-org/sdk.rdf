@@ -1,6 +1,6 @@
 # RdfBuilder
 
-The [`RdfBuilder`](../src/main/java/org/hypersona/sdk/rdf/builder/RdfBuilder.java) and [`AbstractRdfBuilder`](../src/main/java/org/hypersona/sdk/rdf/builder/AbstractRdfBuilder.java) classes provide a fluent API for constructing [`ModelWithId`](../src/main/java/org/hypersona/sdk/rdf/ModelWithId.java) instances programmatically.
+The [`RdfBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/builder/RdfBuilder.java) and [`AbstractRdfBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/builder/AbstractRdfBuilder.java) classes provide a fluent API for constructing [`ModelWithId`](../rdf/src/main/java/org/hypersona/sdk/rdf/ModelWithId.java) instances programmatically.
 
 ## RdfBuilder API
 
@@ -15,7 +15,7 @@ The [`RdfBuilder`](../src/main/java/org/hypersona/sdk/rdf/builder/RdfBuilder.jav
 
 ## Literal
 
-The [`Literal`](../src/main/java/org/hypersona/sdk/rdf/builder/Literal.java) record represents typed RDF literal values:
+The [`Literal`](../rdf/src/main/java/org/hypersona/sdk/rdf/builder/Literal.java) record represents typed RDF literal values:
 
 ```java
 Literal.lang("Bonjour", "fr")           // language-tagged literal
@@ -37,16 +37,16 @@ public class VerifiableCredentialBuilder extends AbstractRdfBuilder {
     protected ModelWithId build(RdfBuilder builder) {
         builder.type("https://www.w3.org/2018/credentials#VerifiableCredential")
                .iri("https://www.w3.org/2018/credentials#issuer",
-                    "https://solid.api.tni-vlaanderen.be/v1/webid#magda");
+                    "https://example.org/issuers/1234");
 
         var status = builder.node(
-            "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
+            "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
             "https://www.w3.org/2018/credentials#credentialStatus"
         );
 
         status.type("https://w3id.org/vc-revocation-list-2020#RevocationList2020Status")
               .iri("https://w3id.org/vc-revocation-list-2020#revocationListCredential",
-                   "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd")
+                   "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd")
               .value("https://w3id.org/vc-revocation-list-2020#revocationListIndex", 72);
 
         return builder.build();
