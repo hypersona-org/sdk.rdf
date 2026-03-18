@@ -8,9 +8,16 @@ sonar {
     properties {
         property("sonar.projectKey", "thundr-be_sdk.rdf")
         property("sonar.organization", "thundr")
-        property(
-            "sonar.coverage.jacoco.xmlReportPaths",
-            "${project(":rdf").layout.buildDirectory.get()}/reports/jacoco/test/jacocoTestReport.xml"
-        )
+    }
+}
+
+subprojects {
+    sonar {
+        properties {
+            property(
+                "sonar.coverage.jacoco.xmlReportPaths",
+                "${layout.buildDirectory.get()}/reports/jacoco/test/jacocoTestReport.xml"
+            )
+        }
     }
 }
