@@ -1,0 +1,653 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://www.w3.org/ns/credentials/examples/v2"
+  ],
+  "id": "urn:uuid:3978344f-8596-4c3a-a978-8fcaba3903c5",
+  "type": [
+    "VerifiablePresentation",
+    "ExamplePresentation"
+  ],
+  "verifiableCredential": [
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3921",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94567",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94567",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d02",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3922",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94568",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94568",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d03",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3923",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94569",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94569",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d04",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3924",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94570",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94570",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d05",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3925",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94571",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94571",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d06",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3926",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94572",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94572",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d07",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3927",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94573",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94573",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d08",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3928",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94574",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94574",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d09",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3929",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94575",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94575",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d10",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3930",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94576",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94576",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d11",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3931",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94577",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94577",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d12",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3932",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94578",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94578",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d13",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3933",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94579",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94579",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d14",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3934",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94580",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94580",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d15",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3935",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94581",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94581",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d16",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3936",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94582",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94582",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d17",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3937",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94583",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94583",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d18",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3938",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94584",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94584",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d19",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3939",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94585",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94585",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    },
+    {
+
+      "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d20",
+      "type": [
+        "VerifiableCredential",
+        "ExampleDegreeCredential"
+      ],
+      "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+      "validFrom": "2010-01-01T19:23:24Z",
+      "credentialSubject": {
+        "id": "https://subject.example/subject/3940",
+        "degree": {
+          "type": "ExampleBachelorDegree",
+          "name": "Bachelor of Science and Arts"
+        }
+      },
+      "proof": {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-rdfc-2022",
+        "created": "2021-11-13T18:19:39Z",
+        "verificationMethod": "https://university.example/issuers/14#key-1",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+      },
+      "credentialStatus": {
+        "id": "https://university.example/credentials/status/3#94586",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "94586",
+        "statusListCredential": "https://university.example/credentials/status/3"
+      }
+    }
+  ]
+}

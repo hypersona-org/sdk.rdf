@@ -12,213 +12,326 @@ import com.apicatalog.rdf.primitive.Literal;
 import com.apicatalog.rdf.primitive.Quad;
 import com.apicatalog.rdf.primitive.Resource;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
+import jakarta.json.Json;
 import java.io.StringReader;
-
+import lombok.extern.slf4j.Slf4j;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
+import org.hypersona.sdk.rdf.JsonLdHelper;
 import org.hypersona.sdk.rdf.ModelWithId;
+import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter.JsonStructureContext;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import org.hypersona.sdk.rdf.JsonLdHelper;
-import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter.JsonStructureContext;
-import jakarta.json.Json;
-import lombok.extern.slf4j.Slf4j;
-
 @Slf4j
 class RdfToJsonLdConverterTest {
-    private RdfToJsonLdConverter converter = JsonLdHelper.getRdfConverter();
-    
-    @Nested
-    class Convert {
-        
-        @Test
-        void convertsRdfToJson() {
-            var rdf = new OrderedQuadDataset();
-            rdf.add(quad("https://credential.status/123/revocation/456", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", Resource.createIRI("https://w3id.org/vc-revocation-list-2020#RevocationList2020Status"), null));
-            rdf.add(quad("https://credential.status/123/revocation/456", "https://w3id.org/vc-revocation-list-2020#revocationListCredential", Resource.createIRI("https://revocation.list/123"), null));
-            rdf.add(quad("https://credential.status/123/revocation/456", "https://w3id.org/vc-revocation-list-2020#revocationListIndex", Literal.of("20", "http://www.w3.org/2001/XMLSchema#string"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", Resource.createIRI("https://www.w3.org/2018/credentials#VerifiableCredential"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "https://w3id.org/security#proof", Resource.createBlankNode("_:b0"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "https://www.w3.org/2018/credentials#credentialStatus", Resource.createIRI("https://credential.status/123/revocation/456"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "https://www.w3.org/2018/credentials#issuanceDate",
-                Literal.of("2022-08-24T08:20:12.935Z", "http://www.w3.org/2001/XMLSchema#dateTime"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "https://www.w3.org/2018/credentials#issuer", Resource.createIRI("https://web.id/123"), null));
-            rdf.add(quad("_:b1", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", Resource.createIRI("https://w3id.org/security#Ed25519Signature2020"), "_:b0"));
-            rdf.add(quad("_:b1", "http://purl.org/dc/terms/created", Literal.of("2022-08-24T08:20:13.38144166Z", "http://www.w3.org/2001/XMLSchema#dateTime"), "_:b0"));
-            rdf.add(quad("_:b1", "https://w3id.org/security#proofPurpose", Resource.createIRI("https://w3id.org/security#assertionMethod"), "_:b0"));
-            rdf.add(quad("_:b1", "https://w3id.org/security#proofValue", Literal.of("zWaWtLJVA27LjHPcMspGUaiYAg1Jhom6LYrQV1R139yb2wY3Yj9nrtQavNQmfAMUBradyVVfeF3BiYYdKVtAmDP6", "https://w3id.org/security#multibase"), "_:b0"));
-            rdf.add(quad("_:b1", "https://w3id.org/security#verificationMethod", Resource.createIRI("https://verification.method/123"), "_:b0"));
+  private RdfToJsonLdConverter converter = JsonLdHelper.getRdfConverter();
 
-            var context = JsonStructureContext.of(Json.createArrayBuilder()
-                                                      .add("https://www.w3.org/2018/credentials/v1")
-                                                      .add("https://w3id.org/vc-revocation-list-2020/v1")
-                                                      .add("https://w3id.org/security/suites/ed25519-2020/v1")
-                                                      .build());
-            
-            var result = converter.convert(rdf, "urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", context);
-            
-            var expected = Json.createReader(new StringReader("""
-					{
-					    "id": "urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9",
-					    "type": "VerifiableCredential",
-					    "proof": {
-					        "type": "Ed25519Signature2020",
-					        "created": "2022-08-24T08:20:13.38144166Z",
-					        "proofPurpose": "assertionMethod",
-					        "proofValue": "zWaWtLJVA27LjHPcMspGUaiYAg1Jhom6LYrQV1R139yb2wY3Yj9nrtQavNQmfAMUBradyVVfeF3BiYYdKVtAmDP6",
-					        "verificationMethod": "https://verification.method/123"
-					    },
-					    "credentialStatus": {
-					        "id": "https://credential.status/123/revocation/456",
-					        "type": "RevocationList2020Status",
-					        "revocationListCredential": "https://revocation.list/123",
-					        "revocationListIndex": "20"
-					    },
-					    "issuanceDate": "2022-08-24T08:20:12.935Z",
-					    "issuer": "https://web.id/123",
-					    "@context": [
-					        "https://www.w3.org/2018/credentials/v1",
-					        "https://w3id.org/vc-revocation-list-2020/v1",
-					        "https://w3id.org/security/suites/ed25519-2020/v1"
-					    ]
-					}                    
-                    """)).read();
-            
-            assertThat(result, is(equalTo(expected)));
-        }
-        
-        @Test
-        void convertsRdfWithOnlyDefaultGraph() {
-            var rdf = new OrderedQuadDataset();
-            rdf.add(quad("https://credential.status/123/revocation/456", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", Resource.createIRI("https://w3id.org/vc-revocation-list-2020#RevocationList2020Status"), null));
-            rdf.add(quad("https://credential.status/123/revocation/456", "https://w3id.org/vc-revocation-list-2020#revocationListCredential", Resource.createIRI("https://revocation.list/123"), null));
-            rdf.add(quad("https://credential.status/123/revocation/456", "https://w3id.org/vc-revocation-list-2020#revocationListIndex", Literal.of("20", "http://www.w3.org/2001/XMLSchema#string"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", Resource.createIRI("https://www.w3.org/2018/credentials#VerifiableCredential"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "https://www.w3.org/2018/credentials#credentialStatus", Resource.createIRI("https://credential.status/123/revocation/456"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "https://www.w3.org/2018/credentials#issuanceDate", Literal.of("2022-08-24T08:20:12.935Z", "http://www.w3.org/2001/XMLSchema#dateTime"), null));
-            rdf.add(quad("urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", "https://www.w3.org/2018/credentials#issuer", Resource.createIRI("https://web.id/123"), null));
+  @Nested
+  class Convert {
 
-            var context = JsonStructureContext.of(Json.createArrayBuilder()
-                                                      .add("https://www.w3.org/2018/credentials/v1")
-                                                      .add("https://w3id.org/vc-revocation-list-2020/v1")
-                                                      .add("https://w3id.org/security/suites/ed25519-2020/v1")
-                                                      .build());
-            
-            var result = converter.convert(rdf, "urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9", context);
-            
-            var expected = Json.createReader(new StringReader("""
-                    {
-                        "id": "urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9",
-                        "type": "VerifiableCredential",
-                        "credentialStatus": {
-                            "id": "https://credential.status/123/revocation/456",
-                            "type": "RevocationList2020Status",
-                            "revocationListCredential": "https://revocation.list/123",
-                            "revocationListIndex": "20"
-                        },
-                        "issuanceDate": "2022-08-24T08:20:12.935Z",
-                        "issuer": "https://web.id/123",
-                        "@context": [
-                            "https://www.w3.org/2018/credentials/v1",
-                            "https://w3id.org/vc-revocation-list-2020/v1",
-                            "https://w3id.org/security/suites/ed25519-2020/v1"
-                        ]
-                    }                    
-                    """)).read();
-            
-            assertThat(result, is(equalTo(expected)));
-        }
+    @Test
+    void convertsRdfToJson() {
+      var rdf = new OrderedQuadDataset();
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          Resource.createIRI("https://www.w3.org/2018/credentials#VerifiableCredential"), null));
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          Resource.createIRI("https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"), null));
+        rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+            "https://www.w3.org/2018/credentials#issuer",
+            Resource.createIRI("did:example:6fb1f712ebe12c27cc26eebfe11"), null));
+        rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+            "https://www.w3.org/2018/credentials#validFrom",
+            Literal.of("2010-01-01T19:23:24Z", "http://www.w3.org/2001/XMLSchema#dateTime"), null));
+        rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+            "https://www.w3.org/2018/credentials#credentialSubject",
+            Resource.createIRI("https://subject.example/subject/3921"), null));
+        rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+            "https://www.w3.org/2018/credentials#credentialStatus",
+            Resource.createIRI("https://university.example/credentials/status/3#94567"), null));
+        rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+            "https://w3id.org/security#proof", Resource.createBlankNode("_:b0"), null));
 
-        @Test
-        void convertsModelWithId() {
-            var vf = SimpleValueFactory.getInstance();
-            var subjectIri = vf.createIRI("https://www.w3.org/2018/credentials#VerifiableCredential");
-            var model = new ModelBuilder()
-                    .add("https://example.org/credential/1",
-                            "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
-                            subjectIri)
-                    .build();
-            var idResource = vf.createIRI("https://example.org/credential/1");
-            ModelWithId modelWithId = new ModelWithId() {
-                @Override public org.eclipse.rdf4j.model.Model getModel() { return model; }
-                @Override public org.eclipse.rdf4j.model.Resource getIdResource() { return idResource; }
-            };
-            var context = JsonStructureContext.of(
-                    Json.createArrayBuilder()
-                            .add("https://www.w3.org/2018/credentials/v1")
-                            .build());
+        // credentialSubject -> degree
+        rdf.add(quad("https://subject.example/subject/3921",
+            "https://www.w3.org/ns/credentials/examples#degree",
+            Resource.createBlankNode("_:b2"), null));
+        rdf.add(quad("_:b2",
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            Resource.createIRI("https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"), null));
+        rdf.add(quad("_:b2",
+            "https://schema.org/name",
+            Literal.of("Bachelor of Science and Arts", "http://www.w3.org/2001/XMLSchema#string"), null));
 
-            var result = converter.convert(modelWithId, context);
+        // credentialStatus
+        rdf.add(quad("https://university.example/credentials/status/3#94567",
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            Resource.createIRI("https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"), null));
+        rdf.add(quad("https://university.example/credentials/status/3#94567",
+            "https://www.w3.org/ns/credentials/status#statusListCredential",
+            Resource.createIRI("https://university.example/credentials/status/3"), null));
+        rdf.add(quad("https://university.example/credentials/status/3#94567",
+            "https://www.w3.org/ns/credentials/status#statusListIndex",
+            Literal.of("94567", "http://www.w3.org/2001/XMLSchema#string"), null));
+        rdf.add(quad("https://university.example/credentials/status/3#94567",
+            "https://www.w3.org/ns/credentials/status#statusPurpose",
+            Literal.of("revocation", "http://www.w3.org/2001/XMLSchema#string"), null));
 
-            assertNotNull(result);
-        }
+        // proof graph (_:b0)
+        rdf.add(quad("_:b1",
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            Resource.createIRI("https://w3id.org/security#DataIntegrityProof"), "_:b0"));
+        rdf.add(quad("_:b1",
+            "http://purl.org/dc/terms/created",
+            Literal.of("2021-11-13T18:19:39Z", "http://www.w3.org/2001/XMLSchema#dateTime"), "_:b0"));
+        rdf.add(quad("_:b1",
+            "https://w3id.org/security#cryptosuite",
+            Literal.of("eddsa-rdfc-2022", "https://w3id.org/security#cryptosuiteString"), "_:b0"));
+        rdf.add(quad("_:b1",
+            "https://w3id.org/security#proofPurpose",
+            Resource.createIRI("https://w3id.org/security#assertionMethod"), "_:b0"));
+        rdf.add(quad("_:b1",
+            "https://w3id.org/security#proofValue",
+            Literal.of("z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz", "https://w3id.org/security#multibase"), "_:b0"));
+        rdf.add(quad("_:b1",
+            "https://w3id.org/security#verificationMethod",
+            Resource.createIRI("https://university.example/issuers/14#key-1"), "_:b0"));
+
+
+      var context = JsonStructureContext.of(Json.createArrayBuilder()
+          .add("https://www.w3.org/ns/credentials/v2")
+          .add("https://www.w3.org/ns/credentials/examples/v2")
+          .build());
+
+      var result = converter.convert(rdf, "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01", context);
+
+      var expected = Json.createReader(new StringReader("""
+          {
+                "@context": [
+                  "https://www.w3.org/ns/credentials/v2",
+                  "https://www.w3.org/ns/credentials/examples/v2"
+                ],
+                "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+                "type": [
+                  "VerifiableCredential",
+                  "ExampleDegreeCredential"
+                ],
+                "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+                "validFrom": "2010-01-01T19:23:24Z",
+                "credentialSubject": {
+                  "id": "https://subject.example/subject/3921",
+                  "degree": {
+                    "type": "ExampleBachelorDegree",
+                    "name": "Bachelor of Science and Arts"
+                  }
+                },
+                "proof": {
+                  "type": "DataIntegrityProof",
+                  "cryptosuite": "eddsa-rdfc-2022",
+                  "created": "2021-11-13T18:19:39Z",
+                  "verificationMethod": "https://university.example/issuers/14#key-1",
+                  "proofPurpose": "assertionMethod",
+                  "proofValue": "z58DAdFfa9SkqZMVPxAQp...jQCrfFPP2oumHKtz"
+                },
+                "credentialStatus": {
+                  "id": "https://university.example/credentials/status/3#94567",
+                  "type": "BitstringStatusListEntry",
+                  "statusPurpose": "revocation",
+                  "statusListIndex": "94567",
+                  "statusListCredential": "https://university.example/credentials/status/3"
+                }
+              }
+          """)).read();
+
+      assertThat(result, is(equalTo(expected)));
     }
 
-    @Nested
-    class ContextBuilding {
+    @Test
+    void convertsRdfWithOnlyDefaultGraph() {
+      var rdf = new OrderedQuadDataset();
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          Resource.createIRI("https://www.w3.org/2018/credentials#VerifiableCredential"), null));
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          Resource.createIRI("https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"), null));
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "https://www.w3.org/2018/credentials#issuer",
+          Resource.createIRI("did:example:6fb1f712ebe12c27cc26eebfe11"), null));
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "https://www.w3.org/2018/credentials#validFrom",
+          Literal.of("2010-01-01T19:23:24Z", "http://www.w3.org/2001/XMLSchema#dateTime"), null));
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "https://www.w3.org/2018/credentials#credentialSubject",
+          Resource.createIRI("https://subject.example/subject/3921"), null));
+      rdf.add(quad("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+          "https://www.w3.org/2018/credentials#credentialStatus",
+          Resource.createIRI("https://university.example/credentials/status/3#94567"), null));
 
-        @Test
-        void buildsContextFromSingleUri() {
-            var ctx = converter.contextBuilder()
-                    .addContext("https://www.w3.org/2018/credentials/v1")
-                    .build();
+      // credentialSubject -> degree
+      rdf.add(quad("https://subject.example/subject/3921",
+          "https://www.w3.org/ns/credentials/examples#degree",
+          Resource.createBlankNode("_:b2"), null));
+      rdf.add(quad("_:b2",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          Resource.createIRI("https://www.w3.org/ns/credentials/examples#ExampleBachelorDegree"), null));
+      rdf.add(quad("_:b2",
+          "https://schema.org/name",
+          Literal.of("Bachelor of Science and Arts", "http://www.w3.org/2001/XMLSchema#string"), null));
 
-            assertNotNull(ctx);
-            assertNotNull(ctx.asJson());
+      // credentialStatus
+      rdf.add(quad("https://university.example/credentials/status/3#94567",
+          "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+          Resource.createIRI("https://www.w3.org/ns/credentials/status#BitstringStatusListEntry"), null));
+      rdf.add(quad("https://university.example/credentials/status/3#94567",
+          "https://www.w3.org/ns/credentials/status#statusListCredential",
+          Resource.createIRI("https://university.example/credentials/status/3"), null));
+      rdf.add(quad("https://university.example/credentials/status/3#94567",
+          "https://www.w3.org/ns/credentials/status#statusListIndex",
+          Literal.of("94567", "http://www.w3.org/2001/XMLSchema#string"), null));
+      rdf.add(quad("https://university.example/credentials/status/3#94567",
+          "https://www.w3.org/ns/credentials/status#statusPurpose",
+          Literal.of("revocation", "http://www.w3.org/2001/XMLSchema#string"), null));
+
+      var context = JsonStructureContext.of(Json.createArrayBuilder()
+          .add("https://www.w3.org/ns/credentials/v2")
+          .add("https://www.w3.org/ns/credentials/examples/v2")
+          .build());
+
+      var result = converter.convert(rdf, "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01", context);
+
+      var expected = Json.createReader(new StringReader("""
+          {
+                "@context": [
+                  "https://www.w3.org/ns/credentials/v2",
+                  "https://www.w3.org/ns/credentials/examples/v2"
+                ],
+                "id": "urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+                "type": [
+                  "VerifiableCredential",
+                  "ExampleDegreeCredential"
+                ],
+                "issuer": "did:example:6fb1f712ebe12c27cc26eebfe11",
+                "validFrom": "2010-01-01T19:23:24Z",
+                "credentialSubject": {
+                  "id": "https://subject.example/subject/3921",
+                  "degree": {
+                    "type": "ExampleBachelorDegree",
+                    "name": "Bachelor of Science and Arts"
+                  }
+                },
+                "credentialStatus": {
+                  "id": "https://university.example/credentials/status/3#94567",
+                  "type": "BitstringStatusListEntry",
+                  "statusPurpose": "revocation",
+                  "statusListIndex": "94567",
+                  "statusListCredential": "https://university.example/credentials/status/3"
+                }
+              }            
+          """)).read();
+
+      assertThat(result, is(equalTo(expected)));
+    }
+
+    @Test
+    void convertsModelWithId() {
+      var vf = SimpleValueFactory.getInstance();
+      var subjectIri = vf.createIRI("https://www.w3.org/2018/credentials#VerifiableCredential");
+      var model = new ModelBuilder()
+          .add("https://example.org/credential/1",
+              "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+              subjectIri)
+          .build();
+      var idResource = vf.createIRI("https://www.w3.org/ns/credentials/v2");
+      ModelWithId modelWithId = new ModelWithId() {
+        @Override
+        public org.eclipse.rdf4j.model.Model getModel() {
+          return model;
         }
 
-        @Test
-        void buildsContextFromMultipleUris() {
-            var ctx = converter.contextBuilder()
-                    .addContext("https://www.w3.org/2018/credentials/v1")
-                    .addContext("https://w3id.org/vc-revocation-list-2020/v1")
-                    .build();
-
-            assertNotNull(ctx);
-            assertNotNull(ctx.asJson());
+        @Override
+        public org.eclipse.rdf4j.model.Resource getIdResource() {
+          return idResource;
         }
+      };
+      var context = JsonStructureContext.of(
+          Json.createArrayBuilder()
+              .add("https://www.w3.org/ns/credentials/v2")
+              .build());
 
-        @Test
-        void buildsContextFromJavaUri() {
-            var ctx = converter.contextBuilder()
-                    .addContext(java.net.URI.create("https://www.w3.org/2018/credentials/v1"))
-                    .build();
+      var result = converter.convert(modelWithId, context);
 
-            assertNotNull(ctx);
-            assertNotNull(ctx.asJson());
-        }
+      assertNotNull(result);
+    }
+  }
+
+  @Nested
+  class ContextBuilding {
+
+    @Test
+    void buildsContextFromSingleUri() {
+      var ctx = converter.contextBuilder()
+          .addContext("https://www.w3.org/ns/credentials/v2")
+          .build();
+
+      assertNotNull(ctx);
+      assertNotNull(ctx.asJson());
     }
 
-    @Nested
-    class Expanded {
-    	
-    	@Test
-    	void generatesExpandedJsonLd() {
-            var rdf = new OrderedQuadDataset();
-            rdf.add(quad("https://example.org/person/1", "http://www.schema.org/name", Literal.of("test person", "http://www.w3.org/2001/XMLSchema#string"), null));
-            
-            var result = converter.expanded(rdf);
-            
-            log.info("Result: {}", result);
-            assertNotNull(result);
-            assertThat(result, hasSize(1));
-            var obj = result.get(0).asJsonObject();
-            assertThat(obj.getString("@id"), is(equalTo("https://example.org/person/1")));
-            var val = obj.getJsonArray("http://www.schema.org/name");
-            assertThat(val, hasSize(1));
-            assertThat(val.get(0).asJsonObject().getString("@value"), is(equalTo("test person")));
-    	}
-    }
-    
-    private static RdfQuad quad(String subject, String predicate, RdfTerm object, String graph) {
-        return Quad.of(toResource(subject),
-            Resource.createIRI(predicate),
-            object,
-            graph == null ? null : toResource(graph));
+    @Test
+    void buildsContextFromMultipleUris() {
+      var ctx = converter.contextBuilder()
+          .addContext("https://www.w3.org/ns/credentials/v2")
+          .addContext("https://www.w3.org/ns/credentials/examples/v2")
+          .build();
+
+      assertNotNull(ctx);
+      assertNotNull(ctx.asJson());
     }
 
-    private static Resource toResource(String value) {
-        return value.startsWith("_:") ? Resource.createBlankNode(value) : Resource.createIRI(value);
+    @Test
+    void buildsContextFromJavaUri() {
+      var ctx = converter.contextBuilder()
+          .addContext(java.net.URI.create("https://www.w3.org/ns/credentials/v2"))
+          .build();
+
+      assertNotNull(ctx);
+      assertNotNull(ctx.asJson());
     }
+  }
+
+  @Nested
+  class Expanded {
+
+    @Test
+    void generatesExpandedJsonLd() {
+      var rdf = new OrderedQuadDataset();
+      rdf.add(quad("https://example.org/person/1", "http://www.schema.org/name",
+          Literal.of("test person", "http://www.w3.org/2001/XMLSchema#string"), null));
+
+      var result = converter.expanded(rdf);
+
+      log.info("Result: {}", result);
+      assertNotNull(result);
+      assertThat(result, hasSize(1));
+      var obj = result.get(0).asJsonObject();
+      assertThat(obj.getString("@id"), is(equalTo("https://example.org/person/1")));
+      var val = obj.getJsonArray("http://www.schema.org/name");
+      assertThat(val, hasSize(1));
+      assertThat(val.get(0).asJsonObject().getString("@value"), is(equalTo("test person")));
+    }
+  }
+
+  private static RdfQuad quad(String subject, String predicate, RdfTerm object, String graph) {
+    return Quad.of(toResource(subject),
+        Resource.createIRI(predicate),
+        object,
+        graph == null ? null : toResource(graph));
+  }
+
+  private static Resource toResource(String value) {
+    return value.startsWith("_:") ? Resource.createBlankNode(value) : Resource.createIRI(value);
+  }
 }

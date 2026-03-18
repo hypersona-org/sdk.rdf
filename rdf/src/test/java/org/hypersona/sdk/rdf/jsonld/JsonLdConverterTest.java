@@ -36,8 +36,8 @@ class JsonLdConverterTest {
 		var result = converter.toRdf4jModel("""
 				{
 				  "@context": [
-				    "https://www.w3.org/2018/credentials/v1", 
-				    "http://schema.org"
+				  	"http://schema.org",
+				    "https://www.w3.org/ns/credentials/v2"
 				  ],
 				  "name": "Test Person"
 				}
@@ -53,7 +53,7 @@ class JsonLdConverterTest {
     						"name", "schema:name",
     						"homepage", "schema:url",
     						"image", "schema:image"),
-				        "https://www.w3.org/2018/credentials/v1"),
+				        "https://www.w3.org/ns/credentials/v2"),
 				"name", "Test person",
 				"homepage", "https://test.person.org/",
 				"image", "https://test.person.org/images/photo.png");

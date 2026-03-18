@@ -1,8 +1,0 @@
-[
-  {
-    "@type": [
-      "https://www.w3.org/2018/credentials#VerifiableCredential",
-      "http://www.w3.org/ns/solid/vc#SolidAccessRequest"
-    ]
-  }
-]

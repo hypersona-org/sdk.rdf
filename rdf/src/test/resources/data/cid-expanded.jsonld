@@ -1,0 +1,24 @@
+[
+  {
+    "https://w3id.org/security#authenticationMethod": [
+      {
+        "https://w3id.org/security#controller": [
+          {
+            "@id": "https://controller.example"
+          }
+        ],
+        "@id": "https://controller.example#authn-key-123",
+        "https://w3id.org/security#publicKeyMultibase": [
+          {
+            "@type": "https://w3id.org/security#multibase",
+            "@value": "z6MkmM42vxfqZQsv4ehtTjFFxQ4sQKS2w6WR7emozFAn5cxu"
+          }
+        ],
+        "@type": [
+          "https://w3id.org/security#Multikey"
+        ]
+      }
+    ],
+    "@id": "https://controller.example"
+  }
+]

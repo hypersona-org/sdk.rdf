@@ -1,0 +1,38 @@
+{
+  "id": "urn:uuid:d6abaec5-5c0c-4553-b271-130e60c76ed9",
+  "type": "VerifiableCredential",
+  "proof": {
+    "type": "https://w3id.org/security#Ed25519Signature2020",
+    "http://purl.org/dc/terms/created": {
+      "@value": "2022-08-24T08:20:13.38144166Z",
+      "type": "http://www.w3.org/2001/XMLSchema#dateTime"
+    },
+    "https://w3id.org/security#proofPurpose": {
+      "id": "https://w3id.org/security#assertionMethod"
+    },
+    "https://w3id.org/security#proofValue": {
+      "@value": "zWaWtLJVA27LjHPcMspGUaiYAg1Jhom6LYrQV1R139yb2wY3Yj9nrtQavNQmfAMUBradyVVfeF3BiYYdKVtAmDP6",
+      "type": "https://w3id.org/security#multibase"
+    },
+    "https://w3id.org/security#verificationMethod": {
+      "id": "https://verification.method/123"
+    }
+  },
+  "credentialStatus": {
+    "id": "https://credential.status/123/revocation/456",
+    "type": "https://w3id.org/vc-revocation-list-2020#RevocationList2020Status",
+    "https://w3id.org/vc-revocation-list-2020#revocationListCredential": {
+      "id": "https://revocation.list/123"
+    },
+    "https://w3id.org/vc-revocation-list-2020#revocationListIndex": "20"
+  },
+  "https://www.w3.org/2018/credentials#issuanceDate": {
+    "@value": "2022-08-24T08:20:12.935Z",
+    "type": "http://www.w3.org/2001/XMLSchema#dateTime"
+  },
+  "issuer": "https://web.id/123",
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://www.w3.org/ns/credentials/examples/v2"
+  ]
+}

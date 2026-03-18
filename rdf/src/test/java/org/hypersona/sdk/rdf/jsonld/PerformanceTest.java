@@ -29,11 +29,6 @@ import lombok.extern.slf4j.Slf4j;
 @EnabledIf(value = "profilingEnabled")
 class PerformanceTest {
 	
-	private static void waitForProfiler() throws IOException {
-		System.out.println("Attach your profiler and dress enter to continue...");
-		System.in.read();
-	}
-	
 	public static boolean profilingEnabled() {
 		return Optional.ofNullable(System.getenv("PROFILING_ENABLED"))
 				.map(Boolean::parseBoolean)
@@ -84,7 +79,6 @@ class PerformanceTest {
 					e.provide(new QuadAcceptor(rdf));
 					return rdf;
 				});
-				waitForProfiler();
 			}
 	
 			@RepeatedTest(numIterations)
@@ -138,7 +132,6 @@ class PerformanceTest {
 
 				var converter = new RdfToJsonLdConverter(loader);
 				expandedInput = new ExpandedDocument(largeDocument, converter.expanded(rdf));
-				waitForProfiler();
 			}
 			
 			@RepeatedTest(numIterations)

@@ -25,7 +25,7 @@ class RdfReaderFromProxyTest {
 	private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
 	@Rdf
-	@JsonLdContext("https://www.w3.org/2018/credentials/v1")
+	@JsonLdContext("https://www.w3.org/ns/credentials/v2")
 	interface TestPerson extends RdfReaderAware {
 		@Id String getId();
 		@Predicate(PRED_NAME) String getName();
@@ -169,7 +169,7 @@ class RdfReaderFromProxyTest {
 			var annotation = TestPerson.class.getAnnotation(JsonLdContext.class);
 
 			assertThat(annotation).isNotNull();
-			assertThat(annotation.value()).containsExactly("https://www.w3.org/2018/credentials/v1");
+			assertThat(annotation.value()).containsExactly("https://www.w3.org/ns/credentials/v2");
 		}
 
 		@Test
