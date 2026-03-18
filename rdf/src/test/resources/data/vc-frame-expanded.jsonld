@@ -1,0 +1,8 @@
+[
+  {
+    "@type": [
+      "https://www.w3.org/2018/credentials#VerifiableCredential",
+      "https://www.w3.org/ns/credentials/examples#ExampleDegreeCredential"
+    ]
+  }
+]

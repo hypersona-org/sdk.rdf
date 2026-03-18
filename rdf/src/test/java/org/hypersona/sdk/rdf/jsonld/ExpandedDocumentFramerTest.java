@@ -16,9 +16,9 @@ class ExpandedDocumentFramerTest {
 
     @Test
     void frameExpandedDocument() throws IOException, JsonLdError {
-        var expandedDocument = parseResource("/data/cid-expanded.jsonld");
-        var frame = parseResource("/data/cid-frame.jsonld");
-        var expandedFrame = parseResource("/data/cid-frame-expanded.jsonld");
+        var expandedDocument = parseResource("/data/vc-expanded.jsonld");
+        var frame = parseResource("/data/vc-frame.jsonld");
+        var expandedFrame = parseResource("/data/vc-frame-expanded.jsonld");
 
         var loader = DocumentLoaderHelper.createTestInstance();
         var expandedFrameDocument = new ExpandedDocument(frame, expandedFrame.getJsonContent()
