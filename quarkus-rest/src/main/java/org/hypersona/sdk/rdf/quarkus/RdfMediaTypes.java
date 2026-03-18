@@ -1,6 +1,7 @@
 package org.hypersona.sdk.rdf.quarkus;
 
 import jakarta.ws.rs.core.MediaType;
+import org.eclipse.rdf4j.rio.RDFFormat;
 
 /**
  * RDF media type constants for content negotiation.
@@ -22,4 +23,35 @@ public final class RdfMediaTypes {
 	};
 
 	private RdfMediaTypes() {}
+
+	/**
+	 * Converts a JAX-RS MediaType to its string representation (type/subtype).
+	 */
+	public static String toMediaTypeString(MediaType mediaType) {
+		return mediaType.getType() + "/" + mediaType.getSubtype();
+	}
+
+	/**
+	 * Returns true if the given media type is JSON-LD.
+	 */
+	public static boolean isJsonLd(MediaType mediaType) {
+		return APPLICATION_LD_JSON.equals(toMediaTypeString(mediaType));
+	}
+
+	/**
+	 * Converts a JAX-RS MediaType to an RDF4J RDFFormat.
+	 *
+	 * @throws IllegalArgumentException if the media type is not a supported RDF format
+	 */
+	public static RDFFormat toRdfFormat(MediaType mediaType) {
+		var type = toMediaTypeString(mediaType);
+		return switch (type) {
+			case TEXT_TURTLE -> RDFFormat.TURTLE;
+			case APPLICATION_N_QUADS -> RDFFormat.NQUADS;
+			case APPLICATION_RDF_XML -> RDFFormat.RDFXML;
+			case APPLICATION_LD_JSON -> throw new IllegalArgumentException(
+					"JSON-LD is not handled via RDFFormat, use JsonLdConverter instead");
+			default -> throw new IllegalArgumentException("Unsupported RDF media type: " + mediaType);
+		};
+	}
 }

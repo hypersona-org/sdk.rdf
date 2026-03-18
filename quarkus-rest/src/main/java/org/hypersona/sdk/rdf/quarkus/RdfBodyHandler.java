@@ -3,21 +3,15 @@ package org.hypersona.sdk.rdf.quarkus;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
-import org.eclipse.rdf4j.rio.RDFFormat;
 import org.eclipse.rdf4j.rio.Rio;
-import org.hypersona.sdk.rdf.context.Rdf;
 import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.reader.RdfReader;
-import org.hypersona.sdk.rdf.reader.annotations.Type;
-
-import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 
 /**
  * Core utility for parsing and writing RDF models in multiple serialization formats.
@@ -36,15 +30,18 @@ public class RdfBodyHandler {
 	 * Parses an input stream into an RDF4J Model based on the given media type.
 	 */
 	public Model parseModel(InputStream input, MediaType mediaType) {
-		if (isJsonLd(mediaType)) {
-			return parseJsonLd(input);
-		}
-		var rdfFormat = toRdfFormat(mediaType);
-		try {
-			return Rio.parse(input, rdfFormat);
-		} catch (Exception e) {
-			throw new RdfBodyException("Failed to parse RDF content as " + mediaType, e);
-		}
+		var type = RdfMediaTypes.toMediaTypeString(mediaType);
+		return switch (type) {
+			case RdfMediaTypes.APPLICATION_LD_JSON -> parseJsonLd(input);
+			default -> {
+				var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
+				try {
+					yield Rio.parse(input, rdfFormat);
+				} catch (Exception e) {
+					throw new RdfBodyException("Failed to parse RDF content as " + mediaType, e);
+				}
+			}
+		};
 	}
 
 	/**
@@ -52,46 +49,18 @@ public class RdfBodyHandler {
 	 */
 	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
 						   String[] contextUris) {
-		if (isJsonLd(mediaType)) {
-			writeJsonLd(model, subject, output, contextUris);
-			return;
+		var type = RdfMediaTypes.toMediaTypeString(mediaType);
+		switch (type) {
+			case RdfMediaTypes.APPLICATION_LD_JSON -> writeJsonLd(model, subject, output, contextUris);
+			default -> {
+				var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
+				try {
+					Rio.write(model, output, rdfFormat);
+				} catch (Exception e) {
+					throw new RdfBodyException("Failed to write RDF content as " + mediaType, e);
+				}
+			}
 		}
-		var rdfFormat = toRdfFormat(mediaType);
-		Rio.write(model, output, rdfFormat);
-	}
-
-	/**
-	 * Resolves the root subject Resource from a parsed Model.
-	 * If the target class has a @Type annotation, finds the subject with that rdf:type.
-	 * Otherwise falls back to the first IRI subject, or first blank node.
-	 */
-	public Resource resolveRootSubject(Model model, Class<?> targetType) {
-		var vf = SimpleValueFactory.getInstance();
-		var typeIri = vf.createIRI(Rdf.TYPE);
-
-		// Check @Type annotation first
-		var typeAnnotation = targetType.getAnnotation(Type.class);
-		if (typeAnnotation != null) {
-			var expectedType = vf.createIRI(typeAnnotation.value());
-			return model.filter(null, typeIri, expectedType)
-					.subjects()
-					.stream()
-					.findFirst()
-					.orElse(null);
-		}
-
-		// Fall back to first IRI subject, then first blank node
-		var subjects = model.subjects();
-		return subjects.stream()
-				.filter(Resource::isIRI)
-				.findFirst()
-				.or(() -> subjects.stream().findFirst())
-				.orElse(null);
-	}
-
-	private boolean isJsonLd(MediaType mediaType) {
-		var type = mediaType.getType() + "/" + mediaType.getSubtype();
-		return RdfMediaTypes.APPLICATION_LD_JSON.equals(type);
 	}
 
 	private Model parseJsonLd(InputStream input) {
@@ -120,20 +89,10 @@ public class RdfBodyHandler {
 		if (contextUris == null || contextUris.length == 0) {
 			return RdfToJsonLdConverter.JsonStructureContext.of(jakarta.json.Json.createArrayBuilder().build());
 		}
-		var builder = new RdfToJsonLdConverter(null).contextBuilder();
+		var builder = rdfToJsonLdConverter.contextBuilder();
 		for (var uri : contextUris) {
 			builder.addContext(uri);
 		}
 		return builder.build();
-	}
-
-	private RDFFormat toRdfFormat(MediaType mediaType) {
-		var type = mediaType.getType() + "/" + mediaType.getSubtype();
-		return switch (type) {
-			case RdfMediaTypes.TEXT_TURTLE -> RDFFormat.TURTLE;
-			case RdfMediaTypes.APPLICATION_N_QUADS -> RDFFormat.NQUADS;
-			case RdfMediaTypes.APPLICATION_RDF_XML -> RDFFormat.RDFXML;
-			default -> throw new IllegalArgumentException("Unsupported RDF media type: " + mediaType);
-		};
 	}
 }

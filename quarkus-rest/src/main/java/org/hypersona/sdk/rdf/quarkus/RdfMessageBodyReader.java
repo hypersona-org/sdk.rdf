@@ -38,7 +38,7 @@ public class RdfMessageBodyReader implements MessageBodyReader<Object> {
 						   MediaType mediaType, MultivaluedMap<String, String> httpHeaders,
 						   InputStream entityStream) throws WebApplicationException {
 		var model = bodyHandler.parseModel(entityStream, mediaType);
-		var subject = bodyHandler.resolveRootSubject(model, type);
+		var subject = RdfReader.resolveRootSubject(model, type);
 		var reader = new RdfReader(model, subject);
 		return reader.as(type);
 	}

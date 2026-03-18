@@ -21,11 +21,14 @@ import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hypersona.sdk.rdf.quarkus.ModelAssert.assertThatModel;
 
 class RdfMessageBodyWriterTest {
 
 	private static final String SUBJECT = "urn:test:person1";
 	private static final String PRED_NAME = "urn:test:name";
+
+	private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
 
 	@Rdf
 	interface TestPerson extends RdfReaderAware {
@@ -50,17 +53,23 @@ class RdfMessageBodyWriterTest {
 
 	private final RdfMessageBodyWriter writer = new RdfMessageBodyWriter(bodyHandler, null);
 
-	// Writer with a CDI context resolver that always returns a specific context
-	private final JsonLdContextResolver testResolver = rdfType -> new String[]{"https://overridden.example.org/ctx"};
+	// Writer with a CDI context resolver that returns an empty context (no external resolution needed)
+	private final JsonLdContextResolver testResolver = rdfType -> new String[]{};
 	private final RdfMessageBodyWriter writerWithResolver = new RdfMessageBodyWriter(bodyHandler, testResolver);
 
 	private TestPerson createTestProxy() {
-		var vf = SimpleValueFactory.getInstance();
 		var model = new ModelBuilder()
 				.subject(SUBJECT)
-				.add(vf.createIRI(PRED_NAME), "Alice")
+				.add(VF.createIRI(PRED_NAME), "Alice")
 				.build();
-		var reader = new RdfReader(model, vf.createIRI(SUBJECT));
+
+		assertThatModel(model)
+				.hasSubject(SUBJECT)
+				.hasPredicate(PRED_NAME)
+				.hasObjectLiteral("Alice")
+				.isDefaultGraph();
+
+		var reader = new RdfReader(model, VF.createIRI(SUBJECT));
 		return reader.as(TestPerson.class);
 	}
 
@@ -120,6 +129,20 @@ class RdfMessageBodyWriterTest {
 		}
 
 		@Test
+		void writesProxyAsRdfXml() throws Exception {
+			var proxy = createTestProxy();
+			var output = new ByteArrayOutputStream();
+
+			writer.writeTo(proxy, TestPerson.class, TestPerson.class,
+					new Annotation[0], RdfMediaTypes.APPLICATION_RDF_XML_TYPE,
+					new MultivaluedHashMap<>(), output);
+
+			var rdfXml = output.toString(StandardCharsets.UTF_8);
+			assertThat(rdfXml).contains("urn:test:person1");
+			assertThat(rdfXml).contains("Alice");
+		}
+
+		@Test
 		void writesProxyAsJsonLd() throws Exception {
 			var proxy = createTestProxy();
 			var output = new ByteArrayOutputStream();
@@ -143,11 +166,12 @@ class RdfMessageBodyWriterTest {
 			var output = new ByteArrayOutputStream();
 
 			writerWithResolver.writeTo(proxy, TestPerson.class, TestPerson.class,
-					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
+					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
 					new MultivaluedHashMap<>(), output);
 
-			var turtle = output.toString(StandardCharsets.UTF_8);
-			assertThat(turtle).contains("<urn:test:person1>");
+			var jsonLd = output.toString(StandardCharsets.UTF_8);
+			assertThat(jsonLd).contains("urn:test:person1");
+			assertThat(jsonLd).contains("Alice");
 		}
 
 		@Test
@@ -159,10 +183,11 @@ class RdfMessageBodyWriterTest {
 			var output = new ByteArrayOutputStream();
 
 			writerWithNullResolver.writeTo(proxy, TestPerson.class, TestPerson.class,
-					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
+					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
 					new MultivaluedHashMap<>(), output);
 
-			assertThat(output.size()).isGreaterThan(0);
+			var jsonLd = output.toString(StandardCharsets.UTF_8);
+			assertThat(jsonLd).contains("urn:test:person1");
 		}
 
 		@Rdf
@@ -202,12 +227,11 @@ class RdfMessageBodyWriterTest {
 		@Test
 		void extractsFromNonReaderAwareProxy() throws Exception {
 			// Create a proxy that doesn't implement RdfReaderAware
-			var vf = SimpleValueFactory.getInstance();
 			var model = new ModelBuilder()
 					.subject(SUBJECT)
-					.add(vf.createIRI(PRED_NAME), "Bob")
+					.add(VF.createIRI(PRED_NAME), "Bob")
 					.build();
-			var rdfReader = new RdfReader(model, vf.createIRI(SUBJECT));
+			var rdfReader = new RdfReader(model, VF.createIRI(SUBJECT));
 			var proxy = rdfReader.as(NonReaderAwareProxy.class);
 			var output = new ByteArrayOutputStream();
 

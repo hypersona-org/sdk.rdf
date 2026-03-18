@@ -100,6 +100,29 @@ class RdfMessageBodyReaderTest {
 		}
 
 		@Test
+		void readsRdfXmlIntoProxy() throws Exception {
+			var rdfXml = """
+					<?xml version="1.0" encoding="UTF-8"?>
+					<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+					  <rdf:Description rdf:about="urn:test:person1">
+					    <name xmlns="urn:test:">Diana</name>
+					  </rdf:Description>
+					</rdf:RDF>
+					""";
+			var input = new ByteArrayInputStream(rdfXml.getBytes(StandardCharsets.UTF_8));
+
+			var result = reader.readFrom(
+					(Class) TestPerson.class, TestPerson.class,
+					new Annotation[0], RdfMediaTypes.APPLICATION_RDF_XML_TYPE,
+					new MultivaluedHashMap<>(), input
+			);
+
+			assertThat(result).isInstanceOf(TestPerson.class);
+			var person = (TestPerson) result;
+			assertThat(person.getName()).isEqualTo("Diana");
+		}
+
+		@Test
 		void readsJsonLdIntoProxy() throws Exception {
 			var jsonLd = """
 					{

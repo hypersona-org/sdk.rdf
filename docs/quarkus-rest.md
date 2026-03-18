@@ -95,11 +95,16 @@ The client controls the format via HTTP content negotiation headers:
 
 ### Root Subject Resolution
 
-When deserializing, the reader must determine which subject in the parsed model is the "root" entity to bind the proxy to. The resolution strategy in [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) is:
+When deserializing, the reader must determine which subject in the parsed model is the "root" entity to bind the proxy to. The resolution strategy in [`RdfReader.resolveRootSubject()`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) is:
 
 1. If the target `@Rdf` interface has a `@Type("urn:some:Type")` annotation, find the subject that has `rdf:type urn:some:Type`
 2. Otherwise, use the first IRI subject in the model
 3. If no IRI subjects exist, use the first blank node subject
+4. If no subjects exist at all, an `IllegalArgumentException` is thrown
+
+### JSON-LD Framing
+
+When serializing to JSON-LD, the output is automatically framed using `RdfToJsonLdConverter`. The converter creates a JSON-LD frame based on the root subject and the context URIs (from `@JsonLdContext` or the CDI resolver), producing a compact, human-readable JSON-LD document rather than raw expanded form.
 
 ## JSON-LD Context Configuration
 
@@ -139,7 +144,7 @@ Returning `null` from the resolver falls back to the annotation. This allows sel
 |---|---|
 | [`RdfMessageBodyReader`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyReader.java) | JAX-RS `MessageBodyReader` — deserializes RDF content into `@Rdf` proxies |
 | [`RdfMessageBodyWriter`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyWriter.java) | JAX-RS `MessageBodyWriter` — serializes `@Rdf` proxies into RDF content |
-| [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) | Core utility for format-agnostic RDF parsing, writing, and root subject resolution |
-| [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants and `MediaType` instances for all supported RDF formats |
+| [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) | Core utility for format-agnostic RDF parsing and writing |
+| [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants, `MediaType` instances, and format conversion for all supported RDF formats |
 | [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) | CDI interface for overriding `@JsonLdContext` annotation at runtime |
 | [`RdfBodyException`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyException.java) | Runtime exception thrown when RDF parsing or writing fails |

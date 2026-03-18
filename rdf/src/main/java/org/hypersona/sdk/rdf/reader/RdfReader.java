@@ -33,6 +33,39 @@ public class RdfReader implements ModelWithId {
 	}
 
 	/**
+	 * Resolves the root subject Resource from a parsed Model.
+	 * If the target class has a @Type annotation, finds the subject with that rdf:type.
+	 * Otherwise falls back to the first IRI subject, or first blank node.
+	 *
+	 * @param model the RDF model to resolve the root subject from
+	 * @param targetType the target proxy class
+	 * @return the resolved root subject Resource
+	 * @throws IllegalArgumentException if no matching subject is found
+	 */
+	public static Resource resolveRootSubject(Model model, Class<?> targetType) {
+		var typeIri = valueFactory.createIRI(Rdf.TYPE);
+
+		var typeAnnotation = targetType.getAnnotation(Type.class);
+		if (typeAnnotation != null) {
+			var expectedType = valueFactory.createIRI(typeAnnotation.value());
+			return model.filter(null, typeIri, expectedType)
+					.subjects()
+					.stream()
+					.findFirst()
+					.orElseThrow(() -> new IllegalArgumentException(
+							"No subject found with rdf:type %s in model".formatted(typeAnnotation.value())));
+		}
+
+		var subjects = model.subjects();
+		return subjects.stream()
+				.filter(Resource::isIRI)
+				.findFirst()
+				.or(() -> subjects.stream().findFirst())
+				.orElseThrow(() -> new IllegalArgumentException(
+						"No subject found in model for type %s".formatted(targetType.getName())));
+	}
+
+	/**
 	 * Constructs an RdfReader from a ModelWithId.
 	 *
 	 * @see ModelWithId

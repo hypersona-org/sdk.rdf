@@ -6,6 +6,10 @@ import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
 import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
+import org.hypersona.sdk.rdf.reader.RdfReader;
+import org.hypersona.sdk.rdf.reader.annotations.Id;
+import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.reader.annotations.Type;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -237,7 +241,7 @@ class RdfBodyHandlerTest {
 					.add(VF.createIRI(PRED_NAME), NAME_VALUE)
 					.build();
 
-			var subject = handler.resolveRootSubject(model, TypedProxy.class);
+			var subject = RdfReader.resolveRootSubject(model, TypedProxy.class);
 
 			assertThat(subject).isEqualTo(VF.createIRI(SUBJECT));
 		}
@@ -249,7 +253,7 @@ class RdfBodyHandlerTest {
 					.add(VF.createIRI(PRED_NAME), NAME_VALUE)
 					.build();
 
-			var subject = handler.resolveRootSubject(model, UntypedProxy.class);
+			var subject = RdfReader.resolveRootSubject(model, UntypedProxy.class);
 
 			assertThat(subject).isEqualTo(VF.createIRI(SUBJECT));
 		}
@@ -262,42 +266,42 @@ class RdfBodyHandlerTest {
 					.add(VF.createIRI(PRED_NAME), NAME_VALUE)
 					.build();
 
-			var subject = handler.resolveRootSubject(model, UntypedProxy.class);
+			var subject = RdfReader.resolveRootSubject(model, UntypedProxy.class);
 
 			assertThat(subject).isEqualTo(bnode);
 		}
 
 		@Test
-		void returnsNullForEmptyModel() {
+		void throwsForEmptyModel() {
 			var model = new ModelBuilder().build();
 
-			var subject = handler.resolveRootSubject(model, UntypedProxy.class);
-
-			assertThat(subject).isNull();
+			assertThatThrownBy(() -> RdfReader.resolveRootSubject(model, UntypedProxy.class))
+					.isInstanceOf(IllegalArgumentException.class)
+					.hasMessageContaining("No subject found in model");
 		}
 
 		@Test
-		void returnsNullWhenTypedButNoMatchingSubject() {
+		void throwsWhenTypedButNoMatchingSubject() {
 			var model = new ModelBuilder()
 					.subject(SUBJECT)
 					.add(VF.createIRI("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), VF.createIRI("urn:type:Other"))
 					.build();
 
-			var subject = handler.resolveRootSubject(model, TypedProxy.class);
-
-			assertThat(subject).isNull();
+			assertThatThrownBy(() -> RdfReader.resolveRootSubject(model, TypedProxy.class))
+					.isInstanceOf(IllegalArgumentException.class)
+					.hasMessageContaining("No subject found with rdf:type");
 		}
 	}
 
-	@org.hypersona.sdk.rdf.reader.annotations.Rdf
-	@org.hypersona.sdk.rdf.reader.annotations.Type("urn:type:Person")
+	@Rdf
+	@Type("urn:type:Person")
 	interface TypedProxy {
-		@org.hypersona.sdk.rdf.reader.annotations.Id String getId();
+		@Id String getId();
 	}
 
-	@org.hypersona.sdk.rdf.reader.annotations.Rdf
+	@Rdf
 	interface UntypedProxy {
-		@org.hypersona.sdk.rdf.reader.annotations.Id String getId();
+		@Id String getId();
 	}
 
 	@Nested
