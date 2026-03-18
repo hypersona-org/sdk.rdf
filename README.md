@@ -2,7 +2,14 @@
 
 A Java library for reading and writing RDF data, built on [RDF4J](https://www.rdf4j.org/) with [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld) integration.
 
-The SDK provides type-safe, annotation-driven proxy binding for RDF models, a fluent builder API for constructing RDF graphs, and bidirectional JSON-LD conversion.
+The SDK provides type-safe, annotation-driven proxy binding for RDF models, a fluent builder API for constructing RDF graphs, bidirectional JSON-LD conversion, and a Quarkus REST integration layer for using RDF proxies as HTTP request/response bodies.
+
+## Modules
+
+| Module | Artifact | Description |
+|--------|----------|-------------|
+| [`rdf`](rdf/) | `org.hypersona.sdk:rdf` | Core library — proxy binding, builder API, JSON-LD conversion |
+| [`quarkus-rest`](quarkus-rest/) | `org.hypersona.sdk:rdf-quarkus-rest` | Quarkus REST integration — `MessageBodyReader`/`Writer` for `@Rdf` proxies |
 
 ## Quickstart
 
@@ -26,7 +33,11 @@ repositories {
 }
 
 dependencies {
-    implementation("org.hypersona.sdk:rdf:1.1.0")
+    // Core RDF library
+    implementation("org.hypersona.sdk:rdf:1.2.0")
+
+    // Quarkus REST integration (optional)
+    implementation("org.hypersona.sdk:rdf-quarkus-rest:1.2.0")
 }
 ```
 
@@ -36,7 +47,14 @@ Or with Maven in your `pom.xml`:
 <dependency>
     <groupId>org.hypersona.sdk</groupId>
     <artifactId>rdf</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
+</dependency>
+
+<!-- Optional: Quarkus REST integration -->
+<dependency>
+    <groupId>org.hypersona.sdk</groupId>
+    <artifactId>rdf-quarkus-rest</artifactId>
+    <version>1.2.0</version>
 </dependency>
 ```
 
@@ -132,6 +150,42 @@ Context context = converter.contextBuilder()
 JsonStructure jsonLd = converter.convert(modelWithId, context);
 ```
 
+### Using RDF Proxies in Quarkus REST Endpoints
+
+The `quarkus-rest` module lets you use `@Rdf` proxy interfaces directly as JAX-RS request and response body types with content negotiation across Turtle, NQuads, RDF/XML, and JSON-LD:
+
+```java
+@Rdf
+@JsonLdContext("https://schema.org/")
+public interface Person extends RdfReaderAware {
+    @Id String getId();
+    @Predicate("https://schema.org/name") String getName();
+    @Reader RdfReader getReader();
+}
+
+@Path("/persons")
+public class PersonResource {
+
+    @GET
+    @Path("/{id}")
+    @Produces({RdfMediaTypes.TEXT_TURTLE, RdfMediaTypes.APPLICATION_LD_JSON,
+               RdfMediaTypes.APPLICATION_N_QUADS, RdfMediaTypes.APPLICATION_RDF_XML})
+    public Person get(@PathParam("id") String id) {
+        // Return an @Rdf proxy — serialized automatically based on Accept header
+        return reader.as(Person.class);
+    }
+
+    @POST
+    @Consumes({RdfMediaTypes.TEXT_TURTLE, RdfMediaTypes.APPLICATION_LD_JSON,
+               RdfMediaTypes.APPLICATION_N_QUADS, RdfMediaTypes.APPLICATION_RDF_XML})
+    public Response create(Person person) {
+        // Person is deserialized from the request body automatically
+        String name = person.getName();
+        // ...
+    }
+}
+```
+
 ## Documentation
 
 Detailed documentation for each module:
@@ -139,6 +193,7 @@ Detailed documentation for each module:
 - **[RdfReader](docs/rdf-reader.md)** - Reading RDF data, proxy binding, annotations, queries, and transformations
 - **[RdfBuilder](docs/rdf-builder.md)** - Building RDF models with the fluent builder API
 - **[JSON-LD](docs/jsonld.md)** - JSON-LD conversion, document loaders, and framing
+- **[Quarkus REST](docs/quarkus-rest.md)** - Using RDF proxies as Quarkus REST request/response bodies
 - **[Utilities](docs/utilities.md)** - Helper classes, RDF contexts, and exceptions
 
 ## Contributing
@@ -146,13 +201,17 @@ Detailed documentation for each module:
 ### Building
 
 ```bash
-./gradlew build
+./gradlew build              # Build all modules and run all checks
+./gradlew :rdf:build         # Build only the core RDF module
+./gradlew :quarkus-rest:build  # Build only the Quarkus REST module
 ```
 
 ### Running Tests
 
 ```bash
-./gradlew test
+./gradlew test               # Run all tests across all modules
+./gradlew :rdf:test          # Run core module tests only
+./gradlew :quarkus-rest:test # Run Quarkus REST module tests only
 ```
 
 ### Code Quality
@@ -161,24 +220,40 @@ The project uses JaCoCo for code coverage and SonarQube for static analysis:
 
 ```bash
 # Run tests and generate coverage report
-./gradlew test jacocoTestReport
+./gradlew :rdf:test :rdf:jacocoTestReport
 
-# Coverage report is written to build/reports/jacoco/test/jacocoTestReport.xml
+# Coverage report is written to rdf/build/reports/jacoco/test/jacocoTestReport.xml
 ```
 
 ### Project Structure
 
 ```
-src/
-├── main/java/org/hypersona/sdk/rdf/
-│   ├── reader/              # RdfReader, Quad, Query, proxy annotations
-│   │   └── annotations/     # @Rdf, @Id, @Predicate, @Type, @Reader
-│   ├── builder/             # RdfBuilder, AbstractRdfBuilder, Literal
-│   ├── jsonld/              # JSON-LD converters, document loaders, framing
-│   ├── context/             # RDF context URI constants
-│   ├── utils/               # RdfUtils, ReaderUtils
-│   └── exceptions/          # InvalidRdfProxyException, JsonLdException, etc.
-└── test/java/               # Unit and integration tests
+sdk.rdf/
+├── build.gradle.kts              # Root: orchestration (sonar)
+├── settings.gradle.kts           # Includes rdf, quarkus-rest
+├── rdf/                          # Core RDF SDK module
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/java/org/hypersona/sdk/rdf/
+│       │   ├── reader/           # RdfReader, Quad, Query, proxy annotations
+│       │   │   └── annotations/  # @Rdf, @Id, @Predicate, @Type, @Reader, @JsonLdContext
+│       │   ├── builder/          # RdfBuilder, AbstractRdfBuilder, Literal
+│       │   ├── jsonld/           # JSON-LD converters, document loaders, framing
+│       │   ├── context/          # RDF context URI constants
+│       │   ├── utils/            # RdfUtils, ReaderUtils
+│       │   └── exceptions/       # InvalidRdfProxyException, JsonLdException, etc.
+│       └── test/java/            # Unit and integration tests
+└── quarkus-rest/                 # Quarkus REST integration module
+    ├── build.gradle.kts
+    └── src/
+        ├── main/java/org/hypersona/sdk/rdf/quarkus/
+        │   ├── RdfMessageBodyReader.java   # Deserializes RDF → @Rdf proxy
+        │   ├── RdfMessageBodyWriter.java   # Serializes @Rdf proxy → RDF
+        │   ├── RdfBodyHandler.java         # Format-agnostic RDF parsing/writing
+        │   ├── RdfMediaTypes.java          # Media type constants
+        │   ├── JsonLdContextResolver.java  # CDI override for JSON-LD context
+        │   └── RdfBodyException.java       # Runtime exception for RDF errors
+        └── test/java/            # Unit tests
 ```
 
 ### Conventions

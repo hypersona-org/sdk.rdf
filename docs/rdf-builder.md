@@ -1,6 +1,6 @@
 # RdfBuilder
 
-The [`RdfBuilder`](../src/main/java/org/hypersona/sdk/rdf/builder/RdfBuilder.java) and [`AbstractRdfBuilder`](../src/main/java/org/hypersona/sdk/rdf/builder/AbstractRdfBuilder.java) classes provide a fluent API for constructing [`ModelWithId`](../src/main/java/org/hypersona/sdk/rdf/ModelWithId.java) instances programmatically.
+The [`RdfBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/builder/RdfBuilder.java) and [`AbstractRdfBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/builder/AbstractRdfBuilder.java) classes provide a fluent API for constructing [`ModelWithId`](../rdf/src/main/java/org/hypersona/sdk/rdf/ModelWithId.java) instances programmatically.
 
 ## RdfBuilder API
 
@@ -15,7 +15,7 @@ The [`RdfBuilder`](../src/main/java/org/hypersona/sdk/rdf/builder/RdfBuilder.jav
 
 ## Literal
 
-The [`Literal`](../src/main/java/org/hypersona/sdk/rdf/builder/Literal.java) record represents typed RDF literal values:
+The [`Literal`](../rdf/src/main/java/org/hypersona/sdk/rdf/builder/Literal.java) record represents typed RDF literal values:
 
 ```java
 Literal.lang("Bonjour", "fr")           // language-tagged literal
