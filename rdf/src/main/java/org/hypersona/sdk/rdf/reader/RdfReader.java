@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.reader;
 
+import lombok.AccessLevel;
 import org.hypersona.sdk.rdf.ModelWithId;
 import org.hypersona.sdk.rdf.context.Rdf;
 import org.hypersona.sdk.rdf.reader.annotations.Type;

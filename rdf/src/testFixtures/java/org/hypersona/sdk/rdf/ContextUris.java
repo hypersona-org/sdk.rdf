@@ -1,6 +1,6 @@
 package org.hypersona.sdk.rdf;
 
-class ContextUris {
+public class ContextUris {
 
     public static final String ACCESS_20230315 = "https://solid.data.vlaanderen.be/ns/access/2023-03-15/access.jsonld";
     public static final String CONSENT = "https://solid.api.dev-vlaanderen.be/ns/Consent/context.jsonld";

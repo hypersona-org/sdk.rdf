@@ -12,7 +12,7 @@ public class DocumentLoaderHelper {
 
     public static ResourceDocumentLoader createTestInstance(DocumentLoader fallback) {
         return new ResourceDocumentLoader(
-                "/jsonld-context", 
+                "/jsonld-context",
                 ResourceDocumentLoader.buildMapping(
                         ContextUris.ACCESS_20230315, "access-2023-03-15.jsonld",
                         ContextUris.CONSENT, "consent.jsonld",
@@ -25,5 +25,5 @@ public class DocumentLoaderHelper {
                         ContextUris.STATUS_LIST_2021_V1, "status-list-v1.jsonld"),
                 fallback);
     }
-    
+
 }

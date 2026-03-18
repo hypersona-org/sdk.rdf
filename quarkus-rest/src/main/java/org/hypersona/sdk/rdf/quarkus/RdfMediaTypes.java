@@ -18,10 +18,6 @@ public final class RdfMediaTypes {
 	public static final MediaType APPLICATION_N_QUADS_TYPE = MediaType.valueOf(APPLICATION_N_QUADS);
 	public static final MediaType APPLICATION_RDF_XML_TYPE = MediaType.valueOf(APPLICATION_RDF_XML);
 
-	public static final String[] ALL_RDF_TYPES = {
-			APPLICATION_LD_JSON, TEXT_TURTLE, APPLICATION_N_QUADS, APPLICATION_RDF_XML
-	};
-
 	private RdfMediaTypes() {}
 
 	/**
@@ -29,13 +25,6 @@ public final class RdfMediaTypes {
 	 */
 	public static String toMediaTypeString(MediaType mediaType) {
 		return mediaType.getType() + "/" + mediaType.getSubtype();
-	}
-
-	/**
-	 * Returns true if the given media type is JSON-LD.
-	 */
-	public static boolean isJsonLd(MediaType mediaType) {
-		return APPLICATION_LD_JSON.equals(toMediaTypeString(mediaType));
 	}
 
 	/**

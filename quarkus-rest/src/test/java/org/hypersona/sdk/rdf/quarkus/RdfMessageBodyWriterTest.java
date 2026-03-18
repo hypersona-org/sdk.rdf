@@ -1,6 +1,8 @@
 package org.hypersona.sdk.rdf.quarkus;
 
 import jakarta.ws.rs.core.MultivaluedHashMap;
+import org.hypersona.sdk.rdf.ContextUris;
+import org.hypersona.sdk.rdf.DocumentLoaderHelper;
 import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.reader.RdfReader;
@@ -21,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.hypersona.sdk.rdf.quarkus.ModelAssert.assertThatModel;
+import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 
 class RdfMessageBodyWriterTest {
 
@@ -52,10 +54,6 @@ class RdfMessageBodyWriterTest {
 	);
 
 	private final RdfMessageBodyWriter writer = new RdfMessageBodyWriter(bodyHandler, null);
-
-	// Writer with a CDI context resolver that returns an empty context (no external resolution needed)
-	private final JsonLdContextResolver testResolver = rdfType -> new String[]{};
-	private final RdfMessageBodyWriter writerWithResolver = new RdfMessageBodyWriter(bodyHandler, testResolver);
 
 	private TestPerson createTestProxy() {
 		var model = new ModelBuilder()
@@ -160,51 +158,94 @@ class RdfMessageBodyWriterTest {
 	@Nested
 	class ContextResolution {
 
+		private static final String SCHEMA_NAME = "http://schema.org/name";
+
+		private final RdfBodyHandler contextAwareHandler = new RdfBodyHandler(
+				new JsonLdConverter(DocumentLoaderHelper.createTestInstance()),
+				new RdfToJsonLdConverter(DocumentLoaderHelper.createTestInstance())
+		);
+
+		@Rdf
+		@JsonLdContext(ContextUris.SCHEMA_ORG)
+		interface SchemaOrgPerson extends RdfReaderAware {
+			@Id String getId();
+			@Predicate(SCHEMA_NAME) String getName();
+			@Reader RdfReader getReader();
+		}
+
+		private SchemaOrgPerson createSchemaOrgProxy() {
+			var model = new ModelBuilder()
+					.subject(SUBJECT)
+					.add(VF.createIRI(SCHEMA_NAME), "Alice")
+					.build();
+			var reader = new RdfReader(model, VF.createIRI(SUBJECT));
+			return reader.as(SchemaOrgPerson.class);
+		}
+
 		@Test
-		void resolverOverridesAnnotation() throws Exception {
-			var proxy = createTestProxy();
+		void annotationContextFramesJsonLdWithShortKeys() throws Exception {
+			var writerWithContext = new RdfMessageBodyWriter(contextAwareHandler, null);
+			var proxy = createSchemaOrgProxy();
 			var output = new ByteArrayOutputStream();
 
-			writerWithResolver.writeTo(proxy, TestPerson.class, TestPerson.class,
+			writerWithContext.writeTo(proxy, SchemaOrgPerson.class, SchemaOrgPerson.class,
 					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
 					new MultivaluedHashMap<>(), output);
 
 			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("urn:test:person1");
+			assertThat(jsonLd).contains("\"name\"");
 			assertThat(jsonLd).contains("Alice");
+			assertThat(jsonLd).contains(ContextUris.SCHEMA_ORG);
+			assertThat(jsonLd).doesNotContain(SCHEMA_NAME);
+		}
+
+		@Test
+		void resolverOverridesAnnotationContext() throws Exception {
+			JsonLdContextResolver resolver = rdfType -> new String[]{ContextUris.SCHEMA_ORG};
+			var writerWithResolver = new RdfMessageBodyWriter(contextAwareHandler, resolver);
+			var proxy = createSchemaOrgProxy();
+			var output = new ByteArrayOutputStream();
+
+			writerWithResolver.writeTo(proxy, SchemaOrgPerson.class, SchemaOrgPerson.class,
+					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
+					new MultivaluedHashMap<>(), output);
+
+			var jsonLd = output.toString(StandardCharsets.UTF_8);
+			assertThat(jsonLd).contains("\"name\"");
+			assertThat(jsonLd).contains("Alice");
+			assertThat(jsonLd).contains(ContextUris.SCHEMA_ORG);
 		}
 
 		@Test
 		void resolverReturningNullFallsBackToAnnotation() throws Exception {
 			JsonLdContextResolver nullResolver = rdfType -> null;
-			var writerWithNullResolver = new RdfMessageBodyWriter(bodyHandler, nullResolver);
-
-			var proxy = createTestProxy();
+			var writerWithNullResolver = new RdfMessageBodyWriter(contextAwareHandler, nullResolver);
+			var proxy = createSchemaOrgProxy();
 			var output = new ByteArrayOutputStream();
 
-			writerWithNullResolver.writeTo(proxy, TestPerson.class, TestPerson.class,
+			writerWithNullResolver.writeTo(proxy, SchemaOrgPerson.class, SchemaOrgPerson.class,
 					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
 					new MultivaluedHashMap<>(), output);
 
 			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("urn:test:person1");
-		}
-
-		@Rdf
-		@JsonLdContext({"https://schema.org/context", "https://example.org/v1"})
-		interface AnnotatedPerson extends RdfReaderAware {
-			@Id String getId();
-			@Predicate(PRED_NAME) String getName();
-			@Reader RdfReader getReader();
+			assertThat(jsonLd).contains("\"name\"");
+			assertThat(jsonLd).contains("Alice");
+			assertThat(jsonLd).contains(ContextUris.SCHEMA_ORG);
 		}
 
 		@Test
-		void annotationProvidesMultipleContexts() {
-			var annotation = AnnotatedPerson.class.getAnnotation(JsonLdContext.class);
-			assertThat(annotation.value()).containsExactly(
-					"https://schema.org/context",
-					"https://example.org/v1"
-			);
+		void noContextWritesExpandedJsonLd() throws Exception {
+			var writerNoContext = new RdfMessageBodyWriter(contextAwareHandler, null);
+			var proxy = createTestProxy();
+			var output = new ByteArrayOutputStream();
+
+			writerNoContext.writeTo(proxy, TestPerson.class, TestPerson.class,
+					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
+					new MultivaluedHashMap<>(), output);
+
+			var jsonLd = output.toString(StandardCharsets.UTF_8);
+			assertThat(jsonLd).contains(PRED_NAME);
+			assertThat(jsonLd).contains("Alice");
 		}
 	}
 

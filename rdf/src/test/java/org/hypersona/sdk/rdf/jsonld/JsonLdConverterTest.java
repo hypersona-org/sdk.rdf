@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.jsonld;
 
+import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,8 +28,7 @@ class JsonLdConverterTest {
 	@Test
 	void convertsEmptyStructure() throws JacksonException {
 		var result = toRdf(Map.of());
-		assertNotNull(result);
-		assertEquals(0, result.size());
+		assertThatModel(result).isEmpty();
 	}
 	
 	@Test
@@ -42,10 +42,9 @@ class JsonLdConverterTest {
 				  "name": "Test Person"
 				}
 				""");
-		assertNotNull(result);
-		assertEquals(1, result.size());
+		assertThatModel(result).hasSize(1);
 	}
-	
+
 	@Test
 	void convertsStructureWithContext() throws JacksonException {
 		var input = Map.of(
@@ -61,8 +60,7 @@ class JsonLdConverterTest {
 		
 		var result = toRdf(input);
 		
-		assertNotNull(result);
-		assertEquals(3, result.size());
+		assertThatModel(result).hasSize(3);
 	}
 	
 	@Test
@@ -77,8 +75,9 @@ class JsonLdConverterTest {
 				""";
 		var result = converter.toRdf4jModel(input);
 		
-		assertEquals(1, result.size());
-		assertEquals("Test person", result.objects().iterator().next().stringValue());
+		assertThatModel(result)
+				.hasSize(1)
+				.hasObjectLiteral("Test person");
 	}
 	
 	@Test
@@ -97,7 +96,7 @@ class JsonLdConverterTest {
 				""";
 		var result = converter.toRdf4jModel(input);
 		
-		assertEquals(2, result.size());
+		assertThatModel(result).hasSize(2);
 		var name = result.filter(null, SimpleValueFactory.getInstance().createIRI("http://schema.org/name"), null).iterator().next();
 		assertEquals(Optional.of("nl"), ((Literal)name.getObject()).getLanguage());
 	}
@@ -111,9 +110,8 @@ class JsonLdConverterTest {
 	void urlsAsValues(String input) {
 		var result = converter.toRdf4jModel(input);
 		
-		assertEquals(1, result.size());
-		var obj = result.objects().iterator().next();
-		assertTrue(obj.isLiteral());
+		assertThatModel(result).hasSize(1)
+				.hasObjectLiteral("http://test-url.org");
 	}
 
 	private Model toRdf(Map<?,?> map) throws JacksonException {

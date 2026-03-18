@@ -1,4 +1,4 @@
-package org.hypersona.sdk.rdf.quarkus;
+package org.hypersona.sdk.rdf;
 
 import org.assertj.core.api.AbstractAssert;
 import org.eclipse.rdf4j.model.IRI;
@@ -82,6 +82,22 @@ public class ModelAssert extends AbstractAssert<ModelAssert, Model> {
 		var hasNamedGraph = actual.stream().anyMatch(st -> st.getContext() != null);
 		if (hasNamedGraph) {
 			failWithMessage("Expected model to contain only default graph statements but found named graphs.");
+		}
+		return this;
+	}
+
+	public ModelAssert hasSize(int expectedSize) {
+		isNotNull();
+		if (actual.size() != expectedSize) {
+			failWithMessage("Expected model to have size %d but was %d.", expectedSize, actual.size());
+		}
+		return this;
+	}
+
+	public ModelAssert isEmpty() {
+		isNotNull();
+		if (!actual.isEmpty()) {
+			failWithMessage("Expected model to be empty but it contained %d statements.", actual.size());
 		}
 		return this;
 	}

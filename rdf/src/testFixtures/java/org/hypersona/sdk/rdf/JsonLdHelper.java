@@ -10,13 +10,13 @@ public class JsonLdHelper {
     private static RdfToJsonLdConverter rdfConverter = new RdfToJsonLdConverter(loader);
 
     JsonLdHelper() {}
-    
+
     public static JsonLdConverter getJsonLdConverter() {
         return jsonLdConverter;
     }
-    
+
     public static RdfToJsonLdConverter getRdfConverter() {
         return rdfConverter;
     }
-    
+
 }

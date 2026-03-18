@@ -1,12 +1,12 @@
 package org.hypersona.sdk.rdf.reader;
 
+import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 import static org.hypersona.sdk.rdf.ModelTestHelpers.emptyModel;
 import static org.hypersona.sdk.rdf.ModelTestHelpers.modelBuilderWithId;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
@@ -32,7 +32,7 @@ class SubModelBuilderTest {
 				.build()
 				.getModel();
 		
-		assertTrue(sub.isEmpty());
+		assertThatModel(sub).isEmpty();
 	}
 	
 	@Test

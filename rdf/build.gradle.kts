@@ -1,5 +1,6 @@
 plugins {
     `java-library`
+    `java-test-fixtures`
     jacoco
     `maven-publish`
 }
@@ -32,11 +33,13 @@ dependencies {
         exclude(group = "org.assertj", module = "assertj-core")
     }
 
+    testFixturesImplementation("org.assertj:assertj-core:3.27.7")
+
     testImplementation("org.junit.jupiter:junit-jupiter-engine:5.10.2")
     testImplementation("org.junit.jupiter:junit-jupiter-params:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
     testImplementation("org.hamcrest:java-hamcrest:2.0.0.0")
-    testImplementation("org.mockito:mockito-core:5.11.0")
+    testImplementation("org.mockito:mockito-core:5.12.0")
     testImplementation("org.mockito:mockito-junit-jupiter:5.12.0")
     testImplementation("org.assertj:assertj-core:3.27.7")
 }

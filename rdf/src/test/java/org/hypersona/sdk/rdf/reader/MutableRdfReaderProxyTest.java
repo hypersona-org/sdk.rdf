@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MutableRdfReaderProxyTest {
@@ -211,14 +212,9 @@ class MutableRdfReaderProxyTest {
             person.setName("Alice");
 
             Model updatedModel = person.getReader().getModel();
-            var vf = SimpleValueFactory.getInstance();
-            var nameStatements = updatedModel.filter(
-                    vf.createIRI("uri:person-1"),
-                    vf.createIRI("uri:name"),
-                    null);
 
-            assertThat(nameStatements.size(), is(equalTo(1)));
-            assertThat(nameStatements.iterator().next().getObject().stringValue(), is(equalTo("Alice")));
+            assertThatModel(updatedModel)
+                    .containsTriple("uri:person-1", "uri:name", "Alice");
         }
     }
 
@@ -379,13 +375,8 @@ class MutableRdfReaderProxyTest {
             person.setBignum(999L);
 
             // Verify via model since Long isn't a registered getter type
-            var vf = SimpleValueFactory.getInstance();
-            var stmts = person.getReader().getModel().filter(
-                    vf.createIRI("uri:person-1"),
-                    vf.createIRI("uri:bignum"),
-                    null);
-            assertThat(stmts.size(), is(equalTo(1)));
-            assertThat(stmts.iterator().next().getObject().stringValue(), is(equalTo("999")));
+            assertThatModel(person.getReader().getModel())
+                    .containsTriple("uri:person-1", "uri:bignum", "999");
         }
     }
 
@@ -683,13 +674,12 @@ class MutableRdfReaderProxyTest {
             person.setAddress(null);
 
             Model model = person.getReader().getModel();
-            var vf = SimpleValueFactory.getInstance();
-            var addressStatements = model.filter(
-                    vf.createIRI("uri:person-1"),
-                    vf.createIRI("uri:address"),
-                    null);
 
-            assertThat(addressStatements.size(), is(equalTo(0)));
+            assertThatModel(model.filter(
+                    SimpleValueFactory.getInstance().createIRI("uri:person-1"),
+                    SimpleValueFactory.getInstance().createIRI("uri:address"),
+                    null))
+                    .isEmpty();
         }
     }
 
