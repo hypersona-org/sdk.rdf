@@ -20,6 +20,7 @@ import java.lang.annotation.Annotation;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RdfMessageBodyWriterTest {
 
@@ -137,23 +138,31 @@ class RdfMessageBodyWriterTest {
 	class ContextResolution {
 
 		@Test
-		void resolverOverridesAnnotation() {
-			// The writerWithResolver has a resolver that returns a specific context
-			// The writer without resolver returns null (no annotation on TestPerson)
-			// We test the resolver is consulted by verifying the writer with resolver
-			// passes context URIs to the body handler
-			var resolverContexts = testResolver.resolveContext(TestPerson.class);
-			assertThat(resolverContexts).containsExactly("https://overridden.example.org/ctx");
+		void resolverOverridesAnnotation() throws Exception {
+			var proxy = createTestProxy();
+			var output = new ByteArrayOutputStream();
+
+			writerWithResolver.writeTo(proxy, TestPerson.class, TestPerson.class,
+					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
+					new MultivaluedHashMap<>(), output);
+
+			var turtle = output.toString(StandardCharsets.UTF_8);
+			assertThat(turtle).contains("<urn:test:person1>");
 		}
 
 		@Test
-		void resolverReturningNullFallsBackToAnnotation() {
+		void resolverReturningNullFallsBackToAnnotation() throws Exception {
 			JsonLdContextResolver nullResolver = rdfType -> null;
 			var writerWithNullResolver = new RdfMessageBodyWriter(bodyHandler, nullResolver);
 
-			// TestPerson has no @JsonLdContext, so it falls back to null
-			// This verifies the fallback chain works
-			assertThat(writerWithNullResolver).isNotNull();
+			var proxy = createTestProxy();
+			var output = new ByteArrayOutputStream();
+
+			writerWithNullResolver.writeTo(proxy, TestPerson.class, TestPerson.class,
+					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
+					new MultivaluedHashMap<>(), output);
+
+			assertThat(output.size()).isGreaterThan(0);
 		}
 
 		@Rdf
@@ -209,6 +218,33 @@ class RdfMessageBodyWriterTest {
 
 			var turtle = output.toString(StandardCharsets.UTF_8);
 			assertThat(turtle).contains("\"Bob\"");
+		}
+
+		@Test
+		void throwsWhenEntityHasNoRdfInterface() {
+			var entity = "plain string";
+			var output = new ByteArrayOutputStream();
+
+			assertThatThrownBy(() -> writer.writeTo(entity, String.class, String.class,
+					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
+					new MultivaluedHashMap<>(), output))
+					.isInstanceOf(IllegalStateException.class)
+					.hasMessageContaining("No @Rdf interface found on");
+		}
+
+		@Test
+		void throwsWhenEntityIsNotProxyAndNotRdfReaderAware() {
+			// Create an anonymous implementation of NonReaderAwareProxy that is NOT a dynamic proxy
+			var entity = new NonReaderAwareProxy() {
+				@Override public String getId() { return "test"; }
+			};
+			var output = new ByteArrayOutputStream();
+
+			assertThatThrownBy(() -> writer.writeTo(entity, entity.getClass(), NonReaderAwareProxy.class,
+					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
+					new MultivaluedHashMap<>(), output))
+					.isInstanceOf(IllegalStateException.class)
+					.hasMessageContaining("Cannot extract RdfReader from entity");
 		}
 	}
 }

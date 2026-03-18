@@ -1118,6 +1118,39 @@ class RdfReaderTest {
     }
 
     @Nested
+    class SubModelReaderById {
+
+        @Test
+        void createsSubModelReaderByStringId() {
+            var id = valueFactory.createIRI("id:root");
+            var subId = valueFactory.createIRI("id:sub");
+            var model = new ModelBuilder()
+                    .subject(id).add(valueFactory.createIRI(PRED_FOO), subId)
+                    .subject(subId).add(valueFactory.createIRI(PRED_BAR), "value")
+                    .build();
+            var reader = new RdfReader(model, id);
+
+            var subReader = reader.subModelReaderById("id:sub");
+
+            assertThat(subReader, is(not(nullValue())));
+            assertThat(subReader.getIdResource(), is(equalTo(subId)));
+        }
+
+        @Test
+        void handlesNullStringId() {
+            var id = valueFactory.createIRI("id:root");
+            var model = new ModelBuilder()
+                    .subject(id).add(valueFactory.createIRI(PRED_FOO), "value")
+                    .build();
+            var reader = new RdfReader(model, id);
+
+            // null string id is passed to subModelReaderById(Resource) as null Resource
+            assertThrows(IllegalStateException.class,
+                    () -> reader.subModelReaderById((String) null));
+        }
+    }
+
+    @Nested
     class Transform {
 
         @org.hypersona.sdk.rdf.reader.annotations.Rdf

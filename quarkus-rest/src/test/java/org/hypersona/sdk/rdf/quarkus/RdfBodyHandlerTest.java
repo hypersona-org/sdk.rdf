@@ -68,6 +68,17 @@ class RdfBodyHandlerTest {
 			assertThat(model).isNotNull();
 			assertThat(model).isEmpty();
 		}
+
+		@Test
+		void throwsRdfBodyExceptionForMalformedTurtle() {
+			var malformed = "this is not valid turtle {{{";
+			var input = new ByteArrayInputStream(malformed.getBytes(StandardCharsets.UTF_8));
+
+			assertThatThrownBy(() -> handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE))
+					.isInstanceOf(RdfBodyException.class)
+					.hasMessageContaining("Failed to parse RDF content as")
+					.hasCauseInstanceOf(Exception.class);
+		}
 	}
 
 	@Nested
@@ -172,6 +183,16 @@ class RdfBodyHandlerTest {
 
 			assertContainsTestTriple(model);
 		}
+
+		@Test
+		void throwsRdfBodyExceptionForMalformedJsonLd() {
+			var malformed = "not valid json at all {{{";
+			var input = new ByteArrayInputStream(malformed.getBytes(StandardCharsets.UTF_8));
+
+			assertThatThrownBy(() -> handler.parseModel(input, RdfMediaTypes.APPLICATION_LD_JSON_TYPE))
+					.isInstanceOf(RdfBodyException.class)
+					.hasMessageContaining("Failed to parse JSON-LD content");
+		}
 	}
 
 	@Nested
@@ -188,6 +209,18 @@ class RdfBodyHandlerTest {
 			assertThat(jsonLd).contains("urn:test:subject1");
 			assertThat(jsonLd).contains("urn:test:name");
 			assertThat(jsonLd).contains("Alice");
+		}
+
+		@Test
+		void writesJsonLdWithEmptyContextUris() {
+			var model = createTestModel();
+			var output = new ByteArrayOutputStream();
+
+			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
+					new String[0]);
+
+			var jsonLd = output.toString(StandardCharsets.UTF_8);
+			assertThat(jsonLd).contains("urn:test:subject1");
 		}
 	}
 
@@ -239,6 +272,18 @@ class RdfBodyHandlerTest {
 			var model = new ModelBuilder().build();
 
 			var subject = handler.resolveRootSubject(model, UntypedProxy.class);
+
+			assertThat(subject).isNull();
+		}
+
+		@Test
+		void returnsNullWhenTypedButNoMatchingSubject() {
+			var model = new ModelBuilder()
+					.subject(SUBJECT)
+					.add(VF.createIRI("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), VF.createIRI("urn:type:Other"))
+					.build();
+
+			var subject = handler.resolveRootSubject(model, TypedProxy.class);
 
 			assertThat(subject).isNull();
 		}
