@@ -8,6 +8,7 @@ import org.eclipse.rdf4j.model.*;
 import org.eclipse.rdf4j.model.impl.LinkedHashModel;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +39,23 @@ public class RdfReader implements ModelWithId {
 	 */
 	public static RdfReader fromModelWithId(ModelWithId m) {
 		return new RdfReader(m.getModel(), m.getIdResource());
+	}
+
+	/**
+	 * Extracts the RdfReader backing a dynamic proxy created by {@link #as(Class)} or {@link #asMutable(Class)}.
+	 *
+	 * @param proxy the proxy instance
+	 * @return the backing RdfReader, or empty if the object is not an RDF proxy
+	 */
+	public static Optional<RdfReader> fromProxy(Object proxy) {
+		if (proxy == null || !Proxy.isProxyClass(proxy.getClass())) {
+			return Optional.empty();
+		}
+		InvocationHandler handler = Proxy.getInvocationHandler(proxy);
+		if (handler instanceof RdfReaderInvocationHandler rdfHandler) {
+			return Optional.of(rdfHandler.getReaderInstance());
+		}
+		return Optional.empty();
 	}
 
 	/**
