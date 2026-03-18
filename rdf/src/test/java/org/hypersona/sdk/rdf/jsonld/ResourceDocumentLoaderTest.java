@@ -22,7 +22,7 @@ class ResourceDocumentLoaderTest {
 	@Test
 	void loadsDocumentFromResources() throws JsonLdError {
 		var documentLoader = DocumentLoaderHelper.createTestInstance();
-		var uri = URI.create("https://w3id.org/security/suites/ed25519-2020/v1");
+		var uri = URI.create("https://www.w3.org/ns/credentials/v2");
 		
 		var doc = documentLoader.loadDocument(uri, null);
 		
@@ -33,7 +33,7 @@ class ResourceDocumentLoaderTest {
 	void loadsFromFallbackIfResourceNotFound() throws JsonLdError {
 		var fallback = mock(DocumentLoader.class);
 		var documentLoader = DocumentLoaderHelper.createTestInstance(fallback);
-        var uri = URI.create("https://iv.api.test-vlaanderen.be/solid/ns/Generiek/insz-bloom-filter-2022.jsonld");
+        var uri = URI.create("https://example.org/test.jsonld");
 		
 		documentLoader.loadDocument(uri, null);
 		
@@ -44,7 +44,7 @@ class ResourceDocumentLoaderTest {
 	void reThrowsErrorsFromFallback() throws JsonLdError {
         var fallback = mock(DocumentLoader.class);
         var documentLoader = DocumentLoaderHelper.createTestInstance(fallback);
-        var uri = URI.create("https://iv.api.test-vlaanderen.be/solid/ns/Generiek/insz-bloom-filter-2022.jsonld");
+		var uri = URI.create("https://example.org/test.jsonld");
         
 		doThrow(new JsonLdError(JsonLdErrorCode.INVALID_BASE_IRI, "Test error")).when(fallback).loadDocument(any(), any());
 		

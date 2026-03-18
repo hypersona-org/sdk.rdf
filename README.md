@@ -195,6 +195,7 @@ Detailed documentation for each module:
 - **[JSON-LD](docs/jsonld.md)** - JSON-LD conversion, document loaders, and framing
 - **[Quarkus REST](docs/quarkus-rest.md)** - Using RDF proxies as Quarkus REST request/response bodies
 - **[Utilities](docs/utilities.md)** - Helper classes, RDF contexts, and exceptions
+- **[Performance Testing](docs/performance-testing.md)** - Profiling JSON-LD operations and running performance benchmarks
 
 ## Contributing
 
