@@ -37,16 +37,16 @@ public class VerifiableCredentialBuilder extends AbstractRdfBuilder {
     protected ModelWithId build(RdfBuilder builder) {
         builder.type("https://www.w3.org/2018/credentials#VerifiableCredential")
                .iri("https://www.w3.org/2018/credentials#issuer",
-                    "https://solid.api.tni-vlaanderen.be/v1/webid#magda");
+                    "https://example.org/issuers/1234");
 
         var status = builder.node(
-            "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
+            "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
             "https://www.w3.org/2018/credentials#credentialStatus"
         );
 
         status.type("https://w3id.org/vc-revocation-list-2020#RevocationList2020Status")
               .iri("https://w3id.org/vc-revocation-list-2020#revocationListCredential",
-                   "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd")
+                   "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd")
               .value("https://w3id.org/vc-revocation-list-2020#revocationListIndex", 72);
 
         return builder.build();

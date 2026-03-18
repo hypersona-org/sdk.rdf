@@ -12,6 +12,9 @@ import org.hypersona.sdk.rdf.reader.annotations.Rdf;
 import org.hypersona.sdk.rdf.reader.annotations.Type;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -19,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 class RdfBodyHandlerTest {
 
@@ -225,6 +230,45 @@ class RdfBodyHandlerTest {
 
 			var jsonLd = output.toString(StandardCharsets.UTF_8);
 			assertThat(jsonLd).contains("urn:test:subject1");
+		}
+	}
+
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class WriteModelErrorHandling {
+
+		@Test
+		void wrapsExceptionInRdfBodyExceptionWhenWriteFails() {
+			var model = createTestModel();
+
+			// A null OutputStream causes Rio.write to throw, which gets wrapped
+			assertThatThrownBy(() -> handler.writeModel(model, VF.createIRI(SUBJECT), null,
+					RdfMediaTypes.TEXT_TURTLE_TYPE, null))
+					.isInstanceOf(RdfBodyException.class)
+					.hasMessageContaining("Failed to write RDF content as");
+		}
+	}
+
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class WriteJsonLdErrorHandling {
+
+		@Mock
+		RdfToJsonLdConverter failingConverter;
+
+		@Test
+		void wrapsExceptionInRdfBodyExceptionWhenConverterFails() {
+			when(failingConverter.convert(any(RdfReader.class), any()))
+					.thenThrow(new RuntimeException("simulated conversion failure"));
+			var failingHandler = new RdfBodyHandler(new JsonLdConverter(null), failingConverter);
+			var model = createTestModel();
+			var output = new ByteArrayOutputStream();
+
+			assertThatThrownBy(() -> failingHandler.writeModel(model, VF.createIRI(SUBJECT), output,
+					RdfMediaTypes.APPLICATION_LD_JSON_TYPE, null))
+					.isInstanceOf(RdfBodyException.class)
+					.hasMessageContaining("Failed to write JSON-LD content")
+					.hasCauseInstanceOf(RuntimeException.class);
 		}
 	}
 

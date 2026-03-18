@@ -83,12 +83,12 @@ Given this JSON-LD document:
         "https://w3id.org/vc-revocation-list-2020/v1"
     ],
     "@id": "urn:uuid:2236a639-28c9-4514-b7d4-b88836833203",
-    "issuer": "https://solid.api.tni-vlaanderen.be/v1/webid#magda",
+    "issuer": "https://example.org/issuers/1234",
     "type": "VerifiableCredential",
     "credentialStatus": {
-        "@id": "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
+        "@id": "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd#72",
         "type": "RevocationList2020Status",
-        "revocationListCredential": "https://solid.api.tni-vlaanderen.be/mock/v1/issuers/002949/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd",
+        "revocationListCredential": "https://example.org/issuers/1234/revocations/872f2aef-c5af-48a4-96b9-9fcc7346f2bd",
         "revocationListIndex": 72
     }
 }
