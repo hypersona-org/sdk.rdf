@@ -1,0 +1,172 @@
+package org.hypersona.sdk.rdf.generator;
+
+import com.squareup.javapoet.*;
+import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
+import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
+import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
+import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
+
+import javax.lang.model.element.Modifier;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.logging.Logger;
+
+/**
+ * Generates {@code @Rdf}-annotated Java interfaces from a {@link ParsedOntology}.
+ * <p>
+ * Each {@link HsdShape} produces one interface file. Properties become
+ * methods annotated with {@code @Predicate}. Cardinality determines whether the
+ * return type is {@code T}, {@code Optional<T>}, or {@code List<T>}.
+ */
+public class JavaInterfaceGenerator {
+
+    private static final Logger LOG = Logger.getLogger(JavaInterfaceGenerator.class.getName());
+
+    private static final ClassName RDF_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Rdf");
+    private static final ClassName TYPE_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Type");
+    private static final ClassName PREDICATE_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Predicate");
+    private static final ClassName ID_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Id");
+    private static final ClassName JSON_LD_CONTEXT_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "JsonLdContext");
+
+    private static final Map<String, TypeName> XSD_TYPE_MAP = Map.of(
+            HsdVocabulary.XSD_STRING, TypeName.get(String.class),
+            HsdVocabulary.XSD_INTEGER, TypeName.get(Integer.class),
+            HsdVocabulary.XSD_INT, TypeName.get(int.class),
+            HsdVocabulary.XSD_DATE_TIME, TypeName.get(OffsetDateTime.class),
+            HsdVocabulary.XSD_BOOLEAN, TypeName.get(String.class) // boolean not yet in RdfReader GETTERS
+    );
+
+    private final String packageName;
+
+    public JavaInterfaceGenerator(String packageName) {
+        this.packageName = packageName;
+    }
+
+    public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
+        var shapeIndex = ontology.shapesByIri();
+        var generatedFiles = new ArrayList<Path>();
+
+        for (var shape : ontology.shapes()) {
+            var javaFile = generateInterface(shape, shapeIndex);
+            javaFile.writeTo(outputDir);
+            generatedFiles.add(outputDir.resolve(
+                    packageName.replace('.', '/') + "/" + shape.name() + ".java"));
+        }
+
+        return generatedFiles;
+    }
+
+    JavaFile generateInterface(HsdShape shape, Map<String, HsdShape> shapeIndex) {
+        var interfaceBuilder = TypeSpec.interfaceBuilder(shape.name())
+                .addModifiers(Modifier.PUBLIC)
+                .addAnnotation(RDF_ANNOTATION);
+
+        // @Type annotation
+        shape.targetClass().ifPresent(tc ->
+                interfaceBuilder.addAnnotation(AnnotationSpec.builder(TYPE_ANNOTATION)
+                        .addMember("value", "$S", tc)
+                        .build()));
+
+        // @JsonLdContext annotation
+        var contexts = shape.jsonLdContexts();
+        if (!contexts.isEmpty()) {
+            var contextAnnotation = AnnotationSpec.builder(JSON_LD_CONTEXT_ANNOTATION);
+            if (contexts.size() == 1) {
+                contextAnnotation.addMember("value", "$S", contexts.get(0));
+            } else {
+                var format = new StringBuilder("{");
+                for (int i = 0; i < contexts.size(); i++) {
+                    if (i > 0) format.append(", ");
+                    format.append("$S");
+                }
+                format.append("}");
+                contextAnnotation.addMember("value", format.toString(), contexts.toArray());
+            }
+            interfaceBuilder.addAnnotation(contextAnnotation.build());
+        }
+
+        // extends clause
+        shape.extendsShape().ifPresent(parentIri -> {
+            var parentShape = shapeIndex.get(parentIri);
+            if (parentShape != null) {
+                interfaceBuilder.addSuperinterface(
+                        ClassName.get(packageName, parentShape.name()));
+            } else {
+                LOG.warning("Shape '%s' extends unknown shape IRI '%s' — extends clause skipped"
+                        .formatted(shape.name(), parentIri));
+            }
+        });
+
+        // @Id String getId()
+        interfaceBuilder.addMethod(MethodSpec.methodBuilder("getId")
+                .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                .addAnnotation(ID_ANNOTATION)
+                .returns(String.class)
+                .build());
+
+        // Property methods (skip properties without a predicate IRI)
+        for (var prop : shape.properties()) {
+            prop.pathIri().ifPresent(path ->
+                    interfaceBuilder.addMethod(generatePropertyMethod(prop, path, shapeIndex)));
+        }
+
+        // void validate() — default no-op; callers may override for domain validation
+        interfaceBuilder.addMethod(MethodSpec.methodBuilder("validate")
+                .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
+                .returns(void.class)
+                .build());
+
+        return JavaFile.builder(packageName, interfaceBuilder.build())
+                .indent("    ")
+                .build();
+    }
+
+    private MethodSpec generatePropertyMethod(HsdPropertyDef prop, String pathIri,
+                                               Map<String, HsdShape> shapeIndex) {
+        var method = MethodSpec.methodBuilder(prop.name())
+                .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                .addAnnotation(AnnotationSpec.builder(PREDICATE_ANNOTATION)
+                        .addMember("value", "$S", pathIri)
+                        .build());
+
+        var baseType = resolveBaseType(prop, shapeIndex);
+        TypeName returnType;
+
+        if (prop.isMultiValued()) {
+            returnType = ParameterizedTypeName.get(ClassName.get(List.class), baseType.box());
+        } else if (!prop.isRequired()) {
+            returnType = ParameterizedTypeName.get(ClassName.get(Optional.class), baseType.box());
+        } else {
+            returnType = baseType;
+        }
+
+        method.returns(returnType);
+        return method.build();
+    }
+
+    private TypeName resolveBaseType(HsdPropertyDef prop, Map<String, HsdShape> shapeIndex) {
+        if (prop.isUri()) {
+            return TypeName.get(String.class);
+        }
+
+        if (prop.isEnumeration()) {
+            return TypeName.get(String.class);
+        }
+
+        if (prop.isNestedShape()) {
+            var refShape = shapeIndex.get(prop.nodeShapeRef().orElse(null));
+            if (refShape != null) {
+                return ClassName.get(packageName, refShape.name());
+            }
+            return TypeName.get(String.class);
+        }
+
+        if (prop.isLiteral()) {
+            return XSD_TYPE_MAP.getOrDefault(prop.datatype().orElse(null), TypeName.get(String.class));
+        }
+
+        return TypeName.get(String.class);
+    }
+}

@@ -1,0 +1,91 @@
+package org.hypersona.sdk.rdf.generator.vocabulary;
+
+/**
+ * Constants for the Hypersona SDK Domain vocabulary ({@code hsd:}).
+ * <p>
+ * This vocabulary defines a language-agnostic schema for describing domain objects
+ * as RDF shapes, which can be projected into code (Java interfaces, etc.) and
+ * JSON-LD contexts by generators.
+ *
+ * @see <a href="https://hypersona.org/sdk/domain#">hsd: namespace</a>
+ */
+public final class HsdVocabulary {
+
+    private HsdVocabulary() {}
+
+    /** Namespace IRI for the Hypersona SDK Domain vocabulary. */
+    public static final String NAMESPACE = "https://hypersona.org/sdk/domain#";
+
+    /** Preferred prefix. */
+    public static final String PREFIX = "hsd";
+
+    // ── Classes ──────────────────────────────────────────────────────────
+
+    /** A domain object shape. */
+    public static final String SHAPE = NAMESPACE + "Shape";
+
+    /** A property definition within a shape. */
+    public static final String PROPERTY_CLASS = NAMESPACE + "Property";
+
+    /** A closed set of named values. */
+    public static final String ENUMERATION = NAMESPACE + "Enumeration";
+
+    // ── Shape properties ─────────────────────────────────────────────────
+
+    /** The {@code rdf:type} IRI this shape represents. */
+    public static final String TARGET_CLASS = NAMESPACE + "targetClass";
+
+    /** Links a shape to its property definitions. */
+    public static final String PROPERTY = NAMESPACE + "property";
+
+    /** JSON-LD context URI(s) for a shape (repeatable). */
+    public static final String JSON_LD_CONTEXT = NAMESPACE + "jsonLdContext";
+
+    /** Shape inheritance — this shape extends another. */
+    public static final String EXTENDS = NAMESPACE + "extends";
+
+    /** Explicit name override for generated type or accessor. */
+    public static final String NAME = NAMESPACE + "name";
+
+    // ── Property properties ──────────────────────────────────────────────
+
+    /** The predicate IRI for a property. */
+    public static final String PATH = NAMESPACE + "path";
+
+    /** XSD datatype IRI for a literal property. */
+    public static final String DATATYPE = NAMESPACE + "datatype";
+
+    /** Reference to another shape (embedded/nested). */
+    public static final String NODE_SHAPE = NAMESPACE + "nodeShape";
+
+    /** Reference to an enumeration. */
+    public static final String ENUMERATION_REF = NAMESPACE + "enumeration";
+
+    /** Marker: property holds an external URI reference (not embedded). */
+    public static final String URI = NAMESPACE + "uri";
+
+    /** Minimum cardinality (0 = optional, 1+ = required). */
+    public static final String MIN_COUNT = NAMESPACE + "minCount";
+
+    /** Maximum cardinality (1 = single value, &gt;1 or absent = multi-valued). */
+    public static final String MAX_COUNT = NAMESPACE + "maxCount";
+
+    // ── Enumeration properties ───────────────────────────────────────────
+
+    /** A member value of an enumeration (repeatable). */
+    public static final String MEMBER = NAMESPACE + "member";
+
+    // ── Standard RDF/RDFS properties used by the vocabulary ──────────────
+
+    public static final String RDFS_LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
+    public static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+
+    // ── XSD datatype IRIs ────────────────────────────────────────────────
+
+    public static final String XSD_NAMESPACE = "http://www.w3.org/2001/XMLSchema#";
+    public static final String XSD_STRING = XSD_NAMESPACE + "string";
+    public static final String XSD_INTEGER = XSD_NAMESPACE + "integer";
+    public static final String XSD_INT = XSD_NAMESPACE + "int";
+    public static final String XSD_DATE_TIME = XSD_NAMESPACE + "dateTime";
+    public static final String XSD_BOOLEAN = XSD_NAMESPACE + "boolean";
+}

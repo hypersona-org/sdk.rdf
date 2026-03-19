@@ -945,12 +945,54 @@ class RdfReaderInvocationHandlerTest {
         }
     }
 
+    @Nested
+    class DefaultMethods {
+
+        @Rdf
+        public interface ProxyWithDefault {
+
+            @Id
+            String getId();
+
+            @Predicate("uri:string")
+            String getValue();
+
+            default String label() {
+                var v = getValue();
+                return v != null ? v.toUpperCase() : "none";
+            }
+        }
+
+        @Test
+        void delegatesToDefaultMethod() {
+            var p = proxy("""
+                    {
+                        "@id": "uri:model-id",
+                        "uri:string": "hello"
+                    }
+                    """, "uri:model-id", ProxyWithDefault.class);
+
+            assertThat(p.label(), is(equalTo("HELLO")));
+        }
+
+        @Test
+        void defaultMethodHandlesNullFromProxy() {
+            var p = proxy("""
+                    {
+                        "@id": "uri:model-id"
+                    }
+                    """, "uri:model-id", ProxyWithDefault.class);
+
+            assertThat(p.label(), is(equalTo("none")));
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private <T> T proxy(String jsonLd, String id, Class<T> proxy) {
         var model = converter.toRdf4jModel(jsonLd);
         var reader = new RdfReader(model , SimpleValueFactory.getInstance().createIRI(id));
-        return (T) Proxy.newProxyInstance(RdfReaderInvocationHandlerTest.class.getClassLoader(), 
-                                          new Class[] { proxy }, 
+        return (T) Proxy.newProxyInstance(RdfReaderInvocationHandlerTest.class.getClassLoader(),
+                                          new Class[] { proxy },
                                           new RdfReaderInvocationHandler(reader, x -> x, proxy));
     }
 }

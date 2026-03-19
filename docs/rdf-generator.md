@@ -1,0 +1,230 @@
+# RDF Generator
+
+Code generation pipeline that reads domain ontology files (Turtle, NQuads, JSON-LD) and produces `@Rdf`-annotated Java interfaces and JSON-LD context documents. Business analysts define domain objects in a custom RDF vocabulary (`hsd:`), and the generator turns them into type-safe Java interfaces compatible with the `RdfReader` proxy runtime.
+
+## Modules
+
+| Module | Artifact | Description |
+|--------|----------|-------------|
+| `rdf-generator` | `org.hypersona.sdk:rdf-generator` | Core library — ontology parsing, Java interface generation, JSON-LD context generation |
+| `rdf-generator-gradle` | `org.hypersona.sdk:rdf-generator-gradle` | Gradle plugin — `generateRdfInterfaces` task wrapping the core library |
+| `rdf-generator-vocabulary` | `org.hypersona.sdk:rdf-generator-vocabulary` | `hsd:` vocabulary constants (`HsdVocabulary.java`) |
+
+## Quickstart
+
+### Gradle Plugin
+
+Apply the plugin and configure:
+
+```kotlin
+plugins {
+    id("org.hypersona.sdk.rdf-generator")
+}
+
+rdfGenerator {
+    sourceDir = file("src/main/ontology")
+    outputDir = layout.buildDirectory.dir("generated/sources/rdf")
+    contextDir = layout.buildDirectory.dir("generated/resources/rdf")
+    generateJsonLdContext = true
+    defaultPackage = "com.example.domain"
+}
+```
+
+Place ontology files (`.ttl`, `.nq`, `.jsonld`) in `src/main/ontology/`. Run:
+
+```bash
+./gradlew generateRdfInterfaces
+```
+
+Generated Java sources and JSON-LD context files appear in the build directory and are automatically wired into the main source set.
+
+### Programmatic Usage
+
+```java
+var generator = new RdfGenerator("com.example.domain", true);
+DomainModel model = generator.generate(
+    Path.of("src/main/ontology"),
+    Path.of("build/generated/sources/rdf"),
+    Path.of("build/generated/resources/rdf")
+);
+```
+
+## The `hsd:` Vocabulary
+
+Namespace: `https://hypersona.org/sdk/domain#`
+
+The vocabulary is language-agnostic — ontology files contain no references to Java, packages, or any target language.
+
+### Classes
+
+| Class | Purpose |
+|-------|---------|
+| `hsd:Shape` | A domain object — generates one `@Rdf` Java interface |
+| `hsd:Property` | A property on a shape — generates one `@Predicate`-annotated method |
+| `hsd:Enumeration` | A closed set of named values (e.g., status codes) |
+
+### Shape Properties
+
+| Property | Description |
+|----------|-------------|
+| `hsd:targetClass` | The `rdf:type` IRI this shape represents |
+| `hsd:property` | Links shape to its property definitions |
+| `hsd:jsonLdContext` | JSON-LD context URI(s) — repeatable |
+| `hsd:extends` | Shape inheritance (parent shape IRI) |
+| `hsd:name` | Explicit type name override |
+| `rdfs:label` | Fallback name for the generated type |
+
+### Property Properties
+
+| Property | Description |
+|----------|-------------|
+| `hsd:path` | The predicate IRI |
+| `hsd:datatype` | XSD datatype IRI (literal property) |
+| `hsd:nodeShape` | Reference to another `hsd:Shape` (nested object) |
+| `hsd:enumeration` | Reference to an `hsd:Enumeration` |
+| `hsd:uri` | Marks the property as an external URI reference |
+| `hsd:minCount` | Minimum cardinality (0 = optional, 1+ = required) |
+| `hsd:maxCount` | Maximum cardinality (1 = single, -1 = unbounded) |
+| `hsd:name` | Explicit accessor name override |
+| `rdfs:label` | Fallback name for the generated accessor |
+
+### Enumeration Properties
+
+| Property | Description |
+|----------|-------------|
+| `hsd:member` | Member value IRI — repeatable |
+| `hsd:name` / `rdfs:label` | Name for the enumeration and its members |
+
+## Type Mapping
+
+### XSD Datatype to Java
+
+| XSD Datatype | Java Type |
+|-------------|-----------|
+| `xsd:string` | `String` |
+| `xsd:integer` | `Integer` |
+| `xsd:int` | `int` |
+| `xsd:dateTime` | `OffsetDateTime` |
+| `xsd:boolean` | `String` (deferred until runtime support) |
+
+### Cardinality to Return Type
+
+| minCount | maxCount | Generated Return Type |
+|----------|----------|-----------------------|
+| 0 | 1 | `Optional<T>` |
+| 1+ | 1 | `T` (required) |
+| any | >1 or -1 | `List<T>` |
+
+## Example
+
+### Ontology (`src/main/ontology/domain.ttl`)
+
+```turtle
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+ex:PersonShape
+    a hsd:Shape ;
+    rdfs:label "Person" ;
+    hsd:targetClass ex:Person ;
+    hsd:jsonLdContext <https://example.org/contexts/person.jsonld> ;
+    hsd:property ex:PersonShape_name, ex:PersonShape_age, ex:PersonShape_email .
+
+ex:PersonShape_name
+    a hsd:Property ;
+    rdfs:label "name" ;
+    hsd:path ex:name ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:PersonShape_age
+    a hsd:Property ;
+    rdfs:label "age" ;
+    hsd:path ex:age ;
+    hsd:datatype xsd:integer ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+ex:PersonShape_email
+    a hsd:Property ;
+    rdfs:label "emails" ;
+    hsd:path ex:email ;
+    hsd:datatype xsd:string ;
+    hsd:maxCount -1 .
+```
+
+### Generated Output (`Person.java`)
+
+```java
+package com.example.domain;
+
+import java.util.List;
+import java.util.Optional;
+import org.hypersona.sdk.rdf.reader.annotations.*;
+
+@Rdf
+@Type("https://example.org/ontology#Person")
+@JsonLdContext("https://example.org/contexts/person.jsonld")
+public interface Person {
+
+    @Id
+    String getId();
+
+    @Predicate("https://example.org/ontology#name")
+    String name();
+
+    @Predicate("https://example.org/ontology#age")
+    Optional<Integer> age();
+
+    @Predicate("https://example.org/ontology#email")
+    List<String> emails();
+
+    void validate();
+}
+```
+
+### Generated JSON-LD Context (`Person.context.jsonld`)
+
+```json
+{
+  "@context": {
+    "name": "https://example.org/ontology#name",
+    "age": "https://example.org/ontology#age",
+    "emails": "https://example.org/ontology#email"
+  }
+}
+```
+
+## Architecture
+
+```
+rdf-generator/                    Core generation logic (no Gradle dependency)
+├── OntologyParser                Reads RDF files → DomainModel
+├── JavaInterfaceGenerator        DomainModel → @Rdf Java interfaces (via JavaPoet)
+├── JsonLdContextGenerator        DomainModel → JSON-LD context documents
+├── RdfGenerator                  Facade orchestrating the full pipeline
+└── model/
+    ├── DomainModel               Holds shapes + enumerations
+    ├── ShapeDefinition           Shape IR (name, type IRI, properties, contexts)
+    ├── PropertyDefinition        Property IR (path, datatype, cardinality)
+    └── EnumerationDefinition     Enumeration IR (name, members)
+
+rdf-generator-gradle/             Gradle plugin
+├── RdfGeneratorPlugin            Registers extension + task
+├── RdfGeneratorExtension         DSL configuration interface
+└── GenerateRdfInterfacesTask     @CacheableTask calling RdfGenerator
+
+rdf-generator-vocabulary/         Vocabulary constants
+└── HsdVocabulary                 String constants for all hsd: IRIs
+```
+
+## Design Decisions
+
+1. **Custom vocabulary over SHACL** — simpler for business analysts; the full vocabulary fits on a single page.
+2. **JavaPoet for code generation** — type-safe source generation, clean formatted output.
+3. **Core logic separate from Gradle** — reusable for future CLI tools or other build systems.
+4. **Generated interfaces are fully compatible** with the existing `RdfReader` proxy runtime — no runtime changes needed.
+5. **JSON-LD contexts generated alongside interfaces** — the ontology is the single source of truth for both the Java API and JSON-LD serialization.

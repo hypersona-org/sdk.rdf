@@ -1,0 +1,99 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+ex:PriorityEnum
+    a hsd:Enumeration ;
+    rdfs:label "Priority" ;
+    hsd:member ex:High, ex:Medium, ex:Low .
+
+ex:High   rdfs:label "high" .
+ex:Medium rdfs:label "medium" .
+ex:Low    rdfs:label "low" .
+
+# Base shape with multiple JSON-LD contexts
+ex:BaseEventShape
+    a hsd:Shape ;
+    hsd:name "BaseEvent" ;
+    hsd:targetClass ex:Event ;
+    hsd:jsonLdContext <https://example.org/contexts/event1.jsonld> ;
+    hsd:jsonLdContext <https://example.org/contexts/event2.jsonld> ;
+    hsd:property ex:BaseEventShape_title, ex:BaseEventShape_startedAt,
+                 ex:BaseEventShape_active, ex:BaseEventShape_priority .
+
+ex:BaseEventShape_title
+    a hsd:Property ;
+    hsd:name "title" ;
+    hsd:path ex:title ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:BaseEventShape_startedAt
+    a hsd:Property ;
+    hsd:name "startedAt" ;
+    hsd:path ex:startedAt ;
+    hsd:datatype xsd:dateTime ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+ex:BaseEventShape_active
+    a hsd:Property ;
+    hsd:name "active" ;
+    hsd:path ex:active ;
+    hsd:datatype xsd:boolean ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:BaseEventShape_priority
+    a hsd:Property ;
+    hsd:name "priority" ;
+    hsd:path ex:priority ;
+    hsd:enumeration ex:PriorityEnum ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+# Child shape extending BaseEvent
+ex:MeetingShape
+    a hsd:Shape ;
+    hsd:name "Meeting" ;
+    hsd:targetClass ex:Meeting ;
+    hsd:extends ex:BaseEventShape ;
+    hsd:property ex:MeetingShape_organizer, ex:MeetingShape_attendees,
+                 ex:MeetingShape_unknownRef .
+
+ex:MeetingShape_organizer
+    a hsd:Property ;
+    hsd:name "organizer" ;
+    hsd:path ex:organizer ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:MeetingShape_attendees
+    a hsd:Property ;
+    hsd:name "attendees" ;
+    hsd:path ex:attendee ;
+    hsd:datatype xsd:string ;
+    hsd:maxCount -1 .
+
+# Property referencing a shape not in the model (fallback coverage)
+ex:MeetingShape_unknownRef
+    a hsd:Property ;
+    hsd:name "venue" ;
+    hsd:path ex:venue ;
+    hsd:nodeShape ex:NonExistentShape ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+# Shape with a property that has no pathIri (null pathIri edge case)
+ex:MetadataShape
+    a hsd:Shape ;
+    hsd:name "Metadata" ;
+    hsd:targetClass ex:Metadata ;
+    hsd:property ex:MetadataShape_noPath .
+
+ex:MetadataShape_noPath
+    a hsd:Property ;
+    hsd:name "extra" .

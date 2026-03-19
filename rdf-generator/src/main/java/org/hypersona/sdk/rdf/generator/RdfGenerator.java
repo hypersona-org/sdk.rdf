@@ -1,0 +1,60 @@
+package org.hypersona.sdk.rdf.generator;
+
+import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * Facade that orchestrates the full generation pipeline:
+ * parse ontology files → generate Java interfaces + JSON-LD contexts.
+ */
+public class RdfGenerator {
+
+    private final OntologyParser parser;
+    private final JavaInterfaceGenerator interfaceGenerator;
+    private final JsonLdContextGenerator contextGenerator;
+    private final boolean generateJsonLdContexts;
+
+    public RdfGenerator(String packageName, boolean generateJsonLdContexts) {
+        this.parser = new OntologyParser();
+        this.interfaceGenerator = new JavaInterfaceGenerator(packageName);
+        this.contextGenerator = new JsonLdContextGenerator();
+        this.generateJsonLdContexts = generateJsonLdContexts;
+    }
+
+    public ParsedOntology generate(Path sourceDir, Path outputDir, Path contextDir) throws IOException {
+        var ontologyFiles = findOntologyFiles(sourceDir);
+        var ontology = parser.parseAll(ontologyFiles);
+
+        interfaceGenerator.generate(ontology, outputDir);
+
+        if (generateJsonLdContexts) {
+            contextGenerator.generate(ontology, contextDir);
+        }
+
+        return ontology;
+    }
+
+    private List<Path> findOntologyFiles(Path sourceDir) throws IOException {
+        if (!Files.isDirectory(sourceDir)) {
+            throw new IllegalArgumentException("Source directory does not exist: " + sourceDir);
+        }
+
+        try (Stream<Path> walk = Files.walk(sourceDir)) {
+            return walk
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        var name = p.getFileName().toString().toLowerCase();
+                        return name.endsWith(".ttl")
+                                || name.endsWith(".nq")
+                                || name.endsWith(".jsonld");
+                    })
+                    .sorted()
+                    .toList();
+        }
+    }
+}

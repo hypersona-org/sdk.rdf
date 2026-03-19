@@ -1,0 +1,90 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+ex:StatusEnum
+    a hsd:Enumeration ;
+    rdfs:label "Status" ;
+    hsd:member ex:Active, ex:Inactive, ex:Pending .
+
+ex:Active   rdfs:label "active" .
+ex:Inactive rdfs:label "inactive" .
+ex:Pending  rdfs:label "pending" .
+
+ex:PersonShape
+    a hsd:Shape ;
+    rdfs:label "Person" ;
+    hsd:targetClass ex:Person ;
+    hsd:jsonLdContext <https://example.org/contexts/person.jsonld> ;
+    hsd:property ex:PersonShape_name, ex:PersonShape_age, ex:PersonShape_email,
+                 ex:PersonShape_address, ex:PersonShape_status, ex:PersonShape_employer .
+
+ex:PersonShape_name
+    a hsd:Property ;
+    rdfs:label "name" ;
+    hsd:path ex:name ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:PersonShape_age
+    a hsd:Property ;
+    rdfs:label "age" ;
+    hsd:path ex:age ;
+    hsd:datatype xsd:integer ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+ex:PersonShape_email
+    a hsd:Property ;
+    rdfs:label "emails" ;
+    hsd:path ex:email ;
+    hsd:datatype xsd:string ;
+    hsd:maxCount -1 .
+
+ex:PersonShape_address
+    a hsd:Property ;
+    rdfs:label "address" ;
+    hsd:path ex:address ;
+    hsd:nodeShape ex:AddressShape ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+ex:PersonShape_status
+    a hsd:Property ;
+    rdfs:label "status" ;
+    hsd:path ex:status ;
+    hsd:enumeration ex:StatusEnum ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:PersonShape_employer
+    a hsd:Property ;
+    rdfs:label "employer" ;
+    hsd:path ex:employer ;
+    hsd:uri true ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+ex:AddressShape
+    a hsd:Shape ;
+    rdfs:label "Address" ;
+    hsd:targetClass ex:Address ;
+    hsd:property ex:AddressShape_street, ex:AddressShape_city .
+
+ex:AddressShape_street
+    a hsd:Property ;
+    rdfs:label "street" ;
+    hsd:path ex:street ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:AddressShape_city
+    a hsd:Property ;
+    rdfs:label "city" ;
+    hsd:path ex:city ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .

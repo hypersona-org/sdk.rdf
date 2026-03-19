@@ -10,6 +10,9 @@ The SDK provides type-safe, annotation-driven proxy binding for RDF models, a fl
 |--------|----------|-------------|
 | [`rdf`](rdf/) | `org.hypersona.sdk:rdf` | Core library — proxy binding, builder API, JSON-LD conversion |
 | [`quarkus-rest`](quarkus-rest/) | `org.hypersona.sdk:rdf-quarkus-rest` | Quarkus REST integration — `MessageBodyReader`/`Writer` for `@Rdf` proxies |
+| [`rdf-generator`](rdf-generator/) | `org.hypersona.sdk:rdf-generator` | Code generation — ontology parsing, Java interface + JSON-LD context generation |
+| [`rdf-generator-gradle`](rdf-generator-gradle/) | `org.hypersona.sdk:rdf-generator-gradle` | Gradle plugin — `generateRdfInterfaces` task |
+| [`rdf-generator-vocabulary`](rdf-generator-vocabulary/) | `org.hypersona.sdk:rdf-generator-vocabulary` | `hsd:` vocabulary constants |
 
 ## Quickstart
 
@@ -194,6 +197,7 @@ Detailed documentation for each module:
 - **[RdfBuilder](docs/rdf-builder.md)** - Building RDF models with the fluent builder API
 - **[JSON-LD](docs/jsonld.md)** - JSON-LD conversion, document loaders, and framing
 - **[Quarkus REST](docs/quarkus-rest.md)** - Using RDF proxies as Quarkus REST request/response bodies
+- **[RDF Generator](docs/rdf-generator.md)** - Code generation from domain ontologies — vocabulary, Gradle plugin, and architecture
 - **[Utilities](docs/utilities.md)** - Helper classes, RDF contexts, and exceptions
 - **[Performance Testing](docs/performance-testing.md)** - Profiling JSON-LD operations and running performance benchmarks
 
@@ -231,7 +235,7 @@ The project uses JaCoCo for code coverage and SonarQube for static analysis:
 ```
 sdk.rdf/
 ├── build.gradle.kts              # Root: orchestration (sonar)
-├── settings.gradle.kts           # Includes rdf, quarkus-rest
+├── settings.gradle.kts
 ├── rdf/                          # Core RDF SDK module
 │   ├── build.gradle.kts
 │   └── src/
@@ -244,17 +248,32 @@ sdk.rdf/
 │       │   ├── utils/            # RdfUtils, ReaderUtils
 │       │   └── exceptions/       # InvalidRdfProxyException, JsonLdException, etc.
 │       └── test/java/            # Unit and integration tests
-└── quarkus-rest/                 # Quarkus REST integration module
-    ├── build.gradle.kts
-    └── src/
-        ├── main/java/org/hypersona/sdk/rdf/quarkus/
-        │   ├── RdfMessageBodyReader.java   # Deserializes RDF → @Rdf proxy
-        │   ├── RdfMessageBodyWriter.java   # Serializes @Rdf proxy → RDF
-        │   ├── RdfBodyHandler.java         # Format-agnostic RDF parsing/writing
-        │   ├── RdfMediaTypes.java          # Media type constants
-        │   ├── JsonLdContextResolver.java  # CDI override for JSON-LD context
-        │   └── RdfBodyException.java       # Runtime exception for RDF errors
-        └── test/java/            # Unit tests
+├── quarkus-rest/                 # Quarkus REST integration module
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/java/org/hypersona/sdk/rdf/quarkus/
+│       │   ├── RdfMessageBodyReader.java   # Deserializes RDF → @Rdf proxy
+│       │   ├── RdfMessageBodyWriter.java   # Serializes @Rdf proxy → RDF
+│       │   ├── RdfBodyHandler.java         # Format-agnostic RDF parsing/writing
+│       │   ├── RdfMediaTypes.java          # Media type constants
+│       │   ├── JsonLdContextResolver.java  # CDI override for JSON-LD context
+│       │   └── RdfBodyException.java       # Runtime exception for RDF errors
+│       └── test/java/            # Unit tests
+├── rdf-generator/                # Code generation core
+│   └── src/main/java/.../generator/
+│       ├── RdfGenerator.java               # Facade: parse → generate
+│       ├── OntologyParser.java             # RDF files → DomainModel
+│       ├── JavaInterfaceGenerator.java     # DomainModel → Java interfaces
+│       ├── JsonLdContextGenerator.java     # DomainModel → JSON-LD contexts
+│       └── model/                          # IR: DomainModel, ShapeDefinition, etc.
+├── rdf-generator-gradle/         # Gradle plugin
+│   └── src/main/java/.../gradle/
+│       ├── RdfGeneratorPlugin.java         # Plugin registration
+│       ├── RdfGeneratorExtension.java      # DSL configuration
+│       └── GenerateRdfInterfacesTask.java  # @CacheableTask
+└── rdf-generator-vocabulary/     # hsd: vocabulary constants
+    └── src/main/java/.../vocabulary/
+        └── HsdVocabulary.java
 ```
 
 ### Conventions
