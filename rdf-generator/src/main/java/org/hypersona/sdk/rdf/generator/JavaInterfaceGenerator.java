@@ -109,9 +109,11 @@ public class JavaInterfaceGenerator {
                 .returns(String.class)
                 .build());
 
-        // Property methods
+        // Property methods (skip properties without a predicate IRI)
         for (var prop : shape.properties()) {
-            interfaceBuilder.addMethod(generatePropertyMethod(prop, shapeIndex));
+            if (prop.pathIri() != null) {
+                interfaceBuilder.addMethod(generatePropertyMethod(prop, shapeIndex));
+            }
         }
 
         // void validate()

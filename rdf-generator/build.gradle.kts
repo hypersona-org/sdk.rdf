@@ -31,8 +31,8 @@ dependencies {
     // JavaPoet for type-safe Java source generation
     implementation("com.squareup:javapoet:1.13.0")
 
-    // Annotations from the core rdf module (compile-only — not a runtime dependency)
-    compileOnly(project(":rdf"))
+    // Core rdf module — used at build time for RdfReader-based ontology parsing
+    implementation(project(":rdf"))
 
     // Test dependencies
     testImplementation(project(":rdf"))
