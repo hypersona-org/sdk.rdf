@@ -194,6 +194,30 @@ class RdfGeneratorPluginFunctionalTest {
     }
 
     @Test
+    void contextsWrittenToOutputDirWhenContextDirUnset() throws IOException {
+        writeOntology();
+        writeBuildFile("""
+                plugins {
+                    id 'java'
+                    id 'org.hypersona.sdk.rdf-generator'
+                }
+                rdfGenerator {
+                    defaultPackage = 'com.example.domain'
+                }
+                tasks.named('generateRdfInterfaces') {
+                    contextDir.set(provider { null })
+                }
+                """);
+
+        runner("generateRdfInterfaces").build();
+
+        // Contexts should fall back to outputDir
+        var outputDir = projectDir.resolve("build/generated/sources/rdf");
+        assertThat(outputDir.resolve("Person.context.jsonld")).exists();
+        assertThat(outputDir.resolve("Address.context.jsonld")).exists();
+    }
+
+    @Test
     void failsGracefullyWhenSourceDirMissing() throws IOException {
         writeBuildFile("""
                 plugins {

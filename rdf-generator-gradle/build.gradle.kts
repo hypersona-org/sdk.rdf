@@ -1,5 +1,6 @@
 plugins {
     `java-gradle-plugin`
+    jacoco
     `maven-publish`
 }
 
@@ -47,10 +48,31 @@ val functionalTestTask = tasks.register<Test>("functionalTest") {
     testClassesDirs = functionalTest.output.classesDirs
     classpath = functionalTest.runtimeClasspath
     useJUnitPlatform()
+
+    // Pass the JaCoCo agent JVM arg so that the Gradle builds spawned by
+    // GradleRunner record coverage for the plugin classes under test.
+    val jacocoAgent = zipTree(configurations["jacocoAgent"].singleFile)
+            .filter { it.name == "jacocoagent.jar" }.singleFile
+    val execFile = layout.buildDirectory.file("jacoco/functionalTest.exec")
+    jvmArgs(
+        "-Dorg.gradle.jvmargs=" +
+        "-javaagent:${jacocoAgent}=destfile=${execFile.get().asFile.absolutePath},append=true"
+    )
 }
 
 tasks.check {
     dependsOn(functionalTestTask)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(functionalTestTask)
+    // Merge both test and functionalTest execution data
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")) {
+        include("*.exec")
+    })
+    reports {
+        xml.required = true
+    }
 }
 
 publishing {
