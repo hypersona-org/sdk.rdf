@@ -2,6 +2,8 @@ package org.hypersona.sdk.rdf.generator;
 
 import org.eclipse.rdf4j.rio.RDFFormat;
 import org.hypersona.sdk.rdf.generator.model.DomainModel;
+import org.hypersona.sdk.rdf.generator.model.PropertyDefinition;
+import org.hypersona.sdk.rdf.generator.model.ShapeDefinition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -87,5 +90,30 @@ class JsonLdContextGeneratorTest {
 
         assertThat(content).contains("\"@context\"");
         assertThat(content).contains("\"name\": \"https://example.org/ontology#name\"");
+    }
+
+    @Test
+    void skipsPropertiesWithNullPathIri() {
+        var propWithNullPath = new PropertyDefinition("extra", null, null, null, null, false, 0, 1);
+        var propWithPath = new PropertyDefinition("name", "http://example.org/name", "http://www.w3.org/2001/XMLSchema#string", null, null, false, 1, 1);
+        var shape = new ShapeDefinition("urn:test", "Test", null, List.of(), null,
+                List.of(propWithNullPath, propWithPath));
+
+        var context = generator.buildContext(shape);
+
+        assertThat(context).doesNotContainKey("extra");
+        assertThat(context).containsKey("name");
+    }
+
+    @Test
+    void enumerationPropertyMappedAsSimpleString() {
+        var enumProp = new PropertyDefinition("status", "http://example.org/status",
+                null, null, "http://example.org/StatusEnum", false, 1, 1);
+        var shape = new ShapeDefinition("urn:test", "Test", null, List.of(), null, List.of(enumProp));
+
+        var context = generator.buildContext(shape);
+
+        // Enumeration with pathIri is not a nested shape or URI, so maps as simple string
+        assertThat(context.get("status")).isEqualTo("http://example.org/status");
     }
 }

@@ -1,7 +1,9 @@
 package org.hypersona.sdk.rdf.generator;
 
 import org.eclipse.rdf4j.rio.RDFFormat;
+import org.hypersona.sdk.rdf.generator.model.DomainModel;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -95,5 +97,86 @@ class JavaInterfaceGeneratorTest {
     void generatesCorrectNumberOfFiles(@TempDir Path tempDir) throws IOException {
         var files = generator.generate(model, tempDir);
         assertThat(files).hasSize(2);
+    }
+
+    @Nested
+    class ExtendedOntologyTests {
+
+        private DomainModel extendedModel;
+
+        @BeforeEach
+        void setUpExtended() throws IOException {
+            var parser = new OntologyParser();
+            try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
+                extendedModel = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+        }
+
+        @Test
+        void generatesInterfaceWithInheritance(@TempDir Path tempDir) throws IOException {
+            generator.generate(extendedModel, tempDir);
+
+            var meetingFile = tempDir.resolve("com/example/domain/Meeting.java");
+            assertThat(meetingFile).exists();
+            var content = Files.readString(meetingFile);
+
+            // Extends BaseEvent
+            assertThat(content).contains("interface Meeting extends BaseEvent");
+        }
+
+        @Test
+        void generatesMultipleJsonLdContextAnnotation(@TempDir Path tempDir) throws IOException {
+            generator.generate(extendedModel, tempDir);
+
+            var baseEventFile = tempDir.resolve("com/example/domain/BaseEvent.java");
+            assertThat(baseEventFile).exists();
+            var content = Files.readString(baseEventFile);
+
+            assertThat(content).contains("@JsonLdContext(");
+            assertThat(content).contains("https://example.org/contexts/event1.jsonld");
+            assertThat(content).contains("https://example.org/contexts/event2.jsonld");
+        }
+
+        @Test
+        void generatesDateTimeReturnType(@TempDir Path tempDir) throws IOException {
+            generator.generate(extendedModel, tempDir);
+
+            var content = Files.readString(tempDir.resolve("com/example/domain/BaseEvent.java"));
+
+            assertThat(content).contains("Optional<OffsetDateTime> startedAt()");
+            assertThat(content).contains("import java.time.OffsetDateTime;");
+        }
+
+        @Test
+        void generatesBooleanAsStringReturnType(@TempDir Path tempDir) throws IOException {
+            generator.generate(extendedModel, tempDir);
+
+            var content = Files.readString(tempDir.resolve("com/example/domain/BaseEvent.java"));
+
+            // boolean is mapped to String (deferred) and required
+            assertThat(content).contains("String active()");
+        }
+
+        @Test
+        void generatesStringFallbackForUnknownNestedShape(@TempDir Path tempDir) throws IOException {
+            generator.generate(extendedModel, tempDir);
+
+            var content = Files.readString(tempDir.resolve("com/example/domain/Meeting.java"));
+
+            // Unknown nodeShapeRef should fall back to Optional<String>
+            assertThat(content).contains("Optional<String> venue()");
+        }
+
+        @Test
+        void generatesShapeWithNoTargetClass(@TempDir Path tempDir) throws IOException {
+            generator.generate(extendedModel, tempDir);
+
+            var metadataFile = tempDir.resolve("com/example/domain/Metadata.java");
+            assertThat(metadataFile).exists();
+            var content = Files.readString(metadataFile);
+
+            assertThat(content).contains("@Rdf");
+            assertThat(content).contains("@Type(\"https://example.org/ontology#Metadata\")");
+        }
     }
 }

@@ -1,16 +1,22 @@
 package org.hypersona.sdk.rdf.generator;
 
 import org.eclipse.rdf4j.rio.RDFFormat;
+import org.hypersona.sdk.rdf.generator.model.DomainModel;
 import org.hypersona.sdk.rdf.generator.model.EnumerationDefinition;
 import org.hypersona.sdk.rdf.generator.model.PropertyDefinition;
 import org.hypersona.sdk.rdf.generator.model.ShapeDefinition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OntologyParserTest {
 
@@ -154,6 +160,134 @@ class OntologyParserTest {
             assertThat(statusEnum.members())
                     .extracting(EnumerationDefinition.Member::name)
                     .containsExactlyInAnyOrder("active", "inactive", "pending");
+        }
+    }
+
+    @Nested
+    class FileParsing {
+
+        @Test
+        void parsesFromFilePath(@TempDir Path tempDir) throws IOException {
+            var file = tempDir.resolve("test.ttl");
+            try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
+                Files.copy(in, file);
+            }
+
+            var model = parser.parse(file);
+
+            assertThat(model.shapes()).hasSize(2);
+            assertThat(model.enumerations()).hasSize(1);
+        }
+
+        @Test
+        void parseAllMergesMultipleFiles(@TempDir Path tempDir) throws IOException {
+            var file1 = tempDir.resolve("sample.ttl");
+            var file2 = tempDir.resolve("extended.ttl");
+            try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
+                Files.copy(in, file1);
+            }
+            try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
+                Files.copy(in, file2);
+            }
+
+            var model = parser.parseAll(List.of(file1, file2));
+
+            // sample: 2 shapes + extended: 3 shapes = 5
+            assertThat(model.shapes()).hasSize(5);
+            // sample: 1 enum + extended: 1 enum = 2
+            assertThat(model.enumerations()).hasSize(2);
+        }
+
+        @Test
+        void throwsOnUnsupportedFormat(@TempDir Path tempDir) throws IOException {
+            var file = tempDir.resolve("bad.xyz");
+            Files.writeString(file, "some content");
+
+            assertThatThrownBy(() -> parser.parse(file))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Unsupported RDF format");
+        }
+    }
+
+    @Nested
+    class ExtendedOntology {
+
+        private DomainModel parseExtendedOntology() throws IOException {
+            try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
+                return parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+        }
+
+        @Test
+        void parsesShapeInheritance() throws IOException {
+            var model = parseExtendedOntology();
+            var meeting = model.shapes().stream()
+                    .filter(s -> s.name().equals("Meeting"))
+                    .findFirst().orElseThrow();
+
+            assertThat(meeting.extendsShapeRef())
+                    .isEqualTo("https://example.org/ontology#BaseEventShape");
+        }
+
+        @Test
+        void parsesMultipleJsonLdContexts() throws IOException {
+            var model = parseExtendedOntology();
+            var baseEvent = model.shapes().stream()
+                    .filter(s -> s.name().equals("BaseEvent"))
+                    .findFirst().orElseThrow();
+
+            assertThat(baseEvent.jsonLdContexts()).hasSize(2);
+            assertThat(baseEvent.jsonLdContexts()).containsExactlyInAnyOrder(
+                    "https://example.org/contexts/event1.jsonld",
+                    "https://example.org/contexts/event2.jsonld");
+        }
+
+        @Test
+        void parsesDateTimeProperty() throws IOException {
+            var model = parseExtendedOntology();
+            var prop = findPropertyInModel(model, "BaseEvent", "startedAt");
+
+            assertThat(prop.datatype()).isEqualTo("http://www.w3.org/2001/XMLSchema#dateTime");
+            assertThat(prop.isRequired()).isFalse();
+        }
+
+        @Test
+        void parsesBooleanProperty() throws IOException {
+            var model = parseExtendedOntology();
+            var prop = findPropertyInModel(model, "BaseEvent", "active");
+
+            assertThat(prop.datatype()).isEqualTo("http://www.w3.org/2001/XMLSchema#boolean");
+            assertThat(prop.isRequired()).isTrue();
+        }
+
+        @Test
+        void parsesShapeWithHsdNameInsteadOfLabel() throws IOException {
+            var model = parseExtendedOntology();
+
+            // BaseEvent uses hsd:name instead of rdfs:label
+            assertThat(model.shapes())
+                    .extracting(ShapeDefinition::name)
+                    .contains("BaseEvent", "Meeting");
+        }
+
+        @Test
+        void parsesPropertyWithNoPathIri() throws IOException {
+            var model = parseExtendedOntology();
+            var prop = findPropertyInModel(model, "Metadata", "extra");
+
+            assertThat(prop.pathIri()).isNull();
+            assertThat(prop.datatype()).isNull();
+        }
+
+        private PropertyDefinition findPropertyInModel(DomainModel model,
+                                                        String shapeName, String propName) {
+            return model.shapes().stream()
+                    .filter(s -> s.name().equals(shapeName))
+                    .flatMap(s -> s.properties().stream())
+                    .filter(p -> p.name().equals(propName))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError(
+                            "Property %s not found on shape %s".formatted(propName, shapeName)));
         }
     }
 }
