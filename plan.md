@@ -16,29 +16,52 @@ A minimal, self-contained vocabulary for defining domain shapes. Namespace: `htt
 |-------|---------|
 | `hsd:Shape` | A domain object → generates one `@Rdf` Java interface |
 | `hsd:Property` | A property on a shape → generates one `@Predicate`-annotated method |
+| `hsd:Enumeration` | A closed set of named values (e.g., status codes, categories) |
 
 ### Shape Properties
 
-| Property | Domain → Range | Description | Maps to |
-|----------|---------------|-------------|---------|
-| `hsd:targetClass` | Shape → IRI | The `rdf:type` IRI this shape represents | `@Type("iri")` |
-| `hsd:property` | Shape → Property | Links shape to its properties | Interface methods |
-| `hsd:javaPackage` | Shape → xsd:string | Target Java package | `package` declaration |
-| `hsd:javaName` | Shape → xsd:string | Override interface name (default: derived from `rdfs:label`) | Interface name |
-| `hsd:jsonLdContext` | Shape → xsd:anyURI | JSON-LD context URI(s) (repeatable) | `@JsonLdContext` |
-| `hsd:extends` | Shape → Shape | Interface inheritance | `extends` clause |
+| Property | Domain → Range | Description |
+|----------|---------------|-------------|
+| `hsd:targetClass` | Shape → IRI | The `rdf:type` IRI this shape represents |
+| `hsd:property` | Shape → Property | Links shape to its properties |
+| `hsd:jsonLdContext` | Shape → xsd:anyURI | JSON-LD context URI(s) (repeatable) |
+| `hsd:extends` | Shape → Shape | Shape inheritance |
+| `rdfs:label` | Shape → xsd:string | Human-readable name; used to derive the generated type name |
+| `hsd:name` | Shape → xsd:string | Explicit override for the generated type name (when `rdfs:label` doesn't map cleanly) |
 
 ### Property Properties
 
-| Property | Domain → Range | Description | Maps to |
-|----------|---------------|-------------|---------|
-| `hsd:path` | Property → IRI | The predicate IRI | `@Predicate("iri")` |
-| `hsd:datatype` | Property → xsd datatype IRI | Literal type | Java return type |
-| `hsd:nodeShape` | Property → Shape | Reference to another shape | Nested `@Rdf` proxy return type |
-| `hsd:minCount` | Property → xsd:integer | 0 = optional, 1+ = required | `Optional<T>` vs `T` |
-| `hsd:maxCount` | Property → xsd:integer | 1 = single, unbound = multi-valued | `T` vs `List<T>` |
-| `hsd:javaName` | Property → xsd:string | Override method name (default: derived from `rdfs:label`) | Method name |
-| `rdfs:label` | Property → xsd:string | Human-readable name, used as default method name | Method name fallback |
+| Property | Domain → Range | Description |
+|----------|---------------|-------------|
+| `hsd:path` | Property → IRI | The predicate IRI |
+| `hsd:datatype` | Property → xsd datatype IRI | Literal type |
+| `hsd:nodeShape` | Property → Shape | Reference to another shape (embedded) |
+| `hsd:enumeration` | Property → Enumeration | Reference to an enumeration |
+| `hsd:uri` | Property → (marker, no range) | Property holds an external URI reference (not embedded) |
+| `hsd:minCount` | Property → xsd:integer | 0 = optional, 1+ = required |
+| `hsd:maxCount` | Property → xsd:integer | 1 = single, unbound = multi-valued |
+| `rdfs:label` | Property → xsd:string | Human-readable name; used to derive the generated accessor name |
+| `hsd:name` | Property → xsd:string | Explicit override for the generated accessor name |
+
+### Enumeration Properties
+
+| Property | Domain → Range | Description |
+|----------|---------------|-------------|
+| `hsd:member` | Enumeration → IRI | A member value of the enumeration (repeatable) |
+| `rdfs:label` | Enumeration → xsd:string | Human-readable name; used to derive the generated enum type name |
+| `hsd:name` | Enumeration → xsd:string | Explicit override for the generated enum type name |
+
+Each `hsd:member` IRI also uses `rdfs:label` (or `hsd:name`) for deriving the member name.
+
+### URI References
+
+When a property has `hsd:uri true`, it indicates the property holds an IRI reference to an external resource rather than embedding/navigating into it. This distinguishes:
+- `hsd:nodeShape ex:AddressShape` → the address is embedded, accessor returns the nested proxy
+- `hsd:uri true` → the value is just a URI string pointing elsewhere
+
+> **Language-agnostic principle:** The ontology contains no references to Java, packages, or any target language. All language-specific configuration (package names, output directories) lives in the generator configuration (e.g. Gradle DSL).
+
+> **Deferred runtime support:** The core `RdfReader` module does not yet support enum types or URI reference return types. Until runtime support is added, the Java generator emits `String` for both `hsd:enumeration` and `hsd:uri` properties. The ontology vocabulary is designed forward-compatibly so that when the runtime is extended, the generator can emit proper enum types and `IRI`/`URI` return types without changing existing ontologies.
 
 ### XSD Datatype → Java Type Mapping
 
@@ -64,13 +87,22 @@ A minimal, self-contained vocabulary for defining domain shapes. Namespace: `htt
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 @prefix ex:   <https://example.org/ontology#> .
 
+ex:StatusEnum
+    a hsd:Enumeration ;
+    rdfs:label "Status" ;
+    hsd:member ex:Active, ex:Inactive, ex:Pending .
+
+ex:Active   rdfs:label "active" .
+ex:Inactive rdfs:label "inactive" .
+ex:Pending  rdfs:label "pending" .
+
 ex:PersonShape
     a hsd:Shape ;
     rdfs:label "Person" ;
     hsd:targetClass ex:Person ;
-    hsd:javaPackage "com.example.domain" ;
     hsd:jsonLdContext <https://example.org/contexts/person.jsonld> ;
-    hsd:property ex:PersonShape_name, ex:PersonShape_age, ex:PersonShape_email, ex:PersonShape_address .
+    hsd:property ex:PersonShape_name, ex:PersonShape_age, ex:PersonShape_email,
+                 ex:PersonShape_address, ex:PersonShape_status, ex:PersonShape_employer .
 
 ex:PersonShape_name
     a hsd:Property ;
@@ -102,11 +134,24 @@ ex:PersonShape_address
     hsd:nodeShape ex:AddressShape ;
     hsd:minCount 0 .
 
+ex:PersonShape_status
+    a hsd:Property ;
+    rdfs:label "status" ;
+    hsd:path ex:status ;
+    hsd:enumeration ex:StatusEnum ;
+    hsd:minCount 1 .
+
+ex:PersonShape_employer
+    a hsd:Property ;
+    rdfs:label "employer" ;
+    hsd:path ex:employer ;
+    hsd:uri true ;
+    hsd:minCount 0 .
+
 ex:AddressShape
     a hsd:Shape ;
     rdfs:label "Address" ;
     hsd:targetClass ex:Address ;
-    hsd:javaPackage "com.example.domain" ;
     hsd:property ex:AddressShape_street, ex:AddressShape_city .
 
 ex:AddressShape_street
@@ -153,6 +198,14 @@ public interface Person {
     @Predicate("https://example.org/ontology#address")
     Optional<Address> address();
 
+    // Enum — emits String until core runtime supports enums
+    @Predicate("https://example.org/ontology#status")
+    String status();
+
+    // URI reference — emits String until core runtime supports IRI return types
+    @Predicate("https://example.org/ontology#employer")
+    Optional<String> employer();
+
     void validate();
 }
 ```
@@ -175,7 +228,7 @@ rdf-generator-vocabulary/   → The hsd: vocabulary as an RDF resource + Java co
 
 ### `rdf-generator/` (core library)
 - **`OntologyParser`** — reads Turtle/JSON-LD/NQuads files, extracts `hsd:Shape` and `hsd:Property` instances into a `DomainModel`
-- **`DomainModel`** — intermediate representation: `ShapeDefinition` (name, type IRI, package, properties, JSON-LD contexts), `PropertyDefinition` (path, datatype/nodeShape, cardinality, name)
+- **`DomainModel`** — intermediate representation: `ShapeDefinition` (name, type IRI, properties, JSON-LD contexts), `PropertyDefinition` (path, datatype/nodeShape, cardinality, name)
 - **`JavaInterfaceGenerator`** — converts `DomainModel` → Java source files using JavaPoet
 - **`JsonLdContextGenerator`** — converts `DomainModel` → JSON-LD context documents
 - **`RdfGenerator`** — facade: parse → generate interfaces + contexts
