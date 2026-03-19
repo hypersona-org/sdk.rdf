@@ -13,12 +13,20 @@ repositories {
     mavenCentral()
 }
 
+// Register functionalTest source set
+val functionalTest by sourceSets.creating
+
 dependencies {
     implementation(project(":rdf-generator"))
 
     testImplementation("org.junit.jupiter:junit-jupiter-engine:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
     testImplementation("org.assertj:assertj-core:3.27.7")
+
+    "functionalTestImplementation"(platform("org.junit:junit-bom:5.10.2"))
+    "functionalTestImplementation"("org.junit.jupiter:junit-jupiter")
+    "functionalTestRuntimeOnly"("org.junit.platform:junit-platform-launcher:1.10.2")
+    "functionalTestImplementation"("org.assertj:assertj-core:3.27.7")
 }
 
 gradlePlugin {
@@ -28,10 +36,21 @@ gradlePlugin {
             implementationClass = "org.hypersona.sdk.rdf.generator.gradle.RdfGeneratorPlugin"
         }
     }
+    testSourceSets(functionalTest)
 }
 
 tasks.test {
     useJUnitPlatform()
+}
+
+val functionalTestTask = tasks.register<Test>("functionalTest") {
+    testClassesDirs = functionalTest.output.classesDirs
+    classpath = functionalTest.runtimeClasspath
+    useJUnitPlatform()
+}
+
+tasks.check {
+    dependsOn(functionalTestTask)
 }
 
 publishing {
