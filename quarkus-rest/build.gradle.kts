@@ -14,7 +14,7 @@ repositories {
     mavenCentral()
 }
 
-val quarkusVersion = "3.21.1"
+val quarkusVersion = "3.34.0"
 val rdf4jVersion = "5.3.0-M2"
 
 dependencies {
