@@ -40,7 +40,7 @@ public interface HsdPropertyDef extends HsdNamed {
     }
 
     default boolean isMultiValued() {
-        return maxCount().orElse(1) != 1;
+        return maxCount().map(max -> max != 1).orElse(true);
     }
 
     default boolean isLiteral() {

@@ -18,5 +18,6 @@ public interface Address {
     @Predicate("https://example.org/ontology#city")
     String city();
 
-    void validate();
+    default void validate() {
+    }
 }

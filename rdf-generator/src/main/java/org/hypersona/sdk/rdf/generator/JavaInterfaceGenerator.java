@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.logging.Logger;
 
 /**
  * Generates {@code @Rdf}-annotated Java interfaces from a {@link ParsedOntology}.
@@ -20,6 +21,8 @@ import java.util.*;
  * return type is {@code T}, {@code Optional<T>}, or {@code List<T>}.
  */
 public class JavaInterfaceGenerator {
+
+    private static final Logger LOG = Logger.getLogger(JavaInterfaceGenerator.class.getName());
 
     private static final ClassName RDF_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Rdf");
     private static final ClassName TYPE_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Type");
@@ -90,6 +93,9 @@ public class JavaInterfaceGenerator {
             if (parentShape != null) {
                 interfaceBuilder.addSuperinterface(
                         ClassName.get(packageName, parentShape.name()));
+            } else {
+                LOG.warning("Shape '%s' extends unknown shape IRI '%s' — extends clause skipped"
+                        .formatted(shape.name(), parentIri));
             }
         });
 
@@ -106,9 +112,9 @@ public class JavaInterfaceGenerator {
                     interfaceBuilder.addMethod(generatePropertyMethod(prop, path, shapeIndex)));
         }
 
-        // void validate()
+        // void validate() — default no-op; callers may override for domain validation
         interfaceBuilder.addMethod(MethodSpec.methodBuilder("validate")
-                .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
                 .returns(void.class)
                 .build());
 

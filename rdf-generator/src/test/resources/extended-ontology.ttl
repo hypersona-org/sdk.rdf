@@ -51,7 +51,8 @@ ex:BaseEventShape_priority
     hsd:name "priority" ;
     hsd:path ex:priority ;
     hsd:enumeration ex:PriorityEnum ;
-    hsd:minCount 0 .
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
 
 # Child shape extending BaseEvent
 ex:MeetingShape
@@ -83,7 +84,8 @@ ex:MeetingShape_unknownRef
     hsd:name "venue" ;
     hsd:path ex:venue ;
     hsd:nodeShape ex:NonExistentShape ;
-    hsd:minCount 0 .
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
 
 # Shape with a property that has no pathIri (null pathIri edge case)
 ex:MetadataShape

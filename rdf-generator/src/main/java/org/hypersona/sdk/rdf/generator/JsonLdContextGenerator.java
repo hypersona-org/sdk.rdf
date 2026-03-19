@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.generator;
 
+import tools.jackson.databind.ObjectMapper;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 
@@ -18,6 +19,8 @@ import java.util.Map;
  * with {@code @type: @id} for nested shapes and URI references.
  */
 public class JsonLdContextGenerator {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
         var generatedFiles = new ArrayList<Path>();
@@ -53,34 +56,9 @@ public class JsonLdContextGenerator {
         return context;
     }
 
-    private String generateContextJson(HsdShape shape) {
-        var context = buildContext(shape);
-        var sb = new StringBuilder();
-        sb.append("{\n");
-        sb.append("  \"@context\": {\n");
-
-        var entries = new ArrayList<>(context.entrySet());
-        for (int i = 0; i < entries.size(); i++) {
-            var entry = entries.get(i);
-            var comma = (i < entries.size() - 1) ? "," : "";
-
-            if (entry.getValue() instanceof Map<?, ?> map) {
-                sb.append("    \"%s\": {\n".formatted(entry.getKey()));
-                var mapEntries = new ArrayList<>(map.entrySet());
-                for (int j = 0; j < mapEntries.size(); j++) {
-                    var mapComma = (j < mapEntries.size() - 1) ? "," : "";
-                    sb.append("      \"%s\": \"%s\"%s\n".formatted(
-                            mapEntries.get(j).getKey(), mapEntries.get(j).getValue(), mapComma));
-                }
-                sb.append("    }%s\n".formatted(comma));
-            } else {
-                sb.append("    \"%s\": \"%s\"%s\n".formatted(
-                        entry.getKey(), entry.getValue(), comma));
-            }
-        }
-
-        sb.append("  }\n");
-        sb.append("}\n");
-        return sb.toString();
+    private String generateContextJson(HsdShape shape) throws IOException {
+        var wrapper = new LinkedHashMap<String, Object>();
+        wrapper.put("@context", buildContext(shape));
+        return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(wrapper);
     }
 }

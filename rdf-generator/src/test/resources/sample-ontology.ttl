@@ -48,21 +48,24 @@ ex:PersonShape_address
     rdfs:label "address" ;
     hsd:path ex:address ;
     hsd:nodeShape ex:AddressShape ;
-    hsd:minCount 0 .
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
 
 ex:PersonShape_status
     a hsd:Property ;
     rdfs:label "status" ;
     hsd:path ex:status ;
     hsd:enumeration ex:StatusEnum ;
-    hsd:minCount 1 .
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
 
 ex:PersonShape_employer
     a hsd:Property ;
     rdfs:label "employer" ;
     hsd:path ex:employer ;
     hsd:uri true ;
-    hsd:minCount 0 .
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
 
 ex:AddressShape
     a hsd:Shape ;
@@ -75,11 +78,13 @@ ex:AddressShape_street
     rdfs:label "street" ;
     hsd:path ex:street ;
     hsd:datatype xsd:string ;
-    hsd:minCount 1 .
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
 
 ex:AddressShape_city
     a hsd:Property ;
     rdfs:label "city" ;
     hsd:path ex:city ;
     hsd:datatype xsd:string ;
-    hsd:minCount 1 .
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .

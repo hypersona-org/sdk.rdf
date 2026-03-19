@@ -23,5 +23,6 @@ public interface Meeting extends BaseEvent {
     @Predicate("https://example.org/ontology#venue")
     Optional<String> venue();
 
-    void validate();
+    default void validate() {
+    }
 }

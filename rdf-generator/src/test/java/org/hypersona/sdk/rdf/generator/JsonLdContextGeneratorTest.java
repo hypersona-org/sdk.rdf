@@ -84,7 +84,7 @@ class JsonLdContextGeneratorTest {
         var content = Files.readString(tempDir.resolve("Person.context.jsonld"));
 
         assertThat(content).contains("\"@context\"");
-        assertThat(content).contains("\"name\": \"https://example.org/ontology#name\"");
+        assertThat(content).contains("\"name\" : \"https://example.org/ontology#name\"");
     }
 
     @Test

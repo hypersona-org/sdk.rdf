@@ -35,5 +35,6 @@ public interface Person {
     @Predicate("https://example.org/ontology#employer")
     Optional<String> employer();
 
-    void validate();
+    default void validate() {
+    }
 }

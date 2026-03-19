@@ -28,5 +28,6 @@ public interface BaseEvent {
     @Predicate("https://example.org/ontology#priority")
     Optional<String> priority();
 
-    void validate();
+    default void validate() {
+    }
 }
