@@ -197,7 +197,7 @@ Detailed documentation for each module:
 - **[RdfBuilder](docs/rdf-builder.md)** - Building RDF models with the fluent builder API
 - **[JSON-LD](docs/jsonld.md)** - JSON-LD conversion, document loaders, and framing
 - **[Quarkus REST](docs/quarkus-rest.md)** - Using RDF proxies as Quarkus REST request/response bodies
-- **[RDF Generator](rdf-generator/README.md)** - Code generation from domain ontologies — vocabulary, Gradle plugin, and architecture
+- **[RDF Generator](docs/rdf-generator.md)** - Code generation from domain ontologies — vocabulary, Gradle plugin, and architecture
 - **[Utilities](docs/utilities.md)** - Helper classes, RDF contexts, and exceptions
 - **[Performance Testing](docs/performance-testing.md)** - Profiling JSON-LD operations and running performance benchmarks
 
