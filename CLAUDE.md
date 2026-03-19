@@ -42,7 +42,10 @@ Annotation-driven proxy binding using `java.lang.reflect.Proxy`. Interfaces anno
 - **RdfReader** — main entry point: `as(Class<T>)` for read-only proxies, `asMutable(Class<T>)` for mutable proxies (works on cloned model, original never modified), `asOptional()` for type-validated optional access, `fromProxy()` to extract RdfReader from a proxy instance
 - **RdfReaderInvocationHandler** — maps proxy method calls to RDF operations via `GETTERS`/`LIST_GETTERS` dispatch maps
 - **MutableRdfReader** — extends RdfReader with `setLiteral()`, `setResource()`, `mergeModel()`
-- **Annotations**: `@Rdf`, `@Id`, `@Predicate(iri)`, `@Type(iri)`, `@Reader`, `@JsonLdContext(uris)`
+- **Annotations**: `@Rdf`, `@Id`, `@Predicate(iri)`, `@Type(iri)`, `@Reader`, `@JsonLdContext(uris)`, `@RdfEnum(baseIri)`, `@RdfValue(iri)`
+- **Enum support**: enums annotated with `@RdfEnum` map constants to RDF IRIs by appending the constant name to a base namespace; individual constants can use `@RdfValue` to override. Resolved by `EnumRdfValueResolver` (bidirectional mapping with caching)
+- **IRI/URI return types**: proxy getter methods annotated with `@Predicate` can return `IRI` (RDF4J) or `java.net.URI` directly, as well as `List<IRI>` and `List<URI>`
+- **InvocationHandlerUtils** — extracted utility for typed value extraction from RDF quads: `getString`, `getInt`, `getIri`, `getUri`, `getEnum`, and their list variants
 - Setter methods on `@Rdf` interfaces use the same `@Predicate` annotation, `void` return, one parameter
 
 #### Builder (`builder/`)

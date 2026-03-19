@@ -50,17 +50,16 @@ public class RdfBodyHandler {
 	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
 						   String[] contextUris) {
 		var type = RdfMediaTypes.toMediaTypeString(mediaType);
-		switch (type) {
-			case RdfMediaTypes.APPLICATION_LD_JSON -> writeJsonLd(model, subject, output, contextUris);
-			default -> {
-				var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
-				try {
-					Rio.write(model, output, rdfFormat);
-				} catch (Exception e) {
-					throw new RdfBodyException("Failed to write RDF content as " + mediaType, e);
-				}
-			}
-		}
+      if (type.equals(RdfMediaTypes.APPLICATION_LD_JSON)) {
+        writeJsonLd(model, subject, output, contextUris);
+      } else {
+        var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
+        try {
+          Rio.write(model, output, rdfFormat);
+        } catch (Exception e) {
+          throw new RdfBodyException("Failed to write RDF content as " + mediaType, e);
+        }
+      }
 	}
 
 	private Model parseJsonLd(InputStream input) {
