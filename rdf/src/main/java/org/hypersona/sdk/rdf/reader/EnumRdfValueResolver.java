@@ -70,7 +70,10 @@ class EnumRdfValueResolver {
                 .map(c -> (Enum<?>) c)
                 .collect(Collectors.toMap(
                         c -> resolveIri(enumType, c),
-                        c -> c));
+                        c -> c,
+                        (a, b) -> { throw new IllegalArgumentException(
+                                "Duplicate IRI mapping in %s: constants '%s' and '%s' resolve to the same IRI".formatted(
+                                        enumType.getSimpleName(), a.name(), b.name())); }));
     }
 
     private static Map<Enum<?>, String> buildEnumToIriMap(Class<?> enumType) {

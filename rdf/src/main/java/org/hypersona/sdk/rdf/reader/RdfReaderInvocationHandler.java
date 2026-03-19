@@ -262,7 +262,7 @@ class RdfReaderInvocationHandler implements InvocationHandler {
             mutableReader.setResource(subject, predicateIri, iriValue);
         } else if (value instanceof URI uriValue) {
             mutableReader.setResource(subject, predicateIri, SimpleValueFactory.getInstance().createIRI(uriValue.toString()));
-        } else if (value instanceof Enum<?> enumValue) {
+        } else if (value instanceof Enum<?> enumValue && EnumRdfValueResolver.isRdfEnum(paramType)) {
             mutableReader.setResource(subject, predicateIri, EnumRdfValueResolver.toIri(enumValue));
         } else {
             mutableReader.setLiteral(subject, predicateIri, value);
@@ -271,38 +271,30 @@ class RdfReaderInvocationHandler implements InvocationHandler {
 
     private void setListValue(MutableRdfReader mutableReader, Resource subject, IRI predicateIri, List<?> values, Method method) {
         var genericType = getGenericParameterType(method);
-        if (genericType != null && isProxy(genericType)) {
-            // List of proxies: remove all existing, then add each proxy's subject link and merge its model
-            mutableReader.getModel().remove(subject, predicateIri, null);
-            for (Object item : values) {
-                if (item != null) {
-                    var handler = getProxyHandler(item);
-                    if (handler != null) {
-                        var nestedReader = handler.getReaderInstance();
-                        mutableReader.getModel().add(subject, predicateIri, nestedReader.getIdResource());
-                        mutableReader.mergeModel(nestedReader.getModel());
-                    }
-                }
-            }
-        } else if (genericType != null && isEnum(genericType)) {
-            mutableReader.getModel().remove(subject, predicateIri, null);
-            for (Object item : values) {
-                if (item instanceof Enum<?> enumValue) {
-                    mutableReader.getModel().add(subject, predicateIri, EnumRdfValueResolver.toIri(enumValue));
-                }
-            }
-        } else if (genericType != null && (IRI.class.isAssignableFrom(genericType) || URI.class.isAssignableFrom(genericType))) {
-            mutableReader.getModel().remove(subject, predicateIri, null);
-            var vf = SimpleValueFactory.getInstance();
-            for (Object item : values) {
-                if (item instanceof IRI iriItem) {
-                    mutableReader.getModel().add(subject, predicateIri, iriItem);
-                } else if (item instanceof URI uriItem) {
-                    mutableReader.getModel().add(subject, predicateIri, vf.createIRI(uriItem.toString()));
-                }
-            }
-        } else {
+        if (genericType == null || isLiteral(genericType)) {
             mutableReader.setLiterals(subject, predicateIri, values);
+            return;
+        }
+
+        var model = mutableReader.getModel();
+        var vf = SimpleValueFactory.getInstance();
+        model.remove(subject, predicateIri, null);
+        for (Object item : values) {
+            if (item == null) continue;
+            if (isProxy(genericType)) {
+                var handler = getProxyHandler(item);
+                if (handler != null) {
+                    var nested = handler.getReaderInstance();
+                    model.add(subject, predicateIri, nested.getIdResource());
+                    mutableReader.mergeModel(nested.getModel());
+                }
+            } else if (item instanceof Enum<?> enumValue) {
+                model.add(subject, predicateIri, EnumRdfValueResolver.toIri(enumValue));
+            } else if (item instanceof IRI iriItem) {
+                model.add(subject, predicateIri, iriItem);
+            } else if (item instanceof URI uriItem) {
+                model.add(subject, predicateIri, vf.createIRI(uriItem.toString()));
+            }
         }
     }
 
@@ -377,6 +369,11 @@ class RdfReaderInvocationHandler implements InvocationHandler {
 
     private boolean isEnum(Class<?> type) {
         return EnumRdfValueResolver.isRdfEnum(type);
+    }
+
+    private boolean isLiteral(Class<?> type) {
+        return !isProxy(type) && !isEnum(type)
+                && !IRI.class.isAssignableFrom(type) && !URI.class.isAssignableFrom(type);
     }
     
     private boolean isReturnType(Class<?> cl, Method method) {

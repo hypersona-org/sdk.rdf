@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RdfReaderTest {
     private static final ValueFactory valueFactory = SimpleValueFactory.getInstance();
-    private final IRI TYPE = valueFactory.createIRI(Rdf.TYPE);
+    private static final IRI TYPE = valueFactory.createIRI(Rdf.TYPE);
 
     private static final String PRED_FOO = "iri:foo";
     private static final String PRED_BAR = "iri:bar";
@@ -121,7 +121,7 @@ class RdfReaderTest {
                 
                 assertAll(
                         () -> assertThat(result, hasSize(2)),
-                        () -> assertThat(result.get(0).getString(), is(equalTo("type-root-1"))),
+                        () -> assertThat(result.getFirst().getString(), is(equalTo("type-root-1"))),
                         () -> assertThat(result.get(1).getString(), is(equalTo("type-root-2"))));
             }
             

@@ -50,6 +50,8 @@ The most powerful feature of `RdfReader` is the ability to bind RDF data to type
 | [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Type.java) | Interface | Validates that the RDF contains a specific type |
 | [`@Reader`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Reader.java) | Method | Returns the underlying `RdfReader` of the active node |
 | [`@JsonLdContext`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/JsonLdContext.java) | Interface | Specifies JSON-LD context URI(s) for serialization (used by the Quarkus REST module) |
+| [`@RdfEnum`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfEnum.java) | Enum type | Declares a base IRI namespace; each constant maps to `baseIri + constantName` |
+| [`@RdfValue`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfValue.java) | Enum constant | Overrides the IRI for a single enum constant |
 
 ### Supported Return Types
 
@@ -60,16 +62,39 @@ Methods annotated with `@Predicate` can return:
 | `String` | Literal string value |
 | `Integer` / `int` | Integer value |
 | `OffsetDateTime` | Date-time value |
+| `IRI` | RDF4J IRI resource value |
+| `URI` | `java.net.URI` resource value |
 | `Quad` | Raw RDF statement |
+| `List<IRI>` | Multiple IRI values |
+| `List<URI>` | Multiple `java.net.URI` values |
 | `List<Quad>` | Multiple raw statements |
 | `List<String>` | Multiple string values |
 | `RdfReader` | Sub-node reader (empty if no sub-node exists) |
 | `List<RdfReader>` | Multiple sub-node readers |
 | `@Rdf` interface | Proxy of a sub-node |
 | `List<@Rdf interface>` | List of sub-node proxies |
+| `@RdfEnum` enum | Enum constant resolved from an RDF IRI |
+| `List<@RdfEnum enum>` | Multiple enum constants resolved from RDF IRIs |
 | `Optional<T>` | Optional wrapper (non-list types only) |
 
 You may also extend the [`RdfReaderAware`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReaderAware.java) interface to add a `getReader()` method and treat a proxy abstractly.
+
+### Enum Support
+
+Java enums can be bound to RDF IRIs using `@RdfEnum` and `@RdfValue`. A getter returning such an enum type will resolve the IRI stored in the model to the matching constant.
+
+```java
+@RdfEnum("https://schema.org/")
+public enum ContactType {
+    EmailContact,           // → https://schema.org/EmailContact
+    TelephoneContact,       // → https://schema.org/TelephoneContact
+
+    @RdfValue("https://example.org/custom/PostalContact")
+    PostalContact           // explicit override
+}
+```
+
+The mapping is bidirectional and cached per enum type. If two constants resolve to the same IRI, an `IllegalArgumentException` is thrown when the mapping is first built, naming both conflicting constants.
 
 ### Example
 
@@ -190,6 +215,8 @@ Model updated = mutable.getReader().getModel();
 | Operation | Effect |
 |-----------|--------|
 | Set a scalar value (`String`, `Integer`, `OffsetDateTime`) | Removes existing value for that predicate, adds the new one |
+| Set an `IRI` or `URI` | Stores the value as an RDF resource (not a literal) |
+| Set a `@RdfEnum`-annotated enum constant | Resolves the constant to its IRI and stores it as a resource |
 | Set `null` | Removes all statements for that subject + predicate |
 | Set a `List<T>` | Full replacement — removes all existing values, adds each element |
 | Set a nested `@Rdf` proxy | Links the subject to the nested proxy's subject IRI and merges its model statements |

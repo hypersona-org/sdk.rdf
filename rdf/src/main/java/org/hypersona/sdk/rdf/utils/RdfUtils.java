@@ -154,18 +154,6 @@ public class RdfUtils {
 		return m;
 	}
 
-	/**
-	 * Adds a DateTime statement to the given model.  This changes the input model.  This assumes
-	 * the value is a literal.
-	 *
-	 * @return the input model
-	 * @deprecated use addStatement instead
-	 */
-	@Deprecated
-    public static Model addDateTime(Model m, String subject, String pred, OffsetDateTime object) {
-		return addStatement(m, subject, pred, object);
-    }
-
     /**
      * Adds a statement to the given model.  This changes the input model.
      * 
