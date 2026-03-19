@@ -15,6 +15,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Proxy;
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.function.BiFunction;
@@ -32,12 +33,16 @@ class RdfReaderInvocationHandler implements InvocationHandler {
             Integer.class,          InvocationHandlerUtils::getInt,
             int.class,              InvocationHandlerUtils::getInt,
             Quad.class,             InvocationHandlerUtils::getQuad,
-            RdfReader.class,        InvocationHandlerUtils::getRdfReader);
+            RdfReader.class,        InvocationHandlerUtils::getRdfReader,
+            IRI.class,              InvocationHandlerUtils::getIri,
+            URI.class,              InvocationHandlerUtils::getUri);
 
     private static final Map<Class<?>, BiFunction<RdfReader, String, ?>> LIST_GETTERS = Map.of(
             String.class,           InvocationHandlerUtils::getStrings,
             Quad.class,             InvocationHandlerUtils::getQuads,
-            RdfReader.class,        InvocationHandlerUtils::getRdfReaders);
+            RdfReader.class,        InvocationHandlerUtils::getRdfReaders,
+            IRI.class,              InvocationHandlerUtils::getIris,
+            URI.class,              InvocationHandlerUtils::getUris);
     
     RdfReaderInvocationHandler(RdfReader reader, DynamicResolver resolver, Class<?> rdfClass) {
         this.reader = reader;
@@ -253,6 +258,12 @@ class RdfReaderInvocationHandler implements InvocationHandler {
             setListValue(mutableReader, subject, predicateIri, (List<?>) value, method);
         } else if (isProxy(paramType)) {
             setProxyValue(mutableReader, subject, predicateIri, value);
+        } else if (value instanceof IRI iriValue) {
+            mutableReader.setResource(subject, predicateIri, iriValue);
+        } else if (value instanceof URI uriValue) {
+            mutableReader.setResource(subject, predicateIri, SimpleValueFactory.getInstance().createIRI(uriValue.toString()));
+        } else if (value instanceof Enum<?> enumValue) {
+            mutableReader.setResource(subject, predicateIri, EnumRdfValueResolver.toIri(enumValue));
         } else {
             mutableReader.setLiteral(subject, predicateIri, value);
         }
@@ -271,6 +282,23 @@ class RdfReaderInvocationHandler implements InvocationHandler {
                         mutableReader.getModel().add(subject, predicateIri, nestedReader.getIdResource());
                         mutableReader.mergeModel(nestedReader.getModel());
                     }
+                }
+            }
+        } else if (genericType != null && isEnum(genericType)) {
+            mutableReader.getModel().remove(subject, predicateIri, null);
+            for (Object item : values) {
+                if (item instanceof Enum<?> enumValue) {
+                    mutableReader.getModel().add(subject, predicateIri, EnumRdfValueResolver.toIri(enumValue));
+                }
+            }
+        } else if (genericType != null && (IRI.class.isAssignableFrom(genericType) || URI.class.isAssignableFrom(genericType))) {
+            mutableReader.getModel().remove(subject, predicateIri, null);
+            var vf = SimpleValueFactory.getInstance();
+            for (Object item : values) {
+                if (item instanceof IRI iriItem) {
+                    mutableReader.getModel().add(subject, predicateIri, iriItem);
+                } else if (item instanceof URI uriItem) {
+                    mutableReader.getModel().add(subject, predicateIri, vf.createIRI(uriItem.toString()));
                 }
             }
         } else {
@@ -346,6 +374,10 @@ class RdfReaderInvocationHandler implements InvocationHandler {
     private boolean isProxy(Class<?> type) {
         return type.isAnnotationPresent(Rdf.class);
     }
+
+    private boolean isEnum(Class<?> type) {
+        return EnumRdfValueResolver.isRdfEnum(type);
+    }
     
     private boolean isReturnType(Class<?> cl, Method method) {
         return method.getReturnType().isAssignableFrom(cl);
@@ -378,24 +410,36 @@ class RdfReaderInvocationHandler implements InvocationHandler {
                 .flatMap(r -> r.asOptional(returnType, resolver));
     }
     
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private Object createList(String predicate, Method method) {
         var type = getGenericType(method);
         if(isProxyList(method)) {
             return createListProxy(predicate, method);
         }
+        if(isEnum(type)) {
+            return InvocationHandlerUtils.getEnums(reader, predicate, (Class) type);
+        }
         return getListGetterFunction(type).apply(reader, predicate);
     }
     
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private Object createValue(String predicate, Class<?> returnType) {
         if(isProxy(returnType)) {
             return createProxy(predicate, returnType);
         }
+        if(isEnum(returnType)) {
+            return InvocationHandlerUtils.getEnum(reader, predicate, (Class) returnType);
+        }
         return getGetterFunction(returnType).apply(reader, predicate);
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private Optional<?> createOptionalValue(String predicate, Class<?> returnType) {
         if(isProxy(returnType)) {
             return createOptionalProxy(predicate, returnType);
+        }
+        if(isEnum(returnType)) {
+            return Optional.ofNullable(InvocationHandlerUtils.getEnum(reader, predicate, (Class) returnType));
         }
         return Optional.ofNullable(getGetterFunction(returnType).apply(reader, predicate));
     }

@@ -1,7 +1,9 @@
 package org.hypersona.sdk.rdf.reader;
 
+import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Resource;
 
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.function.Function;
@@ -67,6 +69,42 @@ class InvocationHandlerUtils {
         }
     }
     
+    static IRI getIri(RdfReader reader, String predicate) {
+        return getQuadValue(reader, predicate, q -> (IRI) q.getObject());
+    }
+
+    static List<IRI> getIris(RdfReader reader, String predicate) {
+        return query(reader, predicate)
+                .map(q -> (IRI) q.getObject())
+                .toList();
+    }
+
+    static URI getUri(RdfReader reader, String predicate) {
+        return getQuadValue(reader, predicate, q -> URI.create(((IRI) q.getObject()).toString()));
+    }
+
+    static List<URI> getUris(RdfReader reader, String predicate) {
+        return query(reader, predicate)
+                .map(q -> URI.create(((IRI) q.getObject()).toString()))
+                .toList();
+    }
+
+    static <E extends Enum<E>> E getEnum(RdfReader reader, String predicate, Class<E> enumType) {
+        return getQuadValue(reader, predicate, q -> {
+            var iriString = ((IRI) q.getObject()).toString();
+            return EnumRdfValueResolver.fromIri(enumType, iriString);
+        });
+    }
+
+    static <E extends Enum<E>> List<E> getEnums(RdfReader reader, String predicate, Class<E> enumType) {
+        return query(reader, predicate)
+                .map(q -> {
+                    var iriString = ((IRI) q.getObject()).toString();
+                    return EnumRdfValueResolver.fromIri(enumType, iriString);
+                })
+                .toList();
+    }
+
     static List<Resource> getListIds(RdfReader reader, String predicate) {
         return reader.getQuads(Query.subjectAndPredicate(reader.getIdResource(), predicate))
                      .stream()
