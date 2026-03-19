@@ -267,6 +267,120 @@ class OntologyParserTest {
         }
     }
 
+    @Nested
+    class NameFallback {
+
+        @Test
+        void fallsBackToIriHashFragment() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    <https://example.org/ontology#UnlabeledShape> rdf:type hsd:Shape .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            assertThat(ontology.shapes()).hasSize(1);
+            assertThat(ontology.shapes().get(0).name()).isEqualTo("UnlabeledShape");
+        }
+
+        @Test
+        void fallsBackToIriSlashSegment() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    <https://example.org/ontology/SlashShape> rdf:type hsd:Shape .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            assertThat(ontology.shapes().get(0).name()).isEqualTo("SlashShape");
+        }
+
+        @Test
+        void fallsBackToFullIriWhenEndsWithHash() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    <https://example.org/ontology#> rdf:type hsd:Shape .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            // IRI ends with # — no fragment after hash, falls through to slash check
+            assertThat(ontology.shapes().get(0).name()).isEqualTo("ontology#");
+        }
+
+        @Test
+        void fallsBackToFullIriWhenEndsWithSlash() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    <https://example.org/> rdf:type hsd:Shape .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            // IRI ends with / — no segment after slash, returns full IRI
+            assertThat(ontology.shapes().get(0).name()).isEqualTo("https://example.org/");
+        }
+
+        @Test
+        void prefersHsdNameOverLabel() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    <urn:shape> rdf:type hsd:Shape ;
+                        hsd:name "ExplicitName" ;
+                        rdfs:label "LabelName" .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            assertThat(ontology.shapes().get(0).name()).isEqualTo("ExplicitName");
+        }
+
+        @Test
+        void prefersLabelOverIriFallback() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    <https://example.org/ontology#SomeShape> rdf:type hsd:Shape ;
+                        rdfs:label "FromLabel" .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            assertThat(ontology.shapes().get(0).name()).isEqualTo("FromLabel");
+        }
+
+        @Test
+        void memberNameFallsBackToIri() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    <urn:enum> rdf:type hsd:Enumeration ;
+                        hsd:name "TestEnum" ;
+                        hsd:member <https://example.org/ontology#UnlabeledMember> .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            assertThat(ontology.enumerations().get(0).members()).hasSize(1);
+            assertThat(ontology.enumerations().get(0).members().get(0).name())
+                    .isEqualTo("UnlabeledMember");
+        }
+    }
+
     private static HsdShape findShape(ParsedOntology ontology, String name) {
         return ontology.shapes().stream()
                 .filter(s -> s.name().equals(name))
