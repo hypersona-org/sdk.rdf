@@ -1,0 +1,117 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ── Classes ──────────────────────────────────────────────────────────────
+
+hsd:Shape
+    a rdfs:Class ;
+    rdfs:label "Shape" ;
+    rdfs:comment "A domain object shape that can be projected into code and JSON-LD contexts." .
+
+hsd:Property
+    a rdfs:Class ;
+    rdfs:label "Property" ;
+    rdfs:comment "A property definition within a shape." .
+
+hsd:Enumeration
+    a rdfs:Class ;
+    rdfs:label "Enumeration" ;
+    rdfs:comment "A closed set of named values (e.g., status codes, categories)." .
+
+# ── Shape properties ─────────────────────────────────────────────────────
+
+hsd:targetClass
+    a rdf:Property ;
+    rdfs:label "target class" ;
+    rdfs:comment "The rdf:type IRI this shape represents." ;
+    rdfs:domain hsd:Shape ;
+    rdfs:range rdfs:Resource .
+
+hsd:property
+    a rdf:Property ;
+    rdfs:label "property" ;
+    rdfs:comment "Links a shape to its property definitions." ;
+    rdfs:domain hsd:Shape ;
+    rdfs:range hsd:Property .
+
+hsd:jsonLdContext
+    a rdf:Property ;
+    rdfs:label "JSON-LD context" ;
+    rdfs:comment "JSON-LD context URI(s) for a shape (repeatable)." ;
+    rdfs:domain hsd:Shape ;
+    rdfs:range xsd:anyURI .
+
+hsd:extends
+    a rdf:Property ;
+    rdfs:label "extends" ;
+    rdfs:comment "Shape inheritance — this shape extends another." ;
+    rdfs:domain hsd:Shape ;
+    rdfs:range hsd:Shape .
+
+hsd:name
+    a rdf:Property ;
+    rdfs:label "name" ;
+    rdfs:comment "Explicit name override for generated type or accessor." ;
+    rdfs:range xsd:string .
+
+# ── Property properties ──────────────────────────────────────────────────
+
+hsd:path
+    a rdf:Property ;
+    rdfs:label "path" ;
+    rdfs:comment "The predicate IRI for a property." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range rdfs:Resource .
+
+hsd:datatype
+    a rdf:Property ;
+    rdfs:label "datatype" ;
+    rdfs:comment "XSD datatype IRI for a literal property." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range rdfs:Resource .
+
+hsd:nodeShape
+    a rdf:Property ;
+    rdfs:label "node shape" ;
+    rdfs:comment "Reference to another shape (embedded/nested)." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range hsd:Shape .
+
+hsd:enumeration
+    a rdf:Property ;
+    rdfs:label "enumeration" ;
+    rdfs:comment "Reference to an enumeration." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range hsd:Enumeration .
+
+hsd:uri
+    a rdf:Property ;
+    rdfs:label "URI reference" ;
+    rdfs:comment "When true, property holds an external URI reference (not an embedded sub-graph)." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range xsd:boolean .
+
+hsd:minCount
+    a rdf:Property ;
+    rdfs:label "minimum count" ;
+    rdfs:comment "Minimum cardinality (0 = optional, 1+ = required)." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range xsd:integer .
+
+hsd:maxCount
+    a rdf:Property ;
+    rdfs:label "maximum count" ;
+    rdfs:comment "Maximum cardinality (1 = single value, >1 or absent = multi-valued)." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range xsd:integer .
+
+# ── Enumeration properties ───────────────────────────────────────────────
+
+hsd:member
+    a rdf:Property ;
+    rdfs:label "member" ;
+    rdfs:comment "A member value of an enumeration (repeatable)." ;
+    rdfs:domain hsd:Enumeration ;
+    rdfs:range rdfs:Resource .

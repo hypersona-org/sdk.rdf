@@ -1,0 +1,51 @@
+package org.hypersona.sdk.rdf.generator.gradle;
+
+import org.gradle.api.DefaultTask;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.*;
+import org.hypersona.sdk.rdf.generator.RdfGenerator;
+
+import java.io.IOException;
+
+/**
+ * Gradle task that runs the RDF generator: reads ontology files and produces
+ * {@code @Rdf}-annotated Java interfaces and optionally JSON-LD context documents.
+ */
+@CacheableTask
+public abstract class GenerateRdfInterfacesTask extends DefaultTask {
+
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    public abstract DirectoryProperty getSourceDir();
+
+    @OutputDirectory
+    public abstract DirectoryProperty getOutputDir();
+
+    @OutputDirectory
+    @Optional
+    public abstract DirectoryProperty getContextDir();
+
+    @Input
+    public abstract Property<Boolean> getGenerateJsonLdContext();
+
+    @Input
+    public abstract Property<String> getDefaultPackage();
+
+    @TaskAction
+    public void generate() throws IOException {
+        var packageName = getDefaultPackage().get();
+        var generateContexts = getGenerateJsonLdContext().get();
+        var sourceDir = getSourceDir().get().getAsFile().toPath();
+        var outputDir = getOutputDir().get().getAsFile().toPath();
+        var contextDir = getContextDir().isPresent()
+                ? getContextDir().get().getAsFile().toPath()
+                : outputDir;
+
+        var generator = new RdfGenerator(packageName, generateContexts);
+        var model = generator.generate(sourceDir, outputDir, contextDir);
+
+        getLogger().lifecycle("RDF Generator: generated {} interface(s) and {} enumeration(s) from {}",
+                model.shapes().size(), model.enumerations().size(), sourceDir);
+    }
+}
