@@ -1,8 +1,7 @@
 package org.hypersona.sdk.rdf.generator;
 
-import org.hypersona.sdk.rdf.generator.model.DomainModel;
-import org.hypersona.sdk.rdf.generator.model.PropertyDefinition;
-import org.hypersona.sdk.rdf.generator.model.ShapeDefinition;
+import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
+import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,25 +12,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Generates JSON-LD context documents from a {@link DomainModel}.
+ * Generates JSON-LD context documents from a {@link ParsedOntology}.
  * <p>
- * For each shape, a context is produced mapping property names (from rdfs:label / hsd:name)
- * to their predicate IRIs (hsd:path), and including the {@code @type} mapping from
- * {@code hsd:targetClass}.
+ * For each shape, a context is produced mapping property names to their predicate IRIs,
+ * with {@code @type: @id} for nested shapes and URI references.
  */
 public class JsonLdContextGenerator {
 
-    /**
-     * Generates JSON-LD context files for all shapes in the domain model.
-     *
-     * @param model     the parsed domain model
-     * @param outputDir the root output directory for generated context files
-     * @return list of generated file paths
-     */
-    public List<Path> generate(DomainModel model, Path outputDir) throws IOException {
+    public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
         var generatedFiles = new ArrayList<Path>();
 
-        for (var shape : model.shapes()) {
+        for (var shape : ontology.shapes()) {
             var json = generateContextJson(shape);
             var fileName = shape.name() + ".context.jsonld";
             var filePath = outputDir.resolve(fileName);
@@ -43,29 +34,26 @@ public class JsonLdContextGenerator {
         return generatedFiles;
     }
 
-    /**
-     * Builds a context map for a shape (exposed for testing).
-     */
-    Map<String, Object> buildContext(ShapeDefinition shape) {
+    Map<String, Object> buildContext(HsdShape shape) {
         var context = new LinkedHashMap<String, Object>();
 
         for (var prop : shape.properties()) {
-            if (prop.pathIri() != null) {
+            prop.pathIri().ifPresent(path -> {
                 if (prop.isNestedShape() || prop.isUri()) {
                     var propDef = new LinkedHashMap<String, String>();
-                    propDef.put("@id", prop.pathIri());
+                    propDef.put("@id", path);
                     propDef.put("@type", "@id");
                     context.put(prop.name(), propDef);
                 } else {
-                    context.put(prop.name(), prop.pathIri());
+                    context.put(prop.name(), path);
                 }
-            }
+            });
         }
 
         return context;
     }
 
-    private String generateContextJson(ShapeDefinition shape) {
+    private String generateContextJson(HsdShape shape) {
         var context = buildContext(shape);
         var sb = new StringBuilder();
         sb.append("{\n");

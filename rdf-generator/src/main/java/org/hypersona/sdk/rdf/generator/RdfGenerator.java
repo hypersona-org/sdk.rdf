@@ -1,6 +1,6 @@
 package org.hypersona.sdk.rdf.generator;
 
-import org.hypersona.sdk.rdf.generator.model.DomainModel;
+import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,25 +26,17 @@ public class RdfGenerator {
         this.generateJsonLdContexts = generateJsonLdContexts;
     }
 
-    /**
-     * Runs the full generation pipeline.
-     *
-     * @param sourceDir  directory containing ontology files (*.ttl, *.nq, *.jsonld)
-     * @param outputDir  root output directory for generated Java sources
-     * @param contextDir root output directory for generated JSON-LD context files (may be same as outputDir)
-     * @return the parsed domain model
-     */
-    public DomainModel generate(Path sourceDir, Path outputDir, Path contextDir) throws IOException {
+    public ParsedOntology generate(Path sourceDir, Path outputDir, Path contextDir) throws IOException {
         var ontologyFiles = findOntologyFiles(sourceDir);
-        var model = parser.parseAll(ontologyFiles);
+        var ontology = parser.parseAll(ontologyFiles);
 
-        interfaceGenerator.generate(model, outputDir);
+        interfaceGenerator.generate(ontology, outputDir);
 
         if (generateJsonLdContexts) {
-            contextGenerator.generate(model, contextDir);
+            contextGenerator.generate(ontology, contextDir);
         }
 
-        return model;
+        return ontology;
     }
 
     private List<Path> findOntologyFiles(Path sourceDir) throws IOException {

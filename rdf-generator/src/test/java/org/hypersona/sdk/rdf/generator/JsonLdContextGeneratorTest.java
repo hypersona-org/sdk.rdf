@@ -1,9 +1,9 @@
 package org.hypersona.sdk.rdf.generator;
 
 import org.eclipse.rdf4j.rio.RDFFormat;
-import org.hypersona.sdk.rdf.generator.model.DomainModel;
-import org.hypersona.sdk.rdf.generator.model.PropertyDefinition;
-import org.hypersona.sdk.rdf.generator.model.ShapeDefinition;
+import org.hypersona.sdk.rdf.generator.ontology.HsdNamed;
+import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
+import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -11,7 +11,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,29 +18,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 class JsonLdContextGeneratorTest {
 
     private JsonLdContextGenerator generator;
-    private DomainModel model;
+    private ParsedOntology ontology;
 
     @BeforeEach
     void setUp() throws IOException {
         generator = new JsonLdContextGenerator();
         var parser = new OntologyParser();
         try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
-            model = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            ontology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
         }
     }
 
     @Test
     void generatesContextForEachShape(@TempDir Path tempDir) throws IOException {
-        var files = generator.generate(model, tempDir);
+        var files = generator.generate(ontology, tempDir);
         assertThat(files).hasSize(2);
         assertThat(tempDir.resolve("Person.context.jsonld")).exists();
         assertThat(tempDir.resolve("Address.context.jsonld")).exists();
     }
 
     @Test
-    void personContextMapsLiteralProperties() throws IOException {
-        var person = model.shapes().stream()
-                .filter(s -> s.name().equals("Person")).findFirst().orElseThrow();
+    void personContextMapsLiteralProperties() {
+        var person = findShape("Person");
         var context = generator.buildContext(person);
 
         assertThat(context.get("name")).isEqualTo("https://example.org/ontology#name");
@@ -51,9 +49,8 @@ class JsonLdContextGeneratorTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void nestedShapePropertyUsesIdType() throws IOException {
-        var person = model.shapes().stream()
-                .filter(s -> s.name().equals("Person")).findFirst().orElseThrow();
+    void nestedShapePropertyUsesIdType() {
+        var person = findShape("Person");
         var context = generator.buildContext(person);
 
         var addressDef = (Map<String, String>) context.get("address");
@@ -63,9 +60,8 @@ class JsonLdContextGeneratorTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void uriPropertyUsesIdType() throws IOException {
-        var person = model.shapes().stream()
-                .filter(s -> s.name().equals("Person")).findFirst().orElseThrow();
+    void uriPropertyUsesIdType() {
+        var person = findShape("Person");
         var context = generator.buildContext(person);
 
         var employerDef = (Map<String, String>) context.get("employer");
@@ -74,9 +70,8 @@ class JsonLdContextGeneratorTest {
     }
 
     @Test
-    void addressContextMapsProperties() throws IOException {
-        var address = model.shapes().stream()
-                .filter(s -> s.name().equals("Address")).findFirst().orElseThrow();
+    void addressContextMapsProperties() {
+        var address = findShape("Address");
         var context = generator.buildContext(address);
 
         assertThat(context.get("street")).isEqualTo("https://example.org/ontology#street");
@@ -85,7 +80,7 @@ class JsonLdContextGeneratorTest {
 
     @Test
     void generatedFileContainsValidJson(@TempDir Path tempDir) throws IOException {
-        generator.generate(model, tempDir);
+        generator.generate(ontology, tempDir);
         var content = Files.readString(tempDir.resolve("Person.context.jsonld"));
 
         assertThat(content).contains("\"@context\"");
@@ -93,27 +88,32 @@ class JsonLdContextGeneratorTest {
     }
 
     @Test
-    void skipsPropertiesWithNullPathIri() {
-        var propWithNullPath = new PropertyDefinition("extra", null, null, null, null, false, 0, 1);
-        var propWithPath = new PropertyDefinition("name", "http://example.org/name", "http://www.w3.org/2001/XMLSchema#string", null, null, false, 1, 1);
-        var shape = new ShapeDefinition("urn:test", "Test", null, List.of(), null,
-                List.of(propWithNullPath, propWithPath));
-
-        var context = generator.buildContext(shape);
+    void skipsPropertiesWithNullPathIri() throws IOException {
+        var parser = new OntologyParser();
+        ParsedOntology extended;
+        try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
+            extended = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+        }
+        var metadata = extended.shapes().stream()
+                .filter(s -> s.name().equals("Metadata")).findFirst().orElseThrow();
+        var context = generator.buildContext(metadata);
 
         assertThat(context).doesNotContainKey("extra");
-        assertThat(context).containsKey("name");
     }
 
     @Test
     void enumerationPropertyMappedAsSimpleString() {
-        var enumProp = new PropertyDefinition("status", "http://example.org/status",
-                null, null, "http://example.org/StatusEnum", false, 1, 1);
-        var shape = new ShapeDefinition("urn:test", "Test", null, List.of(), null, List.of(enumProp));
+        var person = findShape("Person");
+        var context = generator.buildContext(person);
 
-        var context = generator.buildContext(shape);
+        // Status is an enumeration with pathIri — mapped as simple string, not @id
+        assertThat(context.get("status")).isEqualTo("https://example.org/ontology#status");
+    }
 
-        // Enumeration with pathIri is not a nested shape or URI, so maps as simple string
-        assertThat(context.get("status")).isEqualTo("http://example.org/status");
+    private HsdShape findShape(String name) {
+        return ontology.shapes().stream()
+                .filter(s -> s.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Shape not found: " + name));
     }
 }

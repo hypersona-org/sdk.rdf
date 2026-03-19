@@ -19,4 +19,22 @@ public interface HsdNamed {
 
     @Predicate(HsdVocabulary.RDFS_LABEL)
     Optional<String> label();
+
+    /**
+     * Resolves the display name using fallback chain: hsd:name → rdfs:label → IRI fragment.
+     */
+    default String name() {
+        return hsdName()
+                .or(this::label)
+                .orElseGet(() -> fallbackName(getId()));
+    }
+
+    private static String fallbackName(String iri) {
+        if (iri == null) return "unknown";
+        var hash = iri.lastIndexOf('#');
+        if (hash >= 0 && hash < iri.length() - 1) return iri.substring(hash + 1);
+        var slash = iri.lastIndexOf('/');
+        if (slash >= 0 && slash < iri.length() - 1) return iri.substring(slash + 1);
+        return iri;
+    }
 }

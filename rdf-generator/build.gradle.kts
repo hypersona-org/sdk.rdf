@@ -35,7 +35,6 @@ dependencies {
     implementation(project(":rdf"))
 
     // Test dependencies
-    testImplementation(project(":rdf"))
     testImplementation("org.junit.jupiter:junit-jupiter-engine:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
     testImplementation("org.assertj:assertj-core:3.27.7")

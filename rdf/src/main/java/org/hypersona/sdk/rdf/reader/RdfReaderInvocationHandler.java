@@ -73,6 +73,9 @@ class RdfReaderInvocationHandler implements InvocationHandler {
         else if(isPredicate(method)) {
             return getFromPredicate(method);
         }
+        else if(method.isDefault()) {
+            return InvocationHandler.invokeDefault(proxy, method, args);
+        }
         else {
             throw new IllegalStateException("Method %s is missing a predicate or id annotation".formatted(method));
         }

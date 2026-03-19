@@ -34,4 +34,28 @@ public interface HsdPropertyDef extends HsdNamed {
 
     @Predicate(HsdVocabulary.MAX_COUNT)
     Optional<Integer> maxCount();
+
+    default boolean isRequired() {
+        return minCount().orElse(0) >= 1;
+    }
+
+    default boolean isMultiValued() {
+        return maxCount().orElse(1) != 1;
+    }
+
+    default boolean isLiteral() {
+        return datatype().isPresent();
+    }
+
+    default boolean isNestedShape() {
+        return nodeShapeRef().isPresent();
+    }
+
+    default boolean isEnumeration() {
+        return enumerationRef().isPresent();
+    }
+
+    default boolean isUri() {
+        return Boolean.parseBoolean(uri().orElse("false"));
+    }
 }

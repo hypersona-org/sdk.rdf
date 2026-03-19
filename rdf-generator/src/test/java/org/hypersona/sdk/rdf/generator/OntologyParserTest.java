@@ -1,10 +1,7 @@
 package org.hypersona.sdk.rdf.generator;
 
 import org.eclipse.rdf4j.rio.RDFFormat;
-import org.hypersona.sdk.rdf.generator.model.DomainModel;
-import org.hypersona.sdk.rdf.generator.model.EnumerationDefinition;
-import org.hypersona.sdk.rdf.generator.model.PropertyDefinition;
-import org.hypersona.sdk.rdf.generator.model.ShapeDefinition;
+import org.hypersona.sdk.rdf.generator.ontology.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -27,7 +24,7 @@ class OntologyParserTest {
         parser = new OntologyParser();
     }
 
-    private org.hypersona.sdk.rdf.generator.model.DomainModel parseSampleOntology() throws IOException {
+    private ParsedOntology parseSampleOntology() throws IOException {
         try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
             return parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
         }
@@ -38,34 +35,30 @@ class OntologyParserTest {
 
         @Test
         void extractsBothShapes() throws IOException {
-            var model = parseSampleOntology();
+            var ontology = parseSampleOntology();
 
-            assertThat(model.shapes()).hasSize(2);
-            assertThat(model.shapes())
-                    .extracting(ShapeDefinition::name)
+            assertThat(ontology.shapes()).hasSize(2);
+            assertThat(ontology.shapes())
+                    .extracting(HsdNamed::name)
                     .containsExactlyInAnyOrder("Person", "Address");
         }
 
         @Test
         void parsesPersonShape() throws IOException {
-            var model = parseSampleOntology();
-            var person = model.shapes().stream()
-                    .filter(s -> s.name().equals("Person"))
-                    .findFirst().orElseThrow();
+            var ontology = parseSampleOntology();
+            var person = findShape(ontology, "Person");
 
-            assertThat(person.targetClassIri()).isEqualTo("https://example.org/ontology#Person");
+            assertThat(person.targetClass()).hasValue("https://example.org/ontology#Person");
             assertThat(person.jsonLdContexts()).containsExactly("https://example.org/contexts/person.jsonld");
             assertThat(person.properties()).hasSize(6);
         }
 
         @Test
         void parsesAddressShape() throws IOException {
-            var model = parseSampleOntology();
-            var address = model.shapes().stream()
-                    .filter(s -> s.name().equals("Address"))
-                    .findFirst().orElseThrow();
+            var ontology = parseSampleOntology();
+            var address = findShape(ontology, "Address");
 
-            assertThat(address.targetClassIri()).isEqualTo("https://example.org/ontology#Address");
+            assertThat(address.targetClass()).hasValue("https://example.org/ontology#Address");
             assertThat(address.jsonLdContexts()).isEmpty();
             assertThat(address.properties()).hasSize(2);
         }
@@ -76,11 +69,10 @@ class OntologyParserTest {
 
         @Test
         void parsesRequiredStringProperty() throws IOException {
-            var model = parseSampleOntology();
-            var prop = findProperty(model, "Person", "name");
+            var prop = findProperty(parseSampleOntology(), "Person", "name");
 
-            assertThat(prop.pathIri()).isEqualTo("https://example.org/ontology#name");
-            assertThat(prop.datatype()).isEqualTo("http://www.w3.org/2001/XMLSchema#string");
+            assertThat(prop.pathIri()).hasValue("https://example.org/ontology#name");
+            assertThat(prop.datatype()).hasValue("http://www.w3.org/2001/XMLSchema#string");
             assertThat(prop.isRequired()).isTrue();
             assertThat(prop.isMultiValued()).isFalse();
             assertThat(prop.isLiteral()).isTrue();
@@ -88,61 +80,45 @@ class OntologyParserTest {
 
         @Test
         void parsesOptionalIntegerProperty() throws IOException {
-            var model = parseSampleOntology();
-            var prop = findProperty(model, "Person", "age");
+            var prop = findProperty(parseSampleOntology(), "Person", "age");
 
-            assertThat(prop.datatype()).isEqualTo("http://www.w3.org/2001/XMLSchema#integer");
+            assertThat(prop.datatype()).hasValue("http://www.w3.org/2001/XMLSchema#integer");
             assertThat(prop.isRequired()).isFalse();
             assertThat(prop.isMultiValued()).isFalse();
         }
 
         @Test
         void parsesMultiValuedProperty() throws IOException {
-            var model = parseSampleOntology();
-            var prop = findProperty(model, "Person", "emails");
+            var prop = findProperty(parseSampleOntology(), "Person", "emails");
 
-            assertThat(prop.datatype()).isEqualTo("http://www.w3.org/2001/XMLSchema#string");
+            assertThat(prop.datatype()).hasValue("http://www.w3.org/2001/XMLSchema#string");
             assertThat(prop.isMultiValued()).isTrue();
         }
 
         @Test
         void parsesNestedShapeProperty() throws IOException {
-            var model = parseSampleOntology();
-            var prop = findProperty(model, "Person", "address");
+            var prop = findProperty(parseSampleOntology(), "Person", "address");
 
-            assertThat(prop.nodeShapeRef()).isEqualTo("https://example.org/ontology#AddressShape");
+            assertThat(prop.nodeShapeRef()).hasValue("https://example.org/ontology#AddressShape");
             assertThat(prop.isNestedShape()).isTrue();
             assertThat(prop.isRequired()).isFalse();
         }
 
         @Test
         void parsesEnumerationProperty() throws IOException {
-            var model = parseSampleOntology();
-            var prop = findProperty(model, "Person", "status");
+            var prop = findProperty(parseSampleOntology(), "Person", "status");
 
-            assertThat(prop.enumerationRef()).isEqualTo("https://example.org/ontology#StatusEnum");
+            assertThat(prop.enumerationRef()).hasValue("https://example.org/ontology#StatusEnum");
             assertThat(prop.isEnumeration()).isTrue();
             assertThat(prop.isRequired()).isTrue();
         }
 
         @Test
         void parsesUriReferenceProperty() throws IOException {
-            var model = parseSampleOntology();
-            var prop = findProperty(model, "Person", "employer");
+            var prop = findProperty(parseSampleOntology(), "Person", "employer");
 
             assertThat(prop.isUri()).isTrue();
             assertThat(prop.isRequired()).isFalse();
-        }
-
-        private PropertyDefinition findProperty(org.hypersona.sdk.rdf.generator.model.DomainModel model,
-                                                 String shapeName, String propName) {
-            return model.shapes().stream()
-                    .filter(s -> s.name().equals(shapeName))
-                    .flatMap(s -> s.properties().stream())
-                    .filter(p -> p.name().equals(propName))
-                    .findFirst()
-                    .orElseThrow(() -> new AssertionError(
-                            "Property %s not found on shape %s".formatted(propName, shapeName)));
         }
     }
 
@@ -151,15 +127,38 @@ class OntologyParserTest {
 
         @Test
         void parsesEnumeration() throws IOException {
-            var model = parseSampleOntology();
+            var ontology = parseSampleOntology();
 
-            assertThat(model.enumerations()).hasSize(1);
-            var statusEnum = model.enumerations().get(0);
+            assertThat(ontology.enumerations()).hasSize(1);
+            var statusEnum = ontology.enumerations().get(0);
             assertThat(statusEnum.name()).isEqualTo("Status");
             assertThat(statusEnum.members()).hasSize(3);
             assertThat(statusEnum.members())
-                    .extracting(EnumerationDefinition.Member::name)
+                    .extracting(HsdNamed::name)
                     .containsExactlyInAnyOrder("active", "inactive", "pending");
+        }
+    }
+
+    @Nested
+    class Indexing {
+
+        @Test
+        void shapesByIriIndexesCorrectly() throws IOException {
+            var ontology = parseSampleOntology();
+            var index = ontology.shapesByIri();
+
+            assertThat(index).hasSize(2);
+            assertThat(index).containsKey("https://example.org/ontology#PersonShape");
+            assertThat(index).containsKey("https://example.org/ontology#AddressShape");
+        }
+
+        @Test
+        void enumerationsByIriIndexesCorrectly() throws IOException {
+            var ontology = parseSampleOntology();
+            var index = ontology.enumerationsByIri();
+
+            assertThat(index).hasSize(1);
+            assertThat(index).containsKey("https://example.org/ontology#StatusEnum");
         }
     }
 
@@ -173,10 +172,10 @@ class OntologyParserTest {
                 Files.copy(in, file);
             }
 
-            var model = parser.parse(file);
+            var ontology = parser.parse(file);
 
-            assertThat(model.shapes()).hasSize(2);
-            assertThat(model.enumerations()).hasSize(1);
+            assertThat(ontology.shapes()).hasSize(2);
+            assertThat(ontology.enumerations()).hasSize(1);
         }
 
         @Test
@@ -190,12 +189,10 @@ class OntologyParserTest {
                 Files.copy(in, file2);
             }
 
-            var model = parser.parseAll(List.of(file1, file2));
+            var ontology = parser.parseAll(List.of(file1, file2));
 
-            // sample: 2 shapes + extended: 3 shapes = 5
-            assertThat(model.shapes()).hasSize(5);
-            // sample: 1 enum + extended: 1 enum = 2
-            assertThat(model.enumerations()).hasSize(2);
+            assertThat(ontology.shapes()).hasSize(5);
+            assertThat(ontology.enumerations()).hasSize(2);
         }
 
         @Test
@@ -212,7 +209,7 @@ class OntologyParserTest {
     @Nested
     class ExtendedOntology {
 
-        private DomainModel parseExtendedOntology() throws IOException {
+        private ParsedOntology parseExtendedOntology() throws IOException {
             try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
                 return parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
             }
@@ -220,21 +217,15 @@ class OntologyParserTest {
 
         @Test
         void parsesShapeInheritance() throws IOException {
-            var model = parseExtendedOntology();
-            var meeting = model.shapes().stream()
-                    .filter(s -> s.name().equals("Meeting"))
-                    .findFirst().orElseThrow();
+            var meeting = findShape(parseExtendedOntology(), "Meeting");
 
-            assertThat(meeting.extendsShapeRef())
-                    .isEqualTo("https://example.org/ontology#BaseEventShape");
+            assertThat(meeting.extendsShape())
+                    .hasValue("https://example.org/ontology#BaseEventShape");
         }
 
         @Test
         void parsesMultipleJsonLdContexts() throws IOException {
-            var model = parseExtendedOntology();
-            var baseEvent = model.shapes().stream()
-                    .filter(s -> s.name().equals("BaseEvent"))
-                    .findFirst().orElseThrow();
+            var baseEvent = findShape(parseExtendedOntology(), "BaseEvent");
 
             assertThat(baseEvent.jsonLdContexts()).hasSize(2);
             assertThat(baseEvent.jsonLdContexts()).containsExactlyInAnyOrder(
@@ -244,50 +235,51 @@ class OntologyParserTest {
 
         @Test
         void parsesDateTimeProperty() throws IOException {
-            var model = parseExtendedOntology();
-            var prop = findPropertyInModel(model, "BaseEvent", "startedAt");
+            var prop = findProperty(parseExtendedOntology(), "BaseEvent", "startedAt");
 
-            assertThat(prop.datatype()).isEqualTo("http://www.w3.org/2001/XMLSchema#dateTime");
+            assertThat(prop.datatype()).hasValue("http://www.w3.org/2001/XMLSchema#dateTime");
             assertThat(prop.isRequired()).isFalse();
         }
 
         @Test
         void parsesBooleanProperty() throws IOException {
-            var model = parseExtendedOntology();
-            var prop = findPropertyInModel(model, "BaseEvent", "active");
+            var prop = findProperty(parseExtendedOntology(), "BaseEvent", "active");
 
-            assertThat(prop.datatype()).isEqualTo("http://www.w3.org/2001/XMLSchema#boolean");
+            assertThat(prop.datatype()).hasValue("http://www.w3.org/2001/XMLSchema#boolean");
             assertThat(prop.isRequired()).isTrue();
         }
 
         @Test
         void parsesShapeWithHsdNameInsteadOfLabel() throws IOException {
-            var model = parseExtendedOntology();
+            var ontology = parseExtendedOntology();
 
-            // BaseEvent uses hsd:name instead of rdfs:label
-            assertThat(model.shapes())
-                    .extracting(ShapeDefinition::name)
+            assertThat(ontology.shapes())
+                    .extracting(HsdNamed::name)
                     .contains("BaseEvent", "Meeting");
         }
 
         @Test
         void parsesPropertyWithNoPathIri() throws IOException {
-            var model = parseExtendedOntology();
-            var prop = findPropertyInModel(model, "Metadata", "extra");
+            var prop = findProperty(parseExtendedOntology(), "Metadata", "extra");
 
-            assertThat(prop.pathIri()).isNull();
-            assertThat(prop.datatype()).isNull();
+            assertThat(prop.pathIri()).isEmpty();
+            assertThat(prop.datatype()).isEmpty();
         }
+    }
 
-        private PropertyDefinition findPropertyInModel(DomainModel model,
-                                                        String shapeName, String propName) {
-            return model.shapes().stream()
-                    .filter(s -> s.name().equals(shapeName))
-                    .flatMap(s -> s.properties().stream())
-                    .filter(p -> p.name().equals(propName))
-                    .findFirst()
-                    .orElseThrow(() -> new AssertionError(
-                            "Property %s not found on shape %s".formatted(propName, shapeName)));
-        }
+    private static HsdShape findShape(ParsedOntology ontology, String name) {
+        return ontology.shapes().stream()
+                .filter(s -> s.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Shape not found: " + name));
+    }
+
+    private static HsdPropertyDef findProperty(ParsedOntology ontology,
+                                                 String shapeName, String propName) {
+        return findShape(ontology, shapeName).properties().stream()
+                .filter(p -> p.name().equals(propName))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "Property %s not found on shape %s".formatted(propName, shapeName)));
     }
 }
