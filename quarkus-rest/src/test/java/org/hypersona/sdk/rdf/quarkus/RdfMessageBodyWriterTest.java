@@ -3,7 +3,7 @@ package org.hypersona.sdk.rdf.quarkus;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import org.hypersona.sdk.rdf.ContextUris;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.reader.RdfReader;
 import org.hypersona.sdk.rdf.reader.RdfReaderAware;
@@ -49,7 +49,7 @@ class RdfMessageBodyWriterTest {
 	}
 
 	private final RdfBodyHandler bodyHandler = new RdfBodyHandler(
-			new JsonLdConverter(null),
+			new JsonLdToRdfConverter(null),
 			new RdfToJsonLdConverter(null)
 	);
 
@@ -161,7 +161,7 @@ class RdfMessageBodyWriterTest {
 		private static final String SCHEMA_NAME = "http://schema.org/name";
 
 		private final RdfBodyHandler contextAwareHandler = new RdfBodyHandler(
-				new JsonLdConverter(DocumentLoaderHelper.createTestInstance()),
+				new JsonLdToRdfConverter(DocumentLoaderHelper.createTestInstance()),
 				new RdfToJsonLdConverter(DocumentLoaderHelper.createTestInstance())
 		);
 

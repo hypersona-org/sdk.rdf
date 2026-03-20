@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ExpandedDocumentFramerTest {
 
@@ -35,8 +37,23 @@ class ExpandedDocumentFramerTest {
         var framed = new ExpandedDocumentFramer(expandedInput, expandedFrameDocument, options)
                 .frame();
 
-        // TODO: improve assertions, e.g. by comparing the framed document to an expected framed document
         assertNotNull(framed);
+        assertTrue(framed.containsKey("@context"), "Framed document should contain @context");
+        assertEquals("urn:uuid:39bf3ba9-a20f-44fa-82d7-b28d07fc1d01",
+                framed.getString("id"), "Framed document should contain the credential id");
+        var types = framed.getJsonArray("type");
+        assertNotNull(types, "Framed document should contain type");
+        assertTrue(types.stream().anyMatch(v -> v.toString().contains("VerifiableCredential")),
+                "Framed document should contain VerifiableCredential type");
+        assertTrue(types.stream().anyMatch(v -> v.toString().contains("ExampleDegreeCredential")),
+                "Framed document should contain ExampleDegreeCredential type");
+        assertTrue(framed.containsKey("issuer"), "Framed document should contain issuer");
+        assertTrue(framed.containsKey("credentialSubject"), "Framed document should contain credentialSubject");
+        assertTrue(framed.containsKey("validFrom"), "Framed document should contain validFrom");
+        assertTrue(framed.containsKey("credentialStatus"), "Framed document should contain credentialStatus");
+        // proof uses full IRI key as it's not in the frame's @context
+        assertTrue(framed.containsKey("https://w3id.org/security#proof"),
+                "Framed document should contain proof");
     }
 
     private static JsonDocument parseResource(String path) throws IOException, JsonLdError {

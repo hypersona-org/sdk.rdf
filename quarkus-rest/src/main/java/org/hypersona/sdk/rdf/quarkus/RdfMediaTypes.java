@@ -39,7 +39,7 @@ public final class RdfMediaTypes {
 			case APPLICATION_N_QUADS -> RDFFormat.NQUADS;
 			case APPLICATION_RDF_XML -> RDFFormat.RDFXML;
 			case APPLICATION_LD_JSON -> throw new IllegalArgumentException(
-					"JSON-LD is not handled via RDFFormat, use JsonLdConverter instead");
+					"JSON-LD is not handled via RDFFormat, use JsonLdToRdfConverter instead");
 			default -> throw new IllegalArgumentException("Unsupported RDF media type: " + mediaType);
 		};
 	}

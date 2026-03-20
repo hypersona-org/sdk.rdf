@@ -1,7 +1,7 @@
 package org.hypersona.sdk.rdf.reader;
 
 import org.hypersona.sdk.rdf.JsonLdHelper;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.RdfEnum;
 import org.hypersona.sdk.rdf.reader.annotations.RdfValue;
@@ -18,7 +18,7 @@ import static org.hamcrest.Matchers.*;
 
 class RdfReaderEnumTest {
 
-    private final JsonLdConverter converter = JsonLdHelper.getJsonLdConverter();
+    private final JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
 
     @RdfEnum("http://example.org/status/")
     public enum Status {

@@ -4,7 +4,7 @@ import jakarta.ws.rs.core.MediaType;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.reader.RdfReader;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
@@ -34,7 +34,7 @@ class RdfBodyHandlerTest {
 	private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
 
 	private final RdfBodyHandler handler = new RdfBodyHandler(
-			new JsonLdConverter(null),
+			new JsonLdToRdfConverter(null),
 			new RdfToJsonLdConverter(null)
 	);
 
@@ -260,7 +260,7 @@ class RdfBodyHandlerTest {
 		void wrapsExceptionInRdfBodyExceptionWhenConverterFails() {
 			when(failingConverter.convert(any(RdfReader.class), any()))
 					.thenThrow(new RuntimeException("simulated conversion failure"));
-			var failingHandler = new RdfBodyHandler(new JsonLdConverter(null), failingConverter);
+			var failingHandler = new RdfBodyHandler(new JsonLdToRdfConverter(null), failingConverter);
 			var model = createTestModel();
 			var output = new ByteArrayOutputStream();
 

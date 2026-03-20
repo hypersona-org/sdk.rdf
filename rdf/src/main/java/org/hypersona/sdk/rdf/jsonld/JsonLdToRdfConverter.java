@@ -23,16 +23,16 @@ import tools.jackson.databind.ObjectMapper;
  *
  * @throws JsonLdException when something goes wrong processing a Json-LD structure.
  */
-public class JsonLdConverter { // TODO maybe it rename it to JsonLdToRdfConverter for clarity.
-	
+public class JsonLdToRdfConverter {
+
 	private final DocumentLoader documentLoader;
 	private final ObjectMapper mapper;
 
-	public JsonLdConverter(DocumentLoader documentLoader) {
+	public JsonLdToRdfConverter(DocumentLoader documentLoader) {
 		this(documentLoader, new ObjectMapper());
 	}
 
-	public JsonLdConverter(DocumentLoader documentLoader, ObjectMapper mapper) {
+	public JsonLdToRdfConverter(DocumentLoader documentLoader, ObjectMapper mapper) {
 		this.documentLoader = documentLoader;
 		this.mapper = mapper;
 	}

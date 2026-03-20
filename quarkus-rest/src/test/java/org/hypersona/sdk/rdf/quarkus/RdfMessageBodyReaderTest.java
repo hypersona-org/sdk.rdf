@@ -2,7 +2,7 @@ package org.hypersona.sdk.rdf.quarkus;
 
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.reader.RdfReader;
 import org.hypersona.sdk.rdf.reader.RdfReaderAware;
@@ -35,7 +35,7 @@ class RdfMessageBodyReaderTest {
 	}
 
 	private final RdfBodyHandler bodyHandler = new RdfBodyHandler(
-			new JsonLdConverter(null),
+			new JsonLdToRdfConverter(null),
 			new RdfToJsonLdConverter(null)
 	);
 

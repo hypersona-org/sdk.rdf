@@ -21,9 +21,9 @@ import org.hypersona.sdk.rdf.JsonLdHelper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-class JsonLdConverterTest {
+class JsonLdToRdfConverterTest {
     private ObjectMapper mapper = new ObjectMapper();
-	private JsonLdConverter converter = JsonLdHelper.getJsonLdConverter();
+	private JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
 	
 	@Test
 	void convertsEmptyStructure() throws JacksonException {

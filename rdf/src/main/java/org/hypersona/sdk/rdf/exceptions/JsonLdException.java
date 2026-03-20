@@ -1,13 +1,13 @@
 package org.hypersona.sdk.rdf.exceptions;
 
 import java.io.Serial;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 
 /**
  * Thrown by Json-LD converter classes when something goes wrong processing a Json-LD structure.
  *
- * @see JsonLdConverter
+ * @see JsonLdToRdfConverter
  * @see RdfToJsonLdConverter
  */
 /*
