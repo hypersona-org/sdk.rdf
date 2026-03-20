@@ -42,12 +42,6 @@ class InvocationHandlerUtils {
         return reader.subModelReaderByPredicate(predicate);
     }
 
-    static List<Boolean> getBooleans(RdfReader reader, String predicate) {
-        return query(reader, predicate)
-                .map(Quad::getBoolean)
-                .toList();
-    }
-
     static List<String> getStrings(RdfReader reader, String predicate) {
         return query(reader, predicate)
                 .map(Quad::getString)

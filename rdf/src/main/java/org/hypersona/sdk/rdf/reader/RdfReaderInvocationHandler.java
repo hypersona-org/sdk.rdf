@@ -33,7 +33,6 @@ class RdfReaderInvocationHandler implements InvocationHandler {
             Map.entry(Integer.class,          InvocationHandlerUtils::getInt),
             Map.entry(int.class,              InvocationHandlerUtils::getInt),
             Map.entry(Boolean.class,          InvocationHandlerUtils::getBoolean),
-            Map.entry(boolean.class,          InvocationHandlerUtils::getBoolean),
             Map.entry(Quad.class,             InvocationHandlerUtils::getQuad),
             Map.entry(RdfReader.class,        InvocationHandlerUtils::getRdfReader),
             Map.entry(IRI.class,              InvocationHandlerUtils::getIri),
@@ -41,7 +40,6 @@ class RdfReaderInvocationHandler implements InvocationHandler {
 
     private static final Map<Class<?>, BiFunction<RdfReader, String, ?>> LIST_GETTERS = Map.of(
             String.class,           InvocationHandlerUtils::getStrings,
-            Boolean.class,          InvocationHandlerUtils::getBooleans,
             Quad.class,             InvocationHandlerUtils::getQuads,
             RdfReader.class,        InvocationHandlerUtils::getRdfReaders,
             IRI.class,              InvocationHandlerUtils::getIris,

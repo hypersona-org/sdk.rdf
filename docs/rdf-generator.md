@@ -105,7 +105,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `xsd:integer` | `Integer` |
 | `xsd:int` | `int` |
 | `xsd:dateTime` | `OffsetDateTime` |
-| `xsd:boolean` | `boolean` |
+| `xsd:boolean` | `Boolean` |
 
 ### Cardinality to Return Type
 

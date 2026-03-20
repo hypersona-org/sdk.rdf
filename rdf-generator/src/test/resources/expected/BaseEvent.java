@@ -1,5 +1,6 @@
 package com.example.domain;
 
+import java.lang.Boolean;
 import java.lang.String;
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -23,7 +24,7 @@ public interface BaseEvent {
     Optional<OffsetDateTime> startedAt();
 
     @Predicate("https://example.org/ontology#active")
-    boolean active();
+    Boolean active();
 
     @Predicate("https://example.org/ontology#priority")
     Optional<String> priority();

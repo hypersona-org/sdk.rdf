@@ -35,7 +35,7 @@ public class JavaInterfaceGenerator {
             HsdVocabulary.XSD_INTEGER, TypeName.get(Integer.class),
             HsdVocabulary.XSD_INT, TypeName.get(int.class),
             HsdVocabulary.XSD_DATE_TIME, TypeName.get(OffsetDateTime.class),
-            HsdVocabulary.XSD_BOOLEAN, TypeName.get(boolean.class)
+            HsdVocabulary.XSD_BOOLEAN, TypeName.get(Boolean.class)
     );
 
     private final String packageName;

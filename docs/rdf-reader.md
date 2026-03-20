@@ -61,7 +61,7 @@ Methods annotated with `@Predicate` can return:
 |-------------|-------------|
 | `String` | Literal string value |
 | `Integer` / `int` | Integer value |
-| `Boolean` / `boolean` | Boolean value |
+| `Boolean` | Boolean value |
 | `OffsetDateTime` | Date-time value |
 | `IRI` | RDF4J IRI resource value |
 | `URI` | `java.net.URI` resource value |

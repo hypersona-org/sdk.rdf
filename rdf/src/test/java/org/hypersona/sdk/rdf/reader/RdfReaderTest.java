@@ -745,7 +745,7 @@ class RdfReaderTest {
                 void validate();
 
                 @Predicate(PRED_FOO)
-                boolean foo();
+                Boolean foo();
             }
 
             @Test
@@ -842,47 +842,6 @@ class RdfReaderTest {
 
                 assertDoesNotThrow(proxy::validate);
                 assertFalse(proxy.foo().isPresent());
-            }
-        }
-
-        @Nested
-        class BooleanLists {
-
-            @org.hypersona.sdk.rdf.reader.annotations.Rdf
-            public interface ModelProxy {
-
-                void validate();
-
-                @Predicate(PRED_FOO)
-                List<Boolean> foo();
-            }
-
-            @Test
-            void validIfPredicateHasMultipleValues() {
-                var id = valueFactory.createBNode();
-                var model = modelBuilderWithId(id)
-                        .add(PRED_FOO, true)
-                        .add(PRED_FOO, false)
-                        .build();
-                var reader = new RdfReader(model, id);
-
-                var proxy = reader.as(ModelProxy.class);
-
-                assertDoesNotThrow(proxy::validate);
-                assertEquals(List.of(true, false), proxy.foo());
-            }
-
-            @Test
-            void validIfPredicateHasNoValue() {
-                var id = valueFactory.createBNode();
-                var model = modelBuilderWithId(id)
-                        .build();
-                var reader = new RdfReader(model, id);
-
-                var proxy = reader.as(ModelProxy.class);
-
-                assertDoesNotThrow(proxy::validate);
-                assertEquals(List.of(), proxy.foo());
             }
         }
 
