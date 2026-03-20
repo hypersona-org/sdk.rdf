@@ -45,4 +45,9 @@ public record StatementQuad(Statement statement) implements Quad {
         return Integer.parseInt(getString());
     }
 
+    @Override
+    public boolean getBoolean() {
+        return Boolean.parseBoolean(getString());
+    }
+
 }

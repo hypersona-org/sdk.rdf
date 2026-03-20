@@ -42,4 +42,9 @@ public interface Quad {
      * The quad's object as an integer value
      */
     int getInt();
+
+    /**
+     * The quad's object as a boolean value
+     */
+    boolean getBoolean();
 }

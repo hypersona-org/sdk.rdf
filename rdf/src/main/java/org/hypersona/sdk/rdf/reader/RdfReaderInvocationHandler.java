@@ -27,15 +27,16 @@ class RdfReaderInvocationHandler implements InvocationHandler {
 
     // to extend how the invocation handler retrieves types
     // add methods to GETTERS or LIST_GETTERS
-    private static final Map<Class<?>, BiFunction<RdfReader, String, ?>> GETTERS = Map.of(
-            String.class,           InvocationHandlerUtils::getString,
-            OffsetDateTime.class,   InvocationHandlerUtils::getOffsetDatetime,
-            Integer.class,          InvocationHandlerUtils::getInt,
-            int.class,              InvocationHandlerUtils::getInt,
-            Quad.class,             InvocationHandlerUtils::getQuad,
-            RdfReader.class,        InvocationHandlerUtils::getRdfReader,
-            IRI.class,              InvocationHandlerUtils::getIri,
-            URI.class,              InvocationHandlerUtils::getUri);
+    private static final Map<Class<?>, BiFunction<RdfReader, String, ?>> GETTERS = Map.ofEntries(
+            Map.entry(String.class,           InvocationHandlerUtils::getString),
+            Map.entry(OffsetDateTime.class,   InvocationHandlerUtils::getOffsetDatetime),
+            Map.entry(Integer.class,          InvocationHandlerUtils::getInt),
+            Map.entry(int.class,              InvocationHandlerUtils::getInt),
+            Map.entry(Boolean.class,          InvocationHandlerUtils::getBoolean),
+            Map.entry(Quad.class,             InvocationHandlerUtils::getQuad),
+            Map.entry(RdfReader.class,        InvocationHandlerUtils::getRdfReader),
+            Map.entry(IRI.class,              InvocationHandlerUtils::getIri),
+            Map.entry(URI.class,              InvocationHandlerUtils::getUri));
 
     private static final Map<Class<?>, BiFunction<RdfReader, String, ?>> LIST_GETTERS = Map.of(
             String.class,           InvocationHandlerUtils::getStrings,

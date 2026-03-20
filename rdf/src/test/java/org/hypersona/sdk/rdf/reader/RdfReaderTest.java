@@ -737,6 +737,115 @@ class RdfReaderTest {
         }
 
         @Nested
+        class Booleans {
+
+            @org.hypersona.sdk.rdf.reader.annotations.Rdf
+            public interface ModelProxy {
+
+                void validate();
+
+                @Predicate(PRED_FOO)
+                Boolean foo();
+            }
+
+            @Test
+            void validIfValueIsTrue() {
+                var id = valueFactory.createBNode();
+                var model = modelBuilderWithId(id)
+                        .add(PRED_FOO, true)
+                        .build();
+                var reader = new RdfReader(model, id);
+
+                var proxy = reader.as(ModelProxy.class);
+
+                assertDoesNotThrow(proxy::validate);
+                assertTrue(proxy.foo());
+            }
+
+            @Test
+            void validIfValueIsFalse() {
+                var id = valueFactory.createBNode();
+                var model = modelBuilderWithId(id)
+                        .add(PRED_FOO, false)
+                        .build();
+                var reader = new RdfReader(model, id);
+
+                var proxy = reader.as(ModelProxy.class);
+
+                assertDoesNotThrow(proxy::validate);
+                assertFalse(proxy.foo());
+            }
+
+            @Test
+            void invalidIfPredicateHasNoValue() {
+                var id = valueFactory.createBNode();
+                var model = modelBuilderWithId(id)
+                        .build();
+                var reader = new RdfReader(model, id);
+
+                var proxy = reader.as(ModelProxy.class);
+
+                assertThrows(InvalidRdfProxyException.class, proxy::validate);
+            }
+
+            @Test
+            void invalidIfPredicateHasMultipleValues() {
+                var id = valueFactory.createBNode();
+                var model = modelBuilderWithId(id)
+                        .add(PRED_FOO, true)
+                        .add(PRED_FOO, false)
+                        .build();
+                var reader = new RdfReader(model, id);
+
+                var proxy = reader.as(ModelProxy.class);
+
+                assertThrows(InvalidRdfProxyException.class, proxy::validate);
+            }
+        }
+
+        @Nested
+        class OptionalBooleans {
+
+            @org.hypersona.sdk.rdf.reader.annotations.Rdf
+            public interface ModelProxy {
+
+                void validate();
+
+                @Predicate(PRED_FOO)
+                Optional<Boolean> foo();
+            }
+
+            @Test
+            void validIfPredicateHasValue() {
+                var id = valueFactory.createBNode();
+                var model = modelBuilderWithId(id)
+                        .add(PRED_FOO, true)
+                        .build();
+                var reader = new RdfReader(model, id);
+
+                var proxy = reader.as(ModelProxy.class);
+
+                assertDoesNotThrow(proxy::validate);
+                var opt = proxy.foo();
+                assertTrue(opt.isPresent());
+                assertEquals(true, opt.get());
+            }
+
+            @Test
+            void validIfPredicateHasNoValue() {
+                var id = valueFactory.createBNode();
+                var model = modelBuilderWithId(id)
+                        .build();
+                var reader = new RdfReader(model, id);
+
+                var proxy = reader.as(ModelProxy.class);
+
+                assertDoesNotThrow(proxy::validate);
+                assertFalse(proxy.foo().isPresent());
+            }
+        }
+
+        @Nested
         class OptionalStrings {
 
             @org.hypersona.sdk.rdf.reader.annotations.Rdf

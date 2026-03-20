@@ -73,6 +73,7 @@ public class MutableRdfReader extends RdfReader {
     private Value toRdfValue(Object value) {
       return switch (value) {
         case String s -> VF.createLiteral(s);
+        case Boolean b -> VF.createLiteral(b);
         case Integer i -> VF.createLiteral(i);
         case OffsetDateTime odt -> VF.createLiteral(odt);
         case Value v -> v;

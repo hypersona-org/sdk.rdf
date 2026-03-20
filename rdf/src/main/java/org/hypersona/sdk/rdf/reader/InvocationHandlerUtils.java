@@ -18,6 +18,10 @@ class InvocationHandlerUtils {
     static Integer getInt(RdfReader reader, String predicate) {
         return getQuadValue(reader, predicate, Quad::getInt);
     }
+
+    static Boolean getBoolean(RdfReader reader, String predicate) {
+        return getQuadValue(reader, predicate, Quad::getBoolean);
+    }
     
     static Quad getQuad(RdfReader reader, String predicate) {
         return query(reader, predicate)
