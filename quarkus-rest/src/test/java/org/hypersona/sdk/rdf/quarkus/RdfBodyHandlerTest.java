@@ -1,9 +1,13 @@
 package org.hypersona.sdk.rdf.quarkus;
 
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
+import org.eclipse.rdf4j.rio.Rio;
+import org.eclipse.rdf4j.rio.RDFFormat;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.reader.RdfReader;
@@ -18,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,6 +48,18 @@ class RdfBodyHandlerTest {
 				.subject(SUBJECT)
 				.add(VF.createIRI(PRED_NAME), NAME_VALUE)
 				.build();
+	}
+
+	private static Model parseRdf(byte[] data, RDFFormat format) {
+		try {
+			return Rio.parse(new ByteArrayInputStream(data), format);
+		} catch (Exception e) {
+			throw new RuntimeException("Failed to parse RDF output", e);
+		}
+	}
+
+	private static JsonObject parseJson(String json) {
+		return Json.createReader(new StringReader(json)).readObject();
 	}
 
 	private void assertContainsTestTriple(Model model) {
@@ -100,10 +117,8 @@ class RdfBodyHandlerTest {
 
 			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.TEXT_TURTLE_TYPE, null);
 
-			var turtle = output.toString(StandardCharsets.UTF_8);
-			assertThat(turtle).contains("<urn:test:subject1>");
-			assertThat(turtle).contains("<urn:test:name>");
-			assertThat(turtle).contains("\"Alice\"");
+			var parsed = parseRdf(output.toByteArray(), RDFFormat.TURTLE);
+			assertContainsTestTriple(parsed);
 		}
 	}
 
@@ -131,10 +146,8 @@ class RdfBodyHandlerTest {
 
 			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_N_QUADS_TYPE, null);
 
-			var nquads = output.toString(StandardCharsets.UTF_8);
-			assertThat(nquads).contains("<urn:test:subject1>");
-			assertThat(nquads).contains("<urn:test:name>");
-			assertThat(nquads).contains("\"Alice\"");
+			var parsed = parseRdf(output.toByteArray(), RDFFormat.NQUADS);
+			assertContainsTestTriple(parsed);
 		}
 	}
 
@@ -169,9 +182,8 @@ class RdfBodyHandlerTest {
 
 			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_RDF_XML_TYPE, null);
 
-			var rdfXml = output.toString(StandardCharsets.UTF_8);
-			assertThat(rdfXml).contains("urn:test:subject1");
-			assertThat(rdfXml).contains("Alice");
+			var parsed = parseRdf(output.toByteArray(), RDFFormat.RDFXML);
+			assertContainsTestTriple(parsed);
 		}
 	}
 
@@ -207,6 +219,10 @@ class RdfBodyHandlerTest {
 	@Nested
 	class WriteJsonLd {
 
+		private static final JsonObject EXPECTED_EXPANDED = parseJson("""
+				{"@id":"urn:test:subject1","urn:test:name":"Alice"}
+				""");
+
 		@Test
 		void writesValidJsonLd() {
 			var model = createTestModel();
@@ -214,10 +230,7 @@ class RdfBodyHandlerTest {
 
 			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_LD_JSON_TYPE, null);
 
-			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("urn:test:subject1");
-			assertThat(jsonLd).contains("urn:test:name");
-			assertThat(jsonLd).contains("Alice");
+			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(EXPECTED_EXPANDED);
 		}
 
 		@Test
@@ -228,8 +241,7 @@ class RdfBodyHandlerTest {
 			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
 					new String[0]);
 
-			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("urn:test:subject1");
+			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(EXPECTED_EXPANDED);
 		}
 	}
 

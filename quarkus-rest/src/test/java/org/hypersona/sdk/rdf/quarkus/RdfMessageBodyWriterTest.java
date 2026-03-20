@@ -1,5 +1,7 @@
 package org.hypersona.sdk.rdf.quarkus;
 
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import org.hypersona.sdk.rdf.ContextUris;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
@@ -12,12 +14,17 @@ import org.hypersona.sdk.rdf.reader.annotations.JsonLdContext;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
 import org.hypersona.sdk.rdf.reader.annotations.Reader;
+import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
+import org.eclipse.rdf4j.rio.Rio;
+import org.eclipse.rdf4j.rio.RDFFormat;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.StringReader;
 import java.lang.annotation.Annotation;
 import java.nio.charset.StandardCharsets;
 
@@ -54,6 +61,18 @@ class RdfMessageBodyWriterTest {
 	);
 
 	private final RdfMessageBodyWriter writer = new RdfMessageBodyWriter(bodyHandler, null);
+
+	private static Model parseRdf(byte[] data, RDFFormat format) {
+		try {
+			return Rio.parse(new ByteArrayInputStream(data), format);
+		} catch (Exception e) {
+			throw new RuntimeException("Failed to parse RDF output", e);
+		}
+	}
+
+	private static JsonObject parseJson(String json) {
+		return Json.createReader(new StringReader(json)).readObject();
+	}
 
 	private TestPerson createTestProxy() {
 		var model = new ModelBuilder()
@@ -106,10 +125,12 @@ class RdfMessageBodyWriterTest {
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
 					new MultivaluedHashMap<>(), output);
 
-			var turtle = output.toString(StandardCharsets.UTF_8);
-			assertThat(turtle).contains("<urn:test:person1>");
-			assertThat(turtle).contains("<urn:test:name>");
-			assertThat(turtle).contains("\"Alice\"");
+			var model = parseRdf(output.toByteArray(), RDFFormat.TURTLE);
+			assertThatModel(model)
+					.hasSize(1)
+					.hasSubject(SUBJECT)
+					.hasPredicate(PRED_NAME)
+					.hasObjectLiteral("Alice");
 		}
 
 		@Test
@@ -121,9 +142,11 @@ class RdfMessageBodyWriterTest {
 					new Annotation[0], RdfMediaTypes.APPLICATION_N_QUADS_TYPE,
 					new MultivaluedHashMap<>(), output);
 
-			var nquads = output.toString(StandardCharsets.UTF_8);
-			assertThat(nquads).contains("<urn:test:person1>");
-			assertThat(nquads).contains("\"Alice\"");
+			var model = parseRdf(output.toByteArray(), RDFFormat.NQUADS);
+			assertThatModel(model)
+					.hasSize(1)
+					.hasSubject(SUBJECT)
+					.hasObjectLiteral("Alice");
 		}
 
 		@Test
@@ -135,9 +158,11 @@ class RdfMessageBodyWriterTest {
 					new Annotation[0], RdfMediaTypes.APPLICATION_RDF_XML_TYPE,
 					new MultivaluedHashMap<>(), output);
 
-			var rdfXml = output.toString(StandardCharsets.UTF_8);
-			assertThat(rdfXml).contains("urn:test:person1");
-			assertThat(rdfXml).contains("Alice");
+			var model = parseRdf(output.toByteArray(), RDFFormat.RDFXML);
+			assertThatModel(model)
+					.hasSize(1)
+					.hasSubject(SUBJECT)
+					.hasObjectLiteral("Alice");
 		}
 
 		@Test
@@ -149,9 +174,10 @@ class RdfMessageBodyWriterTest {
 					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
 					new MultivaluedHashMap<>(), output);
 
-			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("urn:test:person1");
-			assertThat(jsonLd).contains("Alice");
+			var expected = parseJson("""
+					{"@id":"urn:test:person1","urn:test:name":"Alice"}
+					""");
+			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(expected);
 		}
 	}
 
@@ -182,21 +208,30 @@ class RdfMessageBodyWriterTest {
 			return reader.as(SchemaOrgPerson.class);
 		}
 
+		private JsonObject writeAsJsonLd(RdfMessageBodyWriter w, Object proxy, Class<?> type) throws Exception {
+			var output = new ByteArrayOutputStream();
+			w.writeTo(proxy, type, type,
+					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
+					new MultivaluedHashMap<>(), output);
+			return parseJson(output.toString(StandardCharsets.UTF_8));
+		}
+
+		private static final JsonObject EXPECTED_COMPACTED = parseJson("""
+				{"id":"urn:test:person1","name":"Alice","@context":["http://schema.org"]}
+				""");
+
+		private static final JsonObject EXPECTED_EXPANDED = parseJson("""
+				{"@id":"urn:test:person1","urn:test:name":"Alice"}
+				""");
+
 		@Test
 		void annotationContextFramesJsonLdWithShortKeys() throws Exception {
 			var writerWithContext = new RdfMessageBodyWriter(contextAwareHandler, null);
 			var proxy = createSchemaOrgProxy();
-			var output = new ByteArrayOutputStream();
 
-			writerWithContext.writeTo(proxy, SchemaOrgPerson.class, SchemaOrgPerson.class,
-					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
-					new MultivaluedHashMap<>(), output);
+			var json = writeAsJsonLd(writerWithContext, proxy, SchemaOrgPerson.class);
 
-			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("\"name\"");
-			assertThat(jsonLd).contains("Alice");
-			assertThat(jsonLd).contains(ContextUris.SCHEMA_ORG);
-			assertThat(jsonLd).doesNotContain(SCHEMA_NAME);
+			assertThat(json).isEqualTo(EXPECTED_COMPACTED);
 		}
 
 		@Test
@@ -204,16 +239,10 @@ class RdfMessageBodyWriterTest {
 			JsonLdContextResolver resolver = rdfType -> new String[]{ContextUris.SCHEMA_ORG};
 			var writerWithResolver = new RdfMessageBodyWriter(contextAwareHandler, resolver);
 			var proxy = createSchemaOrgProxy();
-			var output = new ByteArrayOutputStream();
 
-			writerWithResolver.writeTo(proxy, SchemaOrgPerson.class, SchemaOrgPerson.class,
-					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
-					new MultivaluedHashMap<>(), output);
+			var json = writeAsJsonLd(writerWithResolver, proxy, SchemaOrgPerson.class);
 
-			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("\"name\"");
-			assertThat(jsonLd).contains("Alice");
-			assertThat(jsonLd).contains(ContextUris.SCHEMA_ORG);
+			assertThat(json).isEqualTo(EXPECTED_COMPACTED);
 		}
 
 		@Test
@@ -221,31 +250,20 @@ class RdfMessageBodyWriterTest {
 			JsonLdContextResolver nullResolver = rdfType -> null;
 			var writerWithNullResolver = new RdfMessageBodyWriter(contextAwareHandler, nullResolver);
 			var proxy = createSchemaOrgProxy();
-			var output = new ByteArrayOutputStream();
 
-			writerWithNullResolver.writeTo(proxy, SchemaOrgPerson.class, SchemaOrgPerson.class,
-					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
-					new MultivaluedHashMap<>(), output);
+			var json = writeAsJsonLd(writerWithNullResolver, proxy, SchemaOrgPerson.class);
 
-			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains("\"name\"");
-			assertThat(jsonLd).contains("Alice");
-			assertThat(jsonLd).contains(ContextUris.SCHEMA_ORG);
+			assertThat(json).isEqualTo(EXPECTED_COMPACTED);
 		}
 
 		@Test
 		void noContextWritesExpandedJsonLd() throws Exception {
 			var writerNoContext = new RdfMessageBodyWriter(contextAwareHandler, null);
 			var proxy = createTestProxy();
-			var output = new ByteArrayOutputStream();
 
-			writerNoContext.writeTo(proxy, TestPerson.class, TestPerson.class,
-					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
-					new MultivaluedHashMap<>(), output);
+			var json = writeAsJsonLd(writerNoContext, proxy, TestPerson.class);
 
-			var jsonLd = output.toString(StandardCharsets.UTF_8);
-			assertThat(jsonLd).contains(PRED_NAME);
-			assertThat(jsonLd).contains("Alice");
+			assertThat(json).isEqualTo(EXPECTED_EXPANDED);
 		}
 	}
 
@@ -281,8 +299,8 @@ class RdfMessageBodyWriterTest {
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
 					new MultivaluedHashMap<>(), output);
 
-			var turtle = output.toString(StandardCharsets.UTF_8);
-			assertThat(turtle).contains("\"Bob\"");
+			var parsed = parseRdf(output.toByteArray(), RDFFormat.TURTLE);
+			assertThatModel(parsed).hasSize(1).hasObjectLiteral("Bob");
 		}
 
 		@Test
