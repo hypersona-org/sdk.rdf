@@ -4,30 +4,20 @@ plugins {
     `maven-publish`
 }
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
-
-repositories {
-    mavenCentral()
-}
-
 // Register functionalTest source set
 val functionalTest by sourceSets.creating
 
 dependencies {
     implementation(project(":rdf-generator"))
 
-    testImplementation("org.junit.jupiter:junit-jupiter-engine:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
-    testImplementation("org.assertj:assertj-core:3.27.7")
+    testImplementation(libs.junit.jupiter.engine.legacy)
+    testRuntimeOnly(libs.junit.platform.launcher.legacy)
+    testImplementation(libs.assertj.core)
 
-    "functionalTestImplementation"(platform("org.junit:junit-bom:5.10.2"))
+    "functionalTestImplementation"(platform(libs.junit.bom.legacy))
     "functionalTestImplementation"("org.junit.jupiter:junit-jupiter")
-    "functionalTestRuntimeOnly"("org.junit.platform:junit-platform-launcher:1.10.2")
-    "functionalTestImplementation"("org.assertj:assertj-core:3.27.7")
+    "functionalTestRuntimeOnly"(libs.junit.platform.launcher.legacy)
+    "functionalTestImplementation"(libs.assertj.core)
 }
 
 gradlePlugin {
@@ -38,10 +28,6 @@ gradlePlugin {
         }
     }
     testSourceSets(functionalTest)
-}
-
-tasks.test {
-    useJUnitPlatform()
 }
 
 val functionalTestTask = tasks.register<Test>("functionalTest") {
@@ -70,23 +56,10 @@ tasks.jacocoTestReport {
     executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")) {
         include("*.exec")
     })
-    reports {
-        xml.required = true
-    }
 }
 
 publishing {
     publications {
         // gradlePlugin auto-creates publications; add repository config
-    }
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/thundr-be/sdk.rdf")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR")
-                password = System.getenv("GITHUB_TOKEN")
-            }
-        }
     }
 }
