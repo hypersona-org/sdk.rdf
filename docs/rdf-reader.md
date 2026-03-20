@@ -23,7 +23,7 @@ The [`RdfReader`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.ja
 
 [`Quad`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/Quad.java) represents a single RDF statement with convenience methods for reading its content:
 
-- `getSubject()` / `getString()` / `getDateTime()` / `getInt()`
+- `getSubject()` / `getString()` / `getDateTime()` / `getInt()` / `getBoolean()`
 - `getLanguage()` / `getObject()`
 
 ## Query
@@ -61,6 +61,7 @@ Methods annotated with `@Predicate` can return:
 |-------------|-------------|
 | `String` | Literal string value |
 | `Integer` / `int` | Integer value |
+| `Boolean` / `boolean` | Boolean value |
 | `OffsetDateTime` | Date-time value |
 | `IRI` | RDF4J IRI resource value |
 | `URI` | `java.net.URI` resource value |
@@ -214,7 +215,7 @@ Model updated = mutable.getReader().getModel();
 
 | Operation | Effect |
 |-----------|--------|
-| Set a scalar value (`String`, `Integer`, `OffsetDateTime`) | Removes existing value for that predicate, adds the new one |
+| Set a scalar value (`String`, `Integer`, `Boolean`, `OffsetDateTime`) | Removes existing value for that predicate, adds the new one |
 | Set an `IRI` or `URI` | Stores the value as an RDF resource (not a literal) |
 | Set a `@RdfEnum`-annotated enum constant | Resolves the constant to its IRI and stores it as a resource |
 | Set `null` | Removes all statements for that subject + predicate |

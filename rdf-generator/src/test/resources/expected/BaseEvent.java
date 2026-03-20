@@ -23,7 +23,7 @@ public interface BaseEvent {
     Optional<OffsetDateTime> startedAt();
 
     @Predicate("https://example.org/ontology#active")
-    String active();
+    boolean active();
 
     @Predicate("https://example.org/ontology#priority")
     Optional<String> priority();

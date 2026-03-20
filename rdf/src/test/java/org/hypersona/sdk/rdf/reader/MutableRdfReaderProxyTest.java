@@ -36,6 +36,8 @@ class MutableRdfReaderProxyTest {
         @Predicate("uri:email") void setEmail(String email);
         @Predicate("uri:date") OffsetDateTime getDate();
         @Predicate("uri:date") void setDate(OffsetDateTime date);
+        @Predicate("uri:active") Boolean getActive();
+        @Predicate("uri:active") void setActive(Boolean active);
         @Reader RdfReader getReader();
     }
 
@@ -122,6 +124,18 @@ class MutableRdfReaderProxyTest {
             person.setAge(30);
 
             assertThat(person.getAge(), is(equalTo(30)));
+        }
+
+        @Test
+        void setAndReadBackBoolean() {
+            var reader = readerFor("""
+                    { "@id": "uri:person-1", "uri:active": true }
+                    """, "uri:person-1");
+
+            var person = reader.asMutable(Person.class);
+            person.setActive(false);
+
+            assertThat(person.getActive(), is(equalTo(false)));
         }
 
         @Test
