@@ -5,56 +5,34 @@ plugins {
     `maven-publish`
 }
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
-
-repositories {
-    mavenCentral()
-}
-
 dependencies {
-    compileOnly("org.projectlombok:lombok:1.18.44")
-    annotationProcessor("org.projectlombok:lombok:1.18.44")
-    testCompileOnly("org.projectlombok:lombok:1.18.44")
-    testAnnotationProcessor("org.projectlombok:lombok:1.18.44")
+    compileOnly(libs.lombok)
+    annotationProcessor(libs.lombok)
+    testCompileOnly(libs.lombok)
+    testAnnotationProcessor(libs.lombok)
 
-    api("tools.jackson.core:jackson-databind:3.1.0")
-    api("tools.jackson.core:jackson-core:3.1.0")
-    api("com.apicatalog:titanium-json-ld:1.7.0")
-    api("com.apicatalog:titanium-rdf-primitives:1.0.3")
-    api("jakarta.json:jakarta.json-api:2.1.3")
-    implementation("org.eclipse.parsson:parsson:1.1.7")
-    api("org.eclipse.rdf4j:rdf4j-rio-turtle:5.3.0-M2") {
+    api(libs.jackson.databind)
+    api(libs.jackson.core)
+    api(libs.titanium.jsonld)
+    api(libs.titanium.rdf.primitives)
+    api(libs.jakarta.json.api)
+    implementation(libs.parsson)
+    api(libs.rdf4j.rio.turtle) {
         exclude(group = "com.fasterxml.jackson.core", module = "jackson-core")
         exclude(group = "com.fasterxml.jackson.core", module = "jackson-databind")
         exclude(group = "org.assertj", module = "assertj-core")
     }
 
-    testFixturesImplementation("org.assertj:assertj-core:3.27.7")
+    testFixturesImplementation(libs.assertj.core)
 
-    testImplementation("org.junit.jupiter:junit-jupiter-engine:6.0.3")
-    testImplementation("org.junit.jupiter:junit-jupiter-params:6.0.3")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
-    testImplementation("org.hamcrest:java-hamcrest:2.0.0.0")
-    testImplementation("org.mockito:mockito-core:5.23.0")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.23.0")
-    testImplementation("org.assertj:assertj-core:3.27.7")
-    testRuntimeOnly("org.slf4j:slf4j-simple:2.0.17")
-}
-
-tasks.test {
-    useJUnitPlatform()
-    finalizedBy(tasks.jacocoTestReport)
-}
-
-tasks.jacocoTestReport {
-    dependsOn(tasks.test)
-    reports {
-        xml.required = true
-    }
+    testImplementation(libs.junit.jupiter.engine)
+    testImplementation(libs.junit.jupiter.params)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.hamcrest)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.mockito.junit.jupiter)
+    testImplementation(libs.assertj.core)
+    testRuntimeOnly(libs.slf4j.simple)
 }
 
 publishing {
@@ -62,16 +40,6 @@ publishing {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
             artifactId = "rdf"
-        }
-    }
-    repositories {
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/thundr-be/sdk.rdf")
-            credentials {
-                username = System.getenv("GITHUB_ACTOR")
-                password = System.getenv("GITHUB_TOKEN")
-            }
         }
     }
 }
