@@ -79,11 +79,25 @@ class JsonLdContextGeneratorTest {
     }
 
     @Test
+    void contextIncludesShapeType() {
+        var person = findShape("Person");
+        var context = generator.buildContext(person);
+
+        assertThat(context.get("Person")).isEqualTo("https://example.org/ontology#Person");
+
+        var address = findShape("Address");
+        var addressContext = generator.buildContext(address);
+
+        assertThat(addressContext.get("Address")).isEqualTo("https://example.org/ontology#Address");
+    }
+
+    @Test
     void generatedFileContainsValidJson(@TempDir Path tempDir) throws IOException {
         generator.generate(ontology, tempDir);
         var content = Files.readString(tempDir.resolve("Person.context.jsonld"));
 
         assertThat(content).contains("\"@context\"");
+        assertThat(content).contains("\"Person\" : \"https://example.org/ontology#Person\"");
         assertThat(content).contains("\"name\" : \"https://example.org/ontology#name\"");
     }
 
