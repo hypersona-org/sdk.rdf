@@ -42,9 +42,9 @@ class JsonLdContextGeneratorTest {
         var person = findShape("Person");
         var context = generator.buildContext(person);
 
-        assertThat(context.get("name")).isEqualTo("https://example.org/ontology#name");
-        assertThat(context.get("age")).isEqualTo("https://example.org/ontology#age");
-        assertThat(context.get("emails")).isEqualTo("https://example.org/ontology#email");
+        assertThat(context).containsEntry("name", "https://example.org/ontology#name");
+        assertThat(context).containsEntry("age", "https://example.org/ontology#age");
+        assertThat(context).containsEntry("emails", "https://example.org/ontology#email");
     }
 
     @Test
@@ -54,8 +54,8 @@ class JsonLdContextGeneratorTest {
         var context = generator.buildContext(person);
 
         var addressDef = (Map<String, String>) context.get("address");
-        assertThat(addressDef.get("@id")).isEqualTo("https://example.org/ontology#address");
-        assertThat(addressDef.get("@type")).isEqualTo("@id");
+        assertThat(addressDef).containsEntry("@id", "https://example.org/ontology#address");
+        assertThat(addressDef).containsEntry("@type", "@id");
     }
 
     @Test
@@ -65,8 +65,8 @@ class JsonLdContextGeneratorTest {
         var context = generator.buildContext(person);
 
         var employerDef = (Map<String, String>) context.get("employer");
-        assertThat(employerDef.get("@id")).isEqualTo("https://example.org/ontology#employer");
-        assertThat(employerDef.get("@type")).isEqualTo("@id");
+        assertThat(employerDef).containsEntry("@id", "https://example.org/ontology#employer");
+        assertThat(employerDef).containsEntry("@type", "@id");
     }
 
     @Test
@@ -74,8 +74,8 @@ class JsonLdContextGeneratorTest {
         var address = findShape("Address");
         var context = generator.buildContext(address);
 
-        assertThat(context.get("street")).isEqualTo("https://example.org/ontology#street");
-        assertThat(context.get("city")).isEqualTo("https://example.org/ontology#city");
+        assertThat(context).containsEntry("street", "https://example.org/ontology#street");
+        assertThat(context).containsEntry("city", "https://example.org/ontology#city");
     }
 
     @Test
@@ -83,12 +83,12 @@ class JsonLdContextGeneratorTest {
         var person = findShape("Person");
         var context = generator.buildContext(person);
 
-        assertThat(context.get("Person")).isEqualTo("https://example.org/ontology#Person");
+        assertThat(context).containsEntry("Person", "https://example.org/ontology#Person");
 
         var address = findShape("Address");
         var addressContext = generator.buildContext(address);
 
-        assertThat(addressContext.get("Address")).isEqualTo("https://example.org/ontology#Address");
+        assertThat(addressContext).containsEntry("Address", "https://example.org/ontology#Address");
     }
 
     @Test
@@ -121,7 +121,7 @@ class JsonLdContextGeneratorTest {
         var context = generator.buildContext(person);
 
         // Status is an enumeration with pathIri — mapped as simple string, not @id
-        assertThat(context.get("status")).isEqualTo("https://example.org/ontology#status");
+        assertThat(context).containsEntry("status", "https://example.org/ontology#status");
     }
 
     private HsdShape findShape(String name) {
