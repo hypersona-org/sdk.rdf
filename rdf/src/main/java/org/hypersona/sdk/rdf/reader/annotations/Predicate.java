@@ -13,5 +13,12 @@ import java.lang.annotation.Target;
 public @interface Predicate {
 
     String value();
-    
+
+    /**
+     * When true, the object IRI of this predicate is treated as a named graph reference
+     * rather than a subject reference. This is used when the predicate points to a named
+     * graph containing the target statements (e.g. proof graphs in Verifiable Credentials).
+     */
+    boolean graph() default false;
+
 }

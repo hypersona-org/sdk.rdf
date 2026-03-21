@@ -51,6 +51,8 @@ public class SubModelBuilder {
 	private Resource subject;
 	@Getter @Setter
 	private Statement statement;
+	@Getter @Setter
+	private boolean graphRef;
 	
 	public SubModelBuilder(Model model, Resource parentSubject) {
 		this.model = model;
@@ -82,7 +84,7 @@ public class SubModelBuilder {
 	    if(stat.getObject() instanceof Resource res) {
     		// Continue with all parent statements removed (to avoid unwanted loops)
     		var filteredModel = removeParentStatements();
-    		if (isGraphRef(res)) {
+    		if (graphRef) {
     			// The match points to a named graph
     			addForGraph(filteredModel, stat, result);
     			// TODO determine parent id of graph, this implementation might result
@@ -96,10 +98,6 @@ public class SubModelBuilder {
     		}
 	    }
 	    throw new IllegalArgumentException("Statement %s object is not a resource".formatted(stat));
-	}
-	
-	private boolean isGraphRef(Value val) {
-		return model.contexts().contains(val);
 	}
 	
 	private RdfReader buildForPredicate() {
