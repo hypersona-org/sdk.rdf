@@ -9,8 +9,6 @@ rdf4j = "5.3.0-M2"
 quarkus = "3.34.0"
 javapoet = "1.13.0"
 junit-jupiter = "6.0.3"
-junit-jupiter-legacy = "5.10.2"
-junit-platform-legacy = "1.10.2"
 mockito = "5.23.0"
 assertj = "3.27.7"
 hamcrest = "2.0.0.0"
@@ -38,10 +36,6 @@ javapoet = { module = "com.squareup:javapoet", version.ref = "javapoet" }
 junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit-jupiter" }
 junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-jupiter" }
-
-junit-jupiter-engine-legacy = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit-jupiter-legacy" }
-junit-platform-launcher-legacy = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform-legacy" }
-junit-bom-legacy = { module = "org.junit:junit-bom", version.ref = "junit-jupiter-legacy" }
 
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito" }
