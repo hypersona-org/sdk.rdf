@@ -103,6 +103,23 @@ public class RdfReader implements ModelWithId {
 	}
 
 	/**
+	 * Creates a mutable {@code @Rdf} proxy backed by an empty model with the given IRI as subject and named graph.
+	 * If the interface carries a {@code @Type} annotation, the corresponding {@code rdf:type} triple
+	 * is added to the model in the specified named graph automatically.
+	 *
+	 * @param cl         the {@code @Rdf}-annotated interface class
+	 * @param subjectIri the subject IRI string
+	 * @param graphIri   the named graph IRI string
+	 * @return a mutable proxy instance
+	 * @throws IllegalArgumentException if {@code cl} is not annotated with {@code @Rdf}
+	 */
+	public static <T> T create(Class<T> cl, String subjectIri, String graphIri) {
+		return create(cl,
+				SimpleValueFactory.getInstance().createIRI(subjectIri),
+				SimpleValueFactory.getInstance().createIRI(graphIri));
+	}
+
+	/**
 	 * Creates a mutable {@code @Rdf} proxy backed by an empty model with an explicit subject {@link Resource}.
 	 * If the interface carries a {@code @Type} annotation, the corresponding {@code rdf:type} triple
 	 * is added to the model automatically.
