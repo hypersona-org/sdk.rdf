@@ -16,7 +16,7 @@ import java.util.Optional;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
-class RdfReaderEnumTest {
+class RdfProxyEnumTest {
 
     private final JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
 
@@ -251,18 +251,18 @@ class RdfReaderEnumTest {
     @SuppressWarnings("unchecked")
     private <T> T proxy(String jsonLd, String id, Class<T> proxyClass) {
         var model = converter.toRdf4jModel(jsonLd);
-        var reader = new RdfReader(model, SimpleValueFactory.getInstance().createIRI(id));
+        var reader = new RdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
         return (T) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class[]{proxyClass},
-                new RdfReaderInvocationHandler(reader, x -> x, proxyClass));
+                new RdfProxyInvocationHandler(reader, x -> x, proxyClass));
     }
 
     @SuppressWarnings("unchecked")
     private <T> T mutableProxy(String jsonLd, String id, Class<T> proxyClass) {
         var model = converter.toRdf4jModel(jsonLd);
-        var reader = new MutableRdfReader(model, SimpleValueFactory.getInstance().createIRI(id));
+        var reader = new MutableRdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
         return (T) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class[]{proxyClass},
-                new RdfReaderInvocationHandler(reader, x -> x, proxyClass));
+                new RdfProxyInvocationHandler(reader, x -> x, proxyClass));
     }
 }

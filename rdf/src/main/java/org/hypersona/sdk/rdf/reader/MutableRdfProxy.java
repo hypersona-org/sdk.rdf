@@ -12,20 +12,20 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A mutable variant of {@link RdfReader} that operates on a cloned model.
+ * A mutable variant of {@link RdfProxy} that operates on a cloned model.
  * The original model passed to the constructor is never modified.
  */
-public class MutableRdfReader extends RdfReader {
+public class MutableRdfProxy extends RdfProxy {
     private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
 
     /** May be {@code null} — when null, all writes target the default graph. */
     private final IRI graphContext;
 
-    public MutableRdfReader(Model model, Resource id) {
+    public MutableRdfProxy(Model model, Resource id) {
         this(model, id, null);
     }
 
-    public MutableRdfReader(Model model, Resource id, IRI graphContext) {
+    public MutableRdfProxy(Model model, Resource id, IRI graphContext) {
         super(cloneModel(model), id);
         this.graphContext = graphContext;
     }
@@ -92,7 +92,7 @@ public class MutableRdfReader extends RdfReader {
     }
 
     /**
-     * Merges all statements from another model into this reader's model.
+     * Merges all statements from another model into this proxy's model.
      */
     void mergeModel(Model other) {
         if (graphContext != null) {

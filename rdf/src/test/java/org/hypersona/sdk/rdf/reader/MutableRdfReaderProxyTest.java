@@ -6,7 +6,6 @@ import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
-import org.hypersona.sdk.rdf.reader.annotations.Reader;
 import org.hypersona.sdk.rdf.reader.annotations.Type;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
@@ -22,11 +21,11 @@ import static org.hamcrest.Matchers.*;
 import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 import static org.junit.jupiter.api.Assertions.*;
 
-class MutableRdfReaderProxyTest {
+class MutableRdfProxyProxyTest {
     private final JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
 
     @Rdf
-    public interface Person extends RdfReaderAware {
+    public interface Person extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:name") String getName();
         @Predicate("uri:name") void setName(String name);
@@ -38,17 +37,17 @@ class MutableRdfReaderProxyTest {
         @Predicate("uri:date") void setDate(OffsetDateTime date);
         @Predicate("uri:active") Boolean getActive();
         @Predicate("uri:active") void setActive(Boolean active);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
-    public interface PersonWithAddress extends RdfReaderAware {
+    public interface PersonWithAddress extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:name") String getName();
         @Predicate("uri:name") void setName(String name);
         @Predicate("uri:address") Address getAddress();
         @Predicate("uri:address") void setAddress(Address address);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
@@ -59,11 +58,11 @@ class MutableRdfReaderProxyTest {
     }
 
     @Rdf
-    public interface PersonWithTags extends RdfReaderAware {
+    public interface PersonWithTags extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:tag") List<String> getTags();
         @Predicate("uri:tag") void setTags(List<String> tags);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
@@ -75,28 +74,28 @@ class MutableRdfReaderProxyTest {
     }
 
     @Rdf
-    public interface PersonWithAddresses extends RdfReaderAware {
+    public interface PersonWithAddresses extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:address") List<Address> getAddresses();
         @Predicate("uri:address") void setAddresses(List<Address> addresses);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
     @Type("uri:typed-person")
-    public interface TypedPerson extends RdfReaderAware {
+    public interface TypedPerson extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:name") String getName();
         @Predicate("uri:name") void setName(String name);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
-    public interface PersonWithIntTags extends RdfReaderAware {
+    public interface PersonWithIntTags extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:score") List<String> getScores();
         @Predicate("uri:score") void setScores(List<String> scores);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Nested
@@ -369,11 +368,11 @@ class MutableRdfReaderProxyTest {
     }
 
     @Rdf
-    public interface PersonWithLong extends RdfReaderAware {
+    public interface PersonWithLong extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:bignum") Long getBignum();
         @Predicate("uri:bignum") void setBignum(Long bignum);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Nested
@@ -697,8 +696,8 @@ class MutableRdfReaderProxyTest {
         }
     }
 
-    private RdfReader readerFor(String jsonLd, String id) {
+    private RdfProxy readerFor(String jsonLd, String id) {
         var model = converter.toRdf4jModel(jsonLd);
-        return new RdfReader(model, SimpleValueFactory.getInstance().createIRI(id));
+        return new RdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
     }
 }

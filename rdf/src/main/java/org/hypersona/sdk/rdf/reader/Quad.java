@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * An interface that represents an RDF quad. Can be used with the RdfReader.
  *
- * @see RdfReader
+ * @see RdfProxy
  */
 public interface Quad {
 

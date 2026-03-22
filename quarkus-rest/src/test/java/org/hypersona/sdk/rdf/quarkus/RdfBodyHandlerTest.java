@@ -10,7 +10,7 @@ import org.eclipse.rdf4j.rio.Rio;
 import org.eclipse.rdf4j.rio.RDFFormat;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.reader.RdfReader;
+import org.hypersona.sdk.rdf.reader.RdfProxy;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
 import org.hypersona.sdk.rdf.reader.annotations.Type;
@@ -270,7 +270,7 @@ class RdfBodyHandlerTest {
 
 		@Test
 		void wrapsExceptionInRdfBodyExceptionWhenConverterFails() {
-			when(failingConverter.convert(any(RdfReader.class), any()))
+			when(failingConverter.convert(any(RdfProxy.class), any()))
 					.thenThrow(new RuntimeException("simulated conversion failure"));
 			var failingHandler = new RdfBodyHandler(new JsonLdToRdfConverter(null), failingConverter);
 			var model = createTestModel();
@@ -297,7 +297,7 @@ class RdfBodyHandlerTest {
 					.add(VF.createIRI(PRED_NAME), NAME_VALUE)
 					.build();
 
-			var subject = RdfReader.resolveRootSubject(model, TypedProxy.class);
+			var subject = RdfProxy.resolveRootSubject(model, TypedProxy.class);
 
 			assertThat(subject).isEqualTo(VF.createIRI(SUBJECT));
 		}
@@ -309,7 +309,7 @@ class RdfBodyHandlerTest {
 					.add(VF.createIRI(PRED_NAME), NAME_VALUE)
 					.build();
 
-			var subject = RdfReader.resolveRootSubject(model, UntypedProxy.class);
+			var subject = RdfProxy.resolveRootSubject(model, UntypedProxy.class);
 
 			assertThat(subject).isEqualTo(VF.createIRI(SUBJECT));
 		}
@@ -322,7 +322,7 @@ class RdfBodyHandlerTest {
 					.add(VF.createIRI(PRED_NAME), NAME_VALUE)
 					.build();
 
-			var subject = RdfReader.resolveRootSubject(model, UntypedProxy.class);
+			var subject = RdfProxy.resolveRootSubject(model, UntypedProxy.class);
 
 			assertThat(subject).isEqualTo(bnode);
 		}
@@ -331,7 +331,7 @@ class RdfBodyHandlerTest {
 		void throwsForEmptyModel() {
 			var model = new ModelBuilder().build();
 
-			assertThatThrownBy(() -> RdfReader.resolveRootSubject(model, UntypedProxy.class))
+			assertThatThrownBy(() -> RdfProxy.resolveRootSubject(model, UntypedProxy.class))
 					.isInstanceOf(IllegalArgumentException.class)
 					.hasMessageContaining("No subject found in model");
 		}
@@ -343,7 +343,7 @@ class RdfBodyHandlerTest {
 					.add(VF.createIRI("http://www.w3.org/1999/02/22-rdf-syntax-ns#type"), VF.createIRI("urn:type:Other"))
 					.build();
 
-			assertThatThrownBy(() -> RdfReader.resolveRootSubject(model, TypedProxy.class))
+			assertThatThrownBy(() -> RdfProxy.resolveRootSubject(model, TypedProxy.class))
 					.isInstanceOf(IllegalArgumentException.class)
 					.hasMessageContaining("No subject found with rdf:type");
 		}

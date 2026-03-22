@@ -16,7 +16,7 @@ import java.lang.reflect.Proxy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class RdfReaderFromProxyTest {
+class RdfProxyFromProxyTest {
 
 	private static final String SUBJECT = "urn:test:subject1";
 	private static final String PRED_NAME = "urn:test:name";
@@ -26,10 +26,10 @@ class RdfReaderFromProxyTest {
 
 	@Rdf
 	@JsonLdContext("https://www.w3.org/ns/credentials/v2")
-	interface TestPerson extends RdfReaderAware {
+	interface TestPerson extends RdfProxyAware {
 		@Id String getId();
 		@Predicate(PRED_NAME) String getName();
-		@org.hypersona.sdk.rdf.reader.annotations.Reader RdfReader getReader();
+		@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
 	}
 
 	@Rdf
@@ -43,13 +43,13 @@ class RdfReaderFromProxyTest {
 		@Id String getId();
 	}
 
-	private RdfReader createTestReader() {
+	private RdfProxy createTestReader() {
 		var vf = SimpleValueFactory.getInstance();
 		var model = new ModelBuilder()
 				.subject(SUBJECT)
 				.add(vf.createIRI(PRED_NAME), "Alice")
 				.build();
-		return new RdfReader(model, vf.createIRI(SUBJECT));
+		return new RdfProxy(model, vf.createIRI(SUBJECT));
 	}
 
 	@Nested
@@ -60,7 +60,7 @@ class RdfReaderFromProxyTest {
 			var reader = createTestReader();
 			var proxy = reader.as(TestPerson.class);
 
-			var extracted = RdfReader.fromProxy(proxy);
+			var extracted = RdfProxy.fromProxy(proxy);
 
 			assertThat(extracted).isPresent();
 			assertThat(extracted.get().getId()).isEqualTo(SUBJECT);
@@ -69,14 +69,14 @@ class RdfReaderFromProxyTest {
 
 		@Test
 		void returnsEmptyForNonProxy() {
-			var result = RdfReader.fromProxy("not a proxy");
+			var result = RdfProxy.fromProxy("not a proxy");
 
 			assertThat(result).isEmpty();
 		}
 
 		@Test
 		void returnsEmptyForNull() {
-			var result = RdfReader.fromProxy(null);
+			var result = RdfProxy.fromProxy(null);
 
 			assertThat(result).isEmpty();
 		}
@@ -85,12 +85,12 @@ class RdfReaderFromProxyTest {
 		void returnsEmptyForProxyWithForeignInvocationHandler() {
 			InvocationHandler foreignHandler = (proxy, method, args) -> null;
 			var proxy = Proxy.newProxyInstance(
-					RdfReader.class.getClassLoader(),
+					RdfProxy.class.getClassLoader(),
 					new Class<?>[]{ MinimalProxy.class },
 					foreignHandler
 			);
 
-			var result = RdfReader.fromProxy(proxy);
+			var result = RdfProxy.fromProxy(proxy);
 
 			assertThat(result).isEmpty();
 		}
@@ -109,7 +109,7 @@ class RdfReaderFromProxyTest {
 					.add(VF.createIRI(PRED_NAME), "Alice")
 					.build();
 
-			var subject = RdfReader.resolveRootSubject(model, TypedProxy.class);
+			var subject = RdfProxy.resolveRootSubject(model, TypedProxy.class);
 
 			assertThat(subject).isEqualTo(VF.createIRI(SUBJECT));
 		}
@@ -121,7 +121,7 @@ class RdfReaderFromProxyTest {
 					.add(VF.createIRI(RDF_TYPE), VF.createIRI("urn:test:type:Other"))
 					.build();
 
-			assertThatThrownBy(() -> RdfReader.resolveRootSubject(model, TypedProxy.class))
+			assertThatThrownBy(() -> RdfProxy.resolveRootSubject(model, TypedProxy.class))
 					.isInstanceOf(IllegalArgumentException.class)
 					.hasMessageContaining("No subject found with rdf:type");
 		}
@@ -133,7 +133,7 @@ class RdfReaderFromProxyTest {
 					.add(VF.createIRI(PRED_NAME), "Alice")
 					.build();
 
-			var subject = RdfReader.resolveRootSubject(model, MinimalProxy.class);
+			var subject = RdfProxy.resolveRootSubject(model, MinimalProxy.class);
 
 			assertThat(subject).isEqualTo(VF.createIRI(SUBJECT));
 		}
@@ -146,7 +146,7 @@ class RdfReaderFromProxyTest {
 					.add(VF.createIRI(PRED_NAME), "Alice")
 					.build();
 
-			var subject = RdfReader.resolveRootSubject(model, MinimalProxy.class);
+			var subject = RdfProxy.resolveRootSubject(model, MinimalProxy.class);
 
 			assertThat(subject).isEqualTo(bnode);
 		}
@@ -155,7 +155,7 @@ class RdfReaderFromProxyTest {
 		void throwsWhenModelIsEmptyAndNoTypeAnnotation() {
 			var model = new ModelBuilder().build();
 
-			assertThatThrownBy(() -> RdfReader.resolveRootSubject(model, MinimalProxy.class))
+			assertThatThrownBy(() -> RdfProxy.resolveRootSubject(model, MinimalProxy.class))
 					.isInstanceOf(IllegalArgumentException.class)
 					.hasMessageContaining("No subject found in model");
 		}

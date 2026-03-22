@@ -12,7 +12,7 @@ import lombok.Getter;
 /**
  * Represents a query over an RDF dataset, which can be passed to an RdfReader.
  *
- * @see RdfReader
+ * @see RdfProxy
  */
 @Getter
 @Builder

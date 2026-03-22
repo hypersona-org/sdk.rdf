@@ -6,7 +6,7 @@ import org.hypersona.sdk.rdf.reader.annotations.Type;
 /**
  * A function that allows to remap IRI values specified by proxy annotations as they are read.
  *
- * @see RdfReader
+ * @see RdfProxy
  * @see Predicate
  * @see Type
  */

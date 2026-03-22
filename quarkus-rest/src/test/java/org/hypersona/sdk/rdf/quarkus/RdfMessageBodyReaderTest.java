@@ -4,12 +4,11 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.reader.RdfReader;
-import org.hypersona.sdk.rdf.reader.RdfReaderAware;
+import org.hypersona.sdk.rdf.reader.RdfProxy;
+import org.hypersona.sdk.rdf.reader.RdfProxyAware;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
-import org.hypersona.sdk.rdf.reader.annotations.Reader;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -24,10 +23,10 @@ class RdfMessageBodyReaderTest {
 	private static final String PRED_NAME = "urn:test:name";
 
 	@Rdf
-	interface TestPerson extends RdfReaderAware {
+	interface TestPerson extends RdfProxyAware {
 		@Id String getId();
 		@Predicate(PRED_NAME) String getName();
-		@Reader RdfReader getReader();
+		@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
 	}
 
 	interface NotRdfType {

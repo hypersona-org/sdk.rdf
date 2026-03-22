@@ -6,7 +6,7 @@ import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.rio.Rio;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.reader.RdfReader;
+import org.hypersona.sdk.rdf.reader.RdfProxy;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -73,7 +73,7 @@ public class RdfBodyHandler {
 
 	private void writeJsonLd(Model model, Resource subject, OutputStream output, String[] contextUris) {
 		try {
-			var reader = new RdfReader(model, subject);
+			var reader = new RdfProxy(model, subject);
 			var context = buildContext(contextUris);
 			var jsonStructure = rdfToJsonLdConverter.convert(reader, context);
 			var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);

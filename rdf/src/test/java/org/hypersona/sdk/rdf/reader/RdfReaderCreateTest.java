@@ -3,7 +3,6 @@ package org.hypersona.sdk.rdf.reader;
 import org.hypersona.sdk.rdf.context.Rdf;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
-import org.hypersona.sdk.rdf.reader.annotations.Reader;
 import org.hypersona.sdk.rdf.reader.annotations.Type;
 import org.eclipse.rdf4j.model.BNode;
 import org.eclipse.rdf4j.model.IRI;
@@ -17,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 
-class RdfReaderCreateTest {
+class RdfProxyCreateTest {
 
     private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
     private static final String RDF_TYPE = Rdf.TYPE;
@@ -25,28 +24,28 @@ class RdfReaderCreateTest {
     // --- Test interfaces ---
 
     @org.hypersona.sdk.rdf.reader.annotations.Rdf
-    interface Untyped extends RdfReaderAware {
+    interface Untyped extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:label") String getLabel();
         @Predicate("uri:label") void setLabel(String label);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @org.hypersona.sdk.rdf.reader.annotations.Rdf
     @Type("uri:TypedThing")
-    interface TypedThing extends RdfReaderAware {
+    interface TypedThing extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:label") String getLabel();
         @Predicate("uri:label") void setLabel(String label);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @org.hypersona.sdk.rdf.reader.annotations.Rdf
-    interface Parent extends RdfReaderAware {
+    interface Parent extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:child") Child getChild();
         @Predicate("uri:child") void setChild(Child child);
-        @Reader RdfReader getReader();
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @org.hypersona.sdk.rdf.reader.annotations.Rdf
@@ -68,30 +67,30 @@ class RdfReaderCreateTest {
 
         @Test
         void createReturnsNonNullProxy() {
-            var proxy = RdfReader.create(Untyped.class);
+            var proxy = RdfProxy.create(Untyped.class);
 
             assertThat(proxy).isNotNull();
         }
 
         @Test
         void getIdReturnsNullForBlankNodeSubject() {
-            var proxy = RdfReader.create(Untyped.class);
+            var proxy = RdfProxy.create(Untyped.class);
 
             assertThat(proxy.getId()).isNull();
         }
 
         @Test
         void getIdResourceIsABNode() {
-            var proxy = RdfReader.create(Untyped.class);
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(Untyped.class);
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             assertThat(reader.getIdResource()).isInstanceOf(BNode.class);
         }
 
         @Test
         void modelContainsTypeTripleWhenInterfaceHasTypeAnnotation() {
-            var proxy = RdfReader.create(TypedThing.class);
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(TypedThing.class);
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             var typeIri = VF.createIRI(RDF_TYPE);
             var expectedType = VF.createIRI("uri:TypedThing");
@@ -102,8 +101,8 @@ class RdfReaderCreateTest {
 
         @Test
         void modelIsEmptyWhenInterfaceHasNoTypeAnnotation() {
-            var proxy = RdfReader.create(Untyped.class);
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(Untyped.class);
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             assertThatModel(reader.getModel()).isEmpty();
         }
@@ -116,7 +115,7 @@ class RdfReaderCreateTest {
 
         @Test
         void getIdReturnsIriString_createWithStringIri() {
-            var proxy = RdfReader.create(Untyped.class, "uri:my-subject");
+            var proxy = RdfProxy.create(Untyped.class, "uri:my-subject");
 
             assertThat(proxy.getId()).isEqualTo("uri:my-subject");
         }
@@ -124,15 +123,15 @@ class RdfReaderCreateTest {
         @Test
         void getIdReturnsIriString_createWithResourceIri() {
             var subject = VF.createIRI("uri:my-subject");
-            var proxy = RdfReader.create(Untyped.class, subject);
+            var proxy = RdfProxy.create(Untyped.class, subject);
 
             assertThat(proxy.getId()).isEqualTo("uri:my-subject");
         }
 
         @Test
         void getIdResourceIsAnIriNotABNode() {
-            var proxy = RdfReader.create(Untyped.class, "uri:iri-subject");
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(Untyped.class, "uri:iri-subject");
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             assertThat(reader.getIdResource()).isInstanceOf(IRI.class);
             assertThat(reader.getIdResource().isBNode()).isFalse();
@@ -140,8 +139,8 @@ class RdfReaderCreateTest {
 
         @Test
         void modelContainsTypeTriple_createWithStringIri() {
-            var proxy = RdfReader.create(TypedThing.class, "uri:typed-1");
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(TypedThing.class, "uri:typed-1");
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             var typeIri = VF.createIRI(RDF_TYPE);
             var expectedType = VF.createIRI("uri:TypedThing");
@@ -158,13 +157,13 @@ class RdfReaderCreateTest {
 
         @Test
         void createWithNonRdfInterfaceThrowsIllegalArgumentException() {
-            assertThatThrownBy(() -> RdfReader.create(NotRdf.class))
+            assertThatThrownBy(() -> RdfProxy.create(NotRdf.class))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
         void createWithNullClassThrows() {
-            assertThatThrownBy(() -> RdfReader.create(null))
+            assertThatThrownBy(() -> RdfProxy.create(null))
                     .isInstanceOf(Exception.class);
         }
     }
@@ -176,7 +175,7 @@ class RdfReaderCreateTest {
 
         @Test
         void setStringLiteralAndReadBack() {
-            var proxy = RdfReader.create(Untyped.class, "uri:subject-1");
+            var proxy = RdfProxy.create(Untyped.class, "uri:subject-1");
             proxy.setLabel("hello");
 
             assertThat(proxy.getLabel()).isEqualTo("hello");
@@ -184,7 +183,7 @@ class RdfReaderCreateTest {
 
         @Test
         void setStringLiteralOnBlankNodeProxy() {
-            var proxy = RdfReader.create(Untyped.class);
+            var proxy = RdfProxy.create(Untyped.class);
             proxy.setLabel("blank-node-label");
 
             assertThat(proxy.getLabel()).isEqualTo("blank-node-label");
@@ -192,14 +191,14 @@ class RdfReaderCreateTest {
 
         @Test
         void setPropertyTwiceReplacesFirstValue() {
-            var proxy = RdfReader.create(Untyped.class, "uri:overwrite-subject");
+            var proxy = RdfProxy.create(Untyped.class, "uri:overwrite-subject");
             proxy.setLabel("first");
             proxy.setLabel("second");
 
             assertThat(proxy.getLabel()).isEqualTo("second");
 
             // Verify only one triple for this predicate in the model
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
             var matches = reader.getModel().filter(
                     VF.createIRI("uri:overwrite-subject"),
                     VF.createIRI("uri:label"),
@@ -209,8 +208,8 @@ class RdfReaderCreateTest {
 
         @Test
         void asOptionalOnCreatedTypedProxyReturnsPresent() {
-            var proxy = RdfReader.create(TypedThing.class, "uri:typed-check");
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(TypedThing.class, "uri:typed-check");
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             var optional = reader.asOptional(TypedThing.class);
 
@@ -225,8 +224,8 @@ class RdfReaderCreateTest {
 
         @Test
         void linkChildToParentWithIrisAndReadBack() {
-            var parent = RdfReader.create(Parent.class, "uri:parent-1");
-            var child = RdfReader.create(Child.class, "uri:child-1");
+            var parent = RdfProxy.create(Parent.class, "uri:parent-1");
+            var child = RdfProxy.create(Child.class, "uri:child-1");
             child.setValue("child-value");
 
             parent.setChild(child);
@@ -238,15 +237,15 @@ class RdfReaderCreateTest {
 
         @Test
         void linkBlankNodeChildToBlankNodeParent() {
-            var parent = RdfReader.create(Parent.class);
-            var child = RdfReader.create(Child.class);
+            var parent = RdfProxy.create(Parent.class);
+            var child = RdfProxy.create(Child.class);
             child.setValue("bnode-child-value");
 
             parent.setChild(child);
 
             // The merged parent model should contain a linking triple
-            var parentReader = RdfReader.fromProxy(parent).orElseThrow();
-            var childReader = RdfReader.fromProxy(child).orElseThrow();
+            var parentReader = RdfProxy.fromProxy(parent).orElseThrow();
+            var childReader = RdfProxy.fromProxy(child).orElseThrow();
 
             assertThat(parentReader.getModel().contains(
                     parentReader.getIdResource(),
@@ -270,11 +269,11 @@ class RdfReaderCreateTest {
         @Test
         void getGraphContextReturnsExpectedGraphIri() {
             var subject = VF.createIRI("uri:subject-graph");
-            var proxy = RdfReader.create(Untyped.class, subject, GRAPH);
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(Untyped.class, subject, GRAPH);
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
-            assertThat(reader).isInstanceOf(MutableRdfReader.class);
-            var mutable = (MutableRdfReader) reader;
+            assertThat(reader).isInstanceOf(MutableRdfProxy.class);
+            var mutable = (MutableRdfProxy) reader;
             assertThat(mutable.getGraphContext()).isPresent();
             assertThat(mutable.getGraphContext().get()).isEqualTo(GRAPH);
         }
@@ -282,8 +281,8 @@ class RdfReaderCreateTest {
         @Test
         void typeTripleIsInNamedGraphOnCreation() {
             var subject = VF.createIRI("uri:typed-graph-subject");
-            var proxy = RdfReader.create(TypedThing.class, subject, GRAPH);
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(TypedThing.class, subject, GRAPH);
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             var typeIri = VF.createIRI(RDF_TYPE);
             var expectedType = VF.createIRI("uri:TypedThing");
@@ -295,10 +294,10 @@ class RdfReaderCreateTest {
         @Test
         void setLiteralWritesToNamedGraph() {
             var subject = VF.createIRI("uri:literal-graph-subject");
-            var proxy = RdfReader.create(Untyped.class, subject, GRAPH);
+            var proxy = RdfProxy.create(Untyped.class, subject, GRAPH);
             proxy.setLabel("graph-label");
 
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
             var predicate = VF.createIRI("uri:label");
             var literal = VF.createLiteral("graph-label");
 
@@ -310,12 +309,12 @@ class RdfReaderCreateTest {
             var parentSubject = VF.createIRI("uri:parent-graph");
             var childSubject = VF.createIRI("uri:child-graph");
 
-            var parent = RdfReader.create(Parent.class, parentSubject, GRAPH);
-            var child = RdfReader.create(Child.class, childSubject);
+            var parent = RdfProxy.create(Parent.class, parentSubject, GRAPH);
+            var child = RdfProxy.create(Child.class, childSubject);
 
             parent.setChild(child);
 
-            var reader = RdfReader.fromProxy(parent).orElseThrow();
+            var reader = RdfProxy.fromProxy(parent).orElseThrow();
             var predicate = VF.createIRI("uri:child");
 
             assertThat(reader.getModel().contains(parentSubject, predicate, childSubject, GRAPH)).isTrue();
@@ -323,20 +322,20 @@ class RdfReaderCreateTest {
 
         @Test
         void createWithoutGraphHasEmptyGraphContext() {
-            var proxy = RdfReader.create(Untyped.class, "uri:no-graph");
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var proxy = RdfProxy.create(Untyped.class, "uri:no-graph");
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
-            assertThat(reader).isInstanceOf(MutableRdfReader.class);
-            var mutable = (MutableRdfReader) reader;
+            assertThat(reader).isInstanceOf(MutableRdfProxy.class);
+            var mutable = (MutableRdfProxy) reader;
             assertThat(mutable.getGraphContext()).isEmpty();
         }
 
         @Test
         void createWithoutGraphWritesToDefaultGraph() {
-            var proxy = RdfReader.create(Untyped.class, "uri:default-graph-subject");
+            var proxy = RdfProxy.create(Untyped.class, "uri:default-graph-subject");
             proxy.setLabel("default-label");
 
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
             assertThatModel(reader.getModel()).isDefaultGraph();
         }
     }
@@ -348,19 +347,19 @@ class RdfReaderCreateTest {
 
         @Test
         void fromProxyOnCreatedProxyReturnsPresent() {
-            var proxy = RdfReader.create(Untyped.class, "uri:extract-subject");
+            var proxy = RdfProxy.create(Untyped.class, "uri:extract-subject");
 
-            var extracted = RdfReader.fromProxy(proxy);
+            var extracted = RdfProxy.fromProxy(proxy);
 
             assertThat(extracted).isPresent();
         }
 
         @Test
         void extractedReaderModelContainsExpectedTriplesAfterMutation() {
-            var proxy = RdfReader.create(Untyped.class, "uri:mutated-subject");
+            var proxy = RdfProxy.create(Untyped.class, "uri:mutated-subject");
             proxy.setLabel("mutated-label");
 
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
 
             assertThatModel(reader.getModel())
                     .containsTriple("uri:mutated-subject", "uri:label", "mutated-label");
@@ -370,10 +369,10 @@ class RdfReaderCreateTest {
         void modelFromGraphContextProxyContainsQuadsInNamedGraph() {
             var graph = VF.createIRI("uri:extract-graph");
             var subject = VF.createIRI("uri:graph-model-subject");
-            var proxy = RdfReader.create(Untyped.class, subject, graph);
+            var proxy = RdfProxy.create(Untyped.class, subject, graph);
             proxy.setLabel("named-graph-label");
 
-            var reader = RdfReader.fromProxy(proxy).orElseThrow();
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
             var predicate = VF.createIRI("uri:label");
             var literal = VF.createLiteral("named-graph-label");
 

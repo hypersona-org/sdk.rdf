@@ -20,7 +20,7 @@ import static java.util.function.Predicate.not;
 /**
  * Utility class that allows to do some basic operations on an RDF model
  */
-public class RdfReader implements ModelWithId {
+public class RdfProxy implements ModelWithId {
     private static final ValueFactory valueFactory = SimpleValueFactory.getInstance();
 
     @Getter
@@ -28,7 +28,7 @@ public class RdfReader implements ModelWithId {
     @Getter
     private final Resource idResource;
 
-	public RdfReader(Model model, Resource id) {
+	public RdfProxy(Model model, Resource id) {
 		this.model = model;
 		this.idResource = id;
 	}
@@ -67,12 +67,12 @@ public class RdfReader implements ModelWithId {
 	}
 
 	/**
-	 * Constructs an RdfReader from a ModelWithId.
+	 * Constructs an RdfProxy from a ModelWithId.
 	 *
 	 * @see ModelWithId
 	 */
-	public static RdfReader fromModelWithId(ModelWithId m) {
-		return new RdfReader(m.getModel(), m.getIdResource());
+	public static RdfProxy fromModelWithId(ModelWithId m) {
+		return new RdfProxy(m.getModel(), m.getIdResource());
 	}
 
 	/**
@@ -159,22 +159,22 @@ public class RdfReader implements ModelWithId {
 				model.add(subject, typeIri, objectIri);
 			}
 		}
-		var mutableReader = new MutableRdfReader(model, subject, graph);
-		return mutableReader.createInstance(cl, v -> v);
+		var mutableProxy = new MutableRdfProxy(model, subject, graph);
+		return mutableProxy.createInstance(cl, v -> v);
 	}
 
 	/**
-	 * Extracts the RdfReader backing a dynamic proxy created by {@link #as(Class)} or {@link #asMutable(Class)}.
+	 * Extracts the RdfProxy backing a dynamic proxy created by {@link #as(Class)} or {@link #asMutable(Class)}.
 	 *
 	 * @param proxy the proxy instance
-	 * @return the backing RdfReader, or empty if the object is not an RDF proxy
+	 * @return the backing RdfProxy, or empty if the object is not an RDF proxy
 	 */
-	public static Optional<RdfReader> fromProxy(Object proxy) {
+	public static Optional<RdfProxy> fromProxy(Object proxy) {
 		if (proxy == null || !Proxy.isProxyClass(proxy.getClass())) {
 			return Optional.empty();
 		}
 		InvocationHandler handler = Proxy.getInvocationHandler(proxy);
-		if (handler instanceof RdfReaderInvocationHandler rdfHandler) {
+		if (handler instanceof RdfProxyInvocationHandler rdfHandler) {
 			return Optional.of(rdfHandler.getReaderInstance());
 		}
 		return Optional.empty();
@@ -256,7 +256,7 @@ public class RdfReader implements ModelWithId {
 	 *
 	 * @return a reader for the model that is a subset of the original model
 	 */
-    public RdfReader subModelReaderById(Resource id) {
+    public RdfProxy subModelReaderById(Resource id) {
         return subModelReader(id, null);
     }
 
@@ -265,14 +265,14 @@ public class RdfReader implements ModelWithId {
 	 *
 	 * @return a reader for the model that is a subset of the original model
 	 */
-	public RdfReader subModelReaderById(String id) {
+	public RdfProxy subModelReaderById(String id) {
 		return subModelReaderById(Optional.ofNullable(id)
 				.map(valueFactory::createIRI)
 				.orElse(null));
 	}
 
 	/**
-	 * Binds the RdfReader to a mutable @Rdf proxy class backed by a cloned model.
+	 * Binds the RdfProxy to a mutable @Rdf proxy class backed by a cloned model.
 	 * Setter methods on the proxy will write to the cloned model.
 	 * The original model is never modified.
 	 *
@@ -286,7 +286,7 @@ public class RdfReader implements ModelWithId {
 	}
 
 	/**
-	 * Binds the RdfReader to a mutable @Rdf proxy class backed by a cloned model, with a custom IRI resolver.
+	 * Binds the RdfProxy to a mutable @Rdf proxy class backed by a cloned model, with a custom IRI resolver.
 	 * Setter methods on the proxy will write to the cloned model.
 	 * The original model is never modified.
 	 *
@@ -299,12 +299,12 @@ public class RdfReader implements ModelWithId {
 	 */
 	public <T> T asMutable(Class<T> cl, DynamicResolver resolver) {
 		validateType(cl, resolver);
-		var mutableReader = new MutableRdfReader(model, idResource);
-		return mutableReader.createInstance(cl, resolver);
+		var mutableProxy = new MutableRdfProxy(model, idResource);
+		return mutableProxy.createInstance(cl, resolver);
 	}
 
 	/**
-	 * Binds the RdfReader to an @Rdf proxy class, with a custom IRI resolver.
+	 * Binds the RdfProxy to an @Rdf proxy class, with a custom IRI resolver.
 	 *
 	 * @param cl the @Rdf proxy class
 	 * @param resolver the resolver
@@ -315,12 +315,12 @@ public class RdfReader implements ModelWithId {
 	 */
     public <T> T as(Class<T> cl, DynamicResolver resolver) {
 	    validateType(cl, resolver);
-	    
+
 	    return createInstance(cl, resolver);
 	}
 
 	/**
-	 * Binds the RdfReader to an @Rdf proxy class.
+	 * Binds the RdfProxy to an @Rdf proxy class.
 	 *
 	 * @param cl the @Rdf proxy class
 	 * @return an @Rdf proxy class of the given type 'cl'
@@ -333,7 +333,7 @@ public class RdfReader implements ModelWithId {
     }
 
 	/**
-	 * Binds the RdfReader to an @Rdf proxy class, with a custom IRI resolver.
+	 * Binds the RdfProxy to an @Rdf proxy class, with a custom IRI resolver.
 	 * Empty if the rdf data does not contain the type from the @Type annotation, if any.
 	 *
 	 * @param cl the @Rdf proxy class
@@ -352,7 +352,7 @@ public class RdfReader implements ModelWithId {
 	}
 
 	/**
-	 * Binds the RdfReader to an @Rdf proxy class.
+	 * Binds the RdfProxy to an @Rdf proxy class.
 	 * Empty if the rdf data does not contain the type from the @Type annotation, if any.
 	 *
 	 * @param cl the @Rdf proxy class
@@ -367,9 +367,9 @@ public class RdfReader implements ModelWithId {
 
 	@SuppressWarnings("unchecked")
 	<T> T createInstance(Class<T> cl, DynamicResolver resolver) {
-		return (T) Proxy.newProxyInstance(RdfReader.class.getClassLoader(),
+		return (T) Proxy.newProxyInstance(RdfProxy.class.getClassLoader(),
 				new Class[] { cl },
-				new RdfReaderInvocationHandler(this, resolver, cl));
+				new RdfProxyInvocationHandler(this, resolver, cl));
 	}
 
 	private <T> boolean satisfiesTypeAnnotation(Class<T> cl, DynamicResolver resolver) {
@@ -391,7 +391,7 @@ public class RdfReader implements ModelWithId {
 	 *
 	 * @return a submodel reader for the first resource that matches the predicate
 	 */
-	public RdfReader subModelReaderByPredicate(String pred) {
+	public RdfProxy subModelReaderByPredicate(String pred) {
 		return subModelReaderByPredicate(pred, false);
 	}
 
@@ -402,7 +402,7 @@ public class RdfReader implements ModelWithId {
 	 * @param graphRef when true, the object of the predicate is treated as a named graph reference
 	 * @return a submodel reader for the first resource that matches the predicate
 	 */
-	public RdfReader subModelReaderByPredicate(String pred, boolean graphRef) {
+	public RdfProxy subModelReaderByPredicate(String pred, boolean graphRef) {
 		return new SubModelBuilder(model, this.getIdResource())
 				.predicate(Optional.ofNullable(pred)
 						.map(valueFactory::createIRI)
@@ -411,7 +411,7 @@ public class RdfReader implements ModelWithId {
 				.build();
 	}
 
-    private RdfReader subModelReader(Resource id, String pred) {
+    private RdfProxy subModelReader(Resource id, String pred) {
     	return new SubModelBuilder(model, this.getIdResource())
 	                          .subject(id)
 	                          .predicate(Optional.ofNullable(pred)
@@ -429,7 +429,7 @@ public class RdfReader implements ModelWithId {
 	 *
 	 * @see ModelTransformation
 	 */
-	public RdfReader transform(ModelTransformation modelTransformation) {
+	public RdfProxy transform(ModelTransformation modelTransformation) {
 		return fromModelWithId(modelTransformation.apply(cloneModel(), getIdResource()));
 	}
 

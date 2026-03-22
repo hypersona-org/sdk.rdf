@@ -7,13 +7,12 @@ import org.hypersona.sdk.rdf.ContextUris;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.reader.RdfReader;
-import org.hypersona.sdk.rdf.reader.RdfReaderAware;
+import org.hypersona.sdk.rdf.reader.RdfProxy;
+import org.hypersona.sdk.rdf.reader.RdfProxyAware;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.JsonLdContext;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
-import org.hypersona.sdk.rdf.reader.annotations.Reader;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
@@ -40,10 +39,10 @@ class RdfMessageBodyWriterTest {
 	private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
 
 	@Rdf
-	interface TestPerson extends RdfReaderAware {
+	interface TestPerson extends RdfProxyAware {
 		@Id String getId();
 		@Predicate(PRED_NAME) String getName();
-		@Reader RdfReader getReader();
+		@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
 	}
 
 	@Rdf
@@ -86,7 +85,7 @@ class RdfMessageBodyWriterTest {
 				.hasObjectLiteral("Alice")
 				.isDefaultGraph();
 
-		var reader = new RdfReader(model, VF.createIRI(SUBJECT));
+		var reader = new RdfProxy(model, VF.createIRI(SUBJECT));
 		return reader.as(TestPerson.class);
 	}
 
@@ -193,10 +192,10 @@ class RdfMessageBodyWriterTest {
 
 		@Rdf
 		@JsonLdContext(ContextUris.SCHEMA_ORG)
-		interface SchemaOrgPerson extends RdfReaderAware {
+		interface SchemaOrgPerson extends RdfProxyAware {
 			@Id String getId();
 			@Predicate(SCHEMA_NAME) String getName();
-			@Reader RdfReader getReader();
+			@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
 		}
 
 		private SchemaOrgPerson createSchemaOrgProxy() {
@@ -204,7 +203,7 @@ class RdfMessageBodyWriterTest {
 					.subject(SUBJECT)
 					.add(VF.createIRI(SCHEMA_NAME), "Alice")
 					.build();
-			var reader = new RdfReader(model, VF.createIRI(SUBJECT));
+			var reader = new RdfProxy(model, VF.createIRI(SUBJECT));
 			return reader.as(SchemaOrgPerson.class);
 		}
 
@@ -271,11 +270,11 @@ class RdfMessageBodyWriterTest {
 	class ExtractReader {
 
 		@Test
-		void extractsFromRdfReaderAwareProxy() throws Exception {
+		void extractsFromRdfProxyAwareProxy() throws Exception {
 			var proxy = createTestProxy();
 			var output = new ByteArrayOutputStream();
 
-			// Should not throw — extracts reader via RdfReaderAware
+			// Should not throw — extracts reader via RdfProxyAware
 			writer.writeTo(proxy, TestPerson.class, TestPerson.class,
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
 					new MultivaluedHashMap<>(), output);
@@ -285,16 +284,16 @@ class RdfMessageBodyWriterTest {
 
 		@Test
 		void extractsFromNonReaderAwareProxy() throws Exception {
-			// Create a proxy that doesn't implement RdfReaderAware
+			// Create a proxy that doesn't implement RdfProxyAware
 			var model = new ModelBuilder()
 					.subject(SUBJECT)
 					.add(VF.createIRI(PRED_NAME), "Bob")
 					.build();
-			var rdfReader = new RdfReader(model, VF.createIRI(SUBJECT));
+			var rdfReader = new RdfProxy(model, VF.createIRI(SUBJECT));
 			var proxy = rdfReader.as(NonReaderAwareProxy.class);
 			var output = new ByteArrayOutputStream();
 
-			// Should fall back to RdfReader.fromProxy()
+			// Should fall back to RdfProxy.fromProxy()
 			writer.writeTo(proxy, NonReaderAwareProxy.class, NonReaderAwareProxy.class,
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
 					new MultivaluedHashMap<>(), output);
@@ -316,7 +315,7 @@ class RdfMessageBodyWriterTest {
 		}
 
 		@Test
-		void throwsWhenEntityIsNotProxyAndNotRdfReaderAware() {
+		void throwsWhenEntityIsNotProxyAndNotRdfProxyAware() {
 			// Create an anonymous implementation of NonReaderAwareProxy that is NOT a dynamic proxy
 			var entity = new NonReaderAwareProxy() {
 				@Override public String getId() { return "test"; }
@@ -327,7 +326,7 @@ class RdfMessageBodyWriterTest {
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
 					new MultivaluedHashMap<>(), output))
 					.isInstanceOf(IllegalStateException.class)
-					.hasMessageContaining("Cannot extract RdfReader from entity");
+					.hasMessageContaining("Cannot extract RdfProxy from entity");
 		}
 	}
 }
