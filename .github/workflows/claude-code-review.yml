@@ -2,11 +2,11 @@ name: Claude Code Review
 
 on:
   pull_request:
-    types: [review_requested]
+    types: [labeled]
 
 jobs:
   claude-review:
-    if: contains(github.event.pull_request.requested_reviewers.*.login, 'claude')
+    if: github.event.label.name == 'review-requested'
 
     runs-on: ubuntu-latest
     permissions:
