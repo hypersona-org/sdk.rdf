@@ -2,7 +2,7 @@ package org.hypersona.sdk.rdf.reader;
 
 import org.hypersona.sdk.rdf.JsonLdHelper;
 import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
@@ -23,7 +23,7 @@ import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MutableRdfReaderProxyTest {
-    private final JsonLdConverter converter = JsonLdHelper.getJsonLdConverter();
+    private final JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
 
     @Rdf
     public interface Person extends RdfReaderAware {

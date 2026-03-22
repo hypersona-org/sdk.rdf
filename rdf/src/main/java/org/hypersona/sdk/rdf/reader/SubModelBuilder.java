@@ -6,7 +6,6 @@ import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.rdf4j.model.*;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
-import org.eclipse.rdf4j.model.util.Models;
 
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -84,13 +83,10 @@ public class SubModelBuilder {
 	    if(stat.getObject() instanceof Resource res) {
     		// Continue with all parent statements removed (to avoid unwanted loops)
     		var filteredModel = removeParentStatements();
-    		if (graphRef) {
+    		if (graphRef || isGraphRef(res)) {
     			// The match points to a named graph
     			addForGraph(filteredModel, stat, result);
-    			// TODO determine parent id of graph, this implementation might result
-    			// in the wrong id when graph contains multiple nodes
-                return new RdfReader(result, Models.subject(result)
-                                                   .orElse(null));
+                return new RdfReader(result, resolveGraphRootSubject(result));
     		}
     		else {
     			addForSubject(filteredModel, stat, result);
@@ -100,6 +96,36 @@ public class SubModelBuilder {
 	    throw new IllegalArgumentException("Statement %s object is not a resource".formatted(stat));
 	}
 	
+	private boolean isGraphRef(Value val) {
+		return model.contexts().contains(val);
+	}
+
+	/**
+	 * Resolves the root subject of a named graph result model.
+	 * A root subject is one that appears as a subject but not as the object of
+	 * any other statement in the model, preferring IRIs over blank nodes.
+	 */
+	private Resource resolveGraphRootSubject(Model result) {
+		var subjects = result.subjects();
+		var objects = result.objects();
+		// Root subjects: subjects that are not referenced as objects by other statements
+		var roots = subjects.stream()
+				.filter(s -> !objects.contains(s))
+				.toList();
+		if (!roots.isEmpty()) {
+			return roots.stream()
+					.filter(Resource::isIRI)
+					.findFirst()
+					.orElse(roots.getFirst());
+		}
+		// Fallback: prefer IRIs over blank nodes
+		return subjects.stream()
+				.filter(Resource::isIRI)
+				.findFirst()
+				.or(() -> subjects.stream().findFirst())
+				.orElse(null);
+	}
+
 	private RdfReader buildForPredicate() {
 		var result = new ModelBuilder().build();
 		var match = findMatch();

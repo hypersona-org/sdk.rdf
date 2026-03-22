@@ -4,7 +4,7 @@ import jakarta.ws.rs.core.MediaType;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.rio.Rio;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.reader.RdfReader;
 
@@ -18,10 +18,10 @@ import java.nio.charset.StandardCharsets;
  */
 public class RdfBodyHandler {
 
-	private final JsonLdConverter jsonLdConverter;
+	private final JsonLdToRdfConverter jsonLdConverter;
 	private final RdfToJsonLdConverter rdfToJsonLdConverter;
 
-	public RdfBodyHandler(JsonLdConverter jsonLdConverter, RdfToJsonLdConverter rdfToJsonLdConverter) {
+	public RdfBodyHandler(JsonLdToRdfConverter jsonLdConverter, RdfToJsonLdConverter rdfToJsonLdConverter) {
 		this.jsonLdConverter = jsonLdConverter;
 		this.rdfToJsonLdConverter = rdfToJsonLdConverter;
 	}

@@ -35,10 +35,10 @@ class RdfMediaTypesTest {
 		}
 
 		@Test
-		void throwsForJsonLdBecauseItUsesJsonLdConverter() {
+		void throwsForJsonLdBecauseItUsesJsonLdToRdfConverter() {
 			assertThatThrownBy(() -> RdfMediaTypes.toRdfFormat(RdfMediaTypes.APPLICATION_LD_JSON_TYPE))
 					.isInstanceOf(IllegalArgumentException.class)
-					.hasMessageContaining("JsonLdConverter");
+					.hasMessageContaining("JsonLdToRdfConverter");
 		}
 
 		@Test

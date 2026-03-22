@@ -313,14 +313,20 @@ class RdfToJsonLdConverterTest {
 
       var result = converter.expanded(rdf);
 
-      log.info("Result: {}", result);
-      assertNotNull(result);
-      assertThat(result, hasSize(1));
-      var obj = result.get(0).asJsonObject();
-      assertThat(obj.getString("@id"), is(equalTo("https://example.org/person/1")));
-      var val = obj.getJsonArray("http://www.schema.org/name");
-      assertThat(val, hasSize(1));
-      assertThat(val.get(0).asJsonObject().getString("@value"), is(equalTo("test person")));
+      var expected = Json.createReader(new StringReader("""
+          [
+            {
+              "@id": "https://example.org/person/1",
+              "http://www.schema.org/name": [
+                {
+                  "@value": "test person"
+                }
+              ]
+            }
+          ]
+          """)).readArray();
+
+      assertThat(result, is(equalTo(expected)));
     }
   }
 

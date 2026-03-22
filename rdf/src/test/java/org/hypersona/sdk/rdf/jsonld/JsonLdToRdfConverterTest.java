@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.jsonld;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -12,6 +13,8 @@ import java.util.Optional;
 import org.eclipse.rdf4j.model.Literal;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,9 +24,9 @@ import org.hypersona.sdk.rdf.JsonLdHelper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-class JsonLdConverterTest {
+class JsonLdToRdfConverterTest {
     private ObjectMapper mapper = new ObjectMapper();
-	private JsonLdConverter converter = JsonLdHelper.getJsonLdConverter();
+	private JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
 	
 	@Test
 	void convertsEmptyStructure() throws JacksonException {
@@ -112,6 +115,52 @@ class JsonLdConverterTest {
 		
 		assertThatModel(result).hasSize(1)
 				.hasObjectLiteral("http://test-url.org");
+	}
+
+	@Nested
+	class TreeNodeConversion {
+
+		@Test
+		void convertsTreeNode() throws JacksonException {
+			var json = """
+					{
+					  "@context": ["http://schema.org"],
+					  "name": "TreeNode Person"
+					}
+					""";
+			var treeNode = mapper.readTree(json);
+
+			var result = converter.toRdf4jModel(treeNode);
+
+			assertThatModel(result)
+					.hasSize(1)
+					.hasObjectLiteral("TreeNode Person");
+		}
+	}
+
+	@Nested
+	class ErrorHandling {
+
+		@Test
+		void throwsJsonLdExceptionForInvalidJsonLdString() {
+			assertThatThrownBy(() -> converter.toRdf4jModel("not valid json"))
+					.isInstanceOf(JsonLdException.class)
+					.hasMessageContaining("Unable to parse Json-LD");
+		}
+
+		@Test
+		void throwsJsonLdExceptionForMalformedJsonLd() {
+			// Valid JSON but structurally invalid JSON-LD
+			var malformed = """
+					{
+					  "@context": { "@base": 42 },
+					  "@id": "test"
+					}
+					""";
+			assertThatThrownBy(() -> converter.toRdf4jModel(malformed))
+					.isInstanceOf(JsonLdException.class)
+					.hasMessageContaining("Unable to convert Json-LD to RDF");
+		}
 	}
 
 	private Model toRdf(Map<?,?> map) throws JacksonException {

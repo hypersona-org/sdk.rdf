@@ -1,7 +1,7 @@
 package org.hypersona.sdk.rdf.reader;
 
 import org.hypersona.sdk.rdf.JsonLdHelper;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.reader.annotations.*;
 import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
@@ -26,7 +26,7 @@ import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RdfReaderInvocationHandlerTest {
-    private JsonLdConverter converter = JsonLdHelper.getJsonLdConverter();
+    private JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
     
     @Nested
     class GetId {

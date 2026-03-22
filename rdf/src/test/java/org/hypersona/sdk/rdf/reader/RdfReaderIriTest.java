@@ -3,7 +3,7 @@ package org.hypersona.sdk.rdf.reader;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.hypersona.sdk.rdf.JsonLdHelper;
-import org.hypersona.sdk.rdf.jsonld.JsonLdConverter;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RdfReaderIriTest {
 
     private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
-    private final JsonLdConverter converter = JsonLdHelper.getJsonLdConverter();
+    private final JsonLdToRdfConverter converter = JsonLdHelper.getJsonLdToRdfConverter();
 
     @Nested
     class SingleIriValue {
