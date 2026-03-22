@@ -1004,6 +1004,20 @@ class RdfReaderInvocationHandlerTest {
         }
 
         @Rdf
+        public interface CredentialListProxy {
+
+            @Predicate(value = "https://w3id.org/security#proof", graph = true)
+            List<ProofProxy> getProofs();
+        }
+
+        @Rdf
+        public interface CredentialRdfReaderProxy {
+
+            @Predicate(value = "https://w3id.org/security#proof", graph = true)
+            RdfReader getProofReader();
+        }
+
+        @Rdf
         public interface ProofProxy {
 
             @Predicate("https://w3id.org/security#proofValue")
@@ -1060,6 +1074,56 @@ class RdfReaderInvocationHandlerTest {
             assertAll(
                     () -> assertTrue(proof.isPresent()),
                     () -> assertEquals("z58DAdFfa9", proof.get().getProofValue()));
+        }
+
+        @Test
+        void resolvesListProxyFromNamedGraphs() {
+            var vf = SimpleValueFactory.getInstance();
+            var rootId = vf.createIRI("https://example.com/credential/1");
+            var proofGraph1 = vf.createBNode();
+            var proofGraph2 = vf.createBNode();
+            var model = new org.eclipse.rdf4j.model.util.ModelBuilder()
+                    .subject(rootId)
+                    .add(vf.createIRI("https://w3id.org/security#proof"), proofGraph1)
+                    .add(vf.createIRI("https://w3id.org/security#proof"), proofGraph2)
+                    .namedGraph(proofGraph1)
+                    .subject(vf.createBNode())
+                    .add("https://w3id.org/security#proofValue", "value1")
+                    .namedGraph(proofGraph2)
+                    .subject(vf.createBNode())
+                    .add("https://w3id.org/security#proofValue", "value2")
+                    .build();
+
+            var reader = new RdfReader(model, rootId);
+            var credential = reader.as(CredentialListProxy.class);
+            var proofs = credential.getProofs();
+
+            assertAll(
+                    () -> assertEquals(2, proofs.size()),
+                    () -> assertThat(proofs.stream().map(ProofProxy::getProofValue).toList(),
+                            containsInAnyOrder("value1", "value2")));
+        }
+
+        @Test
+        void resolvesRdfReaderFromNamedGraph() {
+            var vf = SimpleValueFactory.getInstance();
+            var rootId = vf.createIRI("https://example.com/credential/1");
+            var proofGraph = vf.createBNode();
+            var model = new org.eclipse.rdf4j.model.util.ModelBuilder()
+                    .subject(rootId)
+                    .add(vf.createIRI("https://w3id.org/security#proof"), proofGraph)
+                    .namedGraph(proofGraph)
+                    .subject(vf.createBNode())
+                    .add("https://w3id.org/security#proofValue", "z58DAdFfa9")
+                    .build();
+
+            var reader = new RdfReader(model, rootId);
+            var credential = reader.as(CredentialRdfReaderProxy.class);
+            var proofReader = credential.getProofReader();
+
+            assertAll(
+                    () -> assertNotNull(proofReader),
+                    () -> assertTrue(proofReader.hasStatements()));
         }
 
         @Test
