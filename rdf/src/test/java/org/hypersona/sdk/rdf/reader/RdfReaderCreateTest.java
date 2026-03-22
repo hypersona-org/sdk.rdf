@@ -10,6 +10,7 @@ import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,6 +54,14 @@ class RdfProxyCreateTest {
         @Id String getId();
         @Predicate("uri:value") String getValue();
         @Predicate("uri:value") void setValue(String value);
+    }
+
+    @org.hypersona.sdk.rdf.reader.annotations.Rdf
+    interface UntypedWithTags extends RdfProxyAware {
+        @Id String getId();
+        @Predicate("uri:tag") List<String> getTags();
+        @Predicate("uri:tag") void setTags(List<String> tags);
+        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     // A plain interface not annotated with @Rdf — used for validation tests.
@@ -147,6 +156,31 @@ class RdfProxyCreateTest {
             var subject = VF.createIRI("uri:typed-1");
 
             assertThat(reader.getModel().contains(subject, typeIri, expectedType)).isTrue();
+        }
+
+        @Test
+        void createWithStringSubjectAndStringGraph_setsGraphContext() {
+            var proxy = RdfProxy.create(Untyped.class, "uri:subject-str", "uri:graph-str");
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
+
+            assertThat(reader.getIdResource()).isEqualTo(VF.createIRI("uri:subject-str"));
+            assertThat(reader).isInstanceOf(MutableRdfProxy.class);
+            var mutable = (MutableRdfProxy) reader;
+            assertThat(mutable.getGraphContext()).isPresent();
+            assertThat(mutable.getGraphContext().get()).isEqualTo(VF.createIRI("uri:graph-str"));
+        }
+
+        @Test
+        void createWithStringSubjectAndStringGraph_typeTripleInNamedGraph() {
+            var proxy = RdfProxy.create(TypedThing.class, "uri:typed-str", "uri:graph-typed");
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
+
+            var graph = VF.createIRI("uri:graph-typed");
+            var subject = VF.createIRI("uri:typed-str");
+            var typeIri = VF.createIRI(RDF_TYPE);
+            var expectedType = VF.createIRI("uri:TypedThing");
+
+            assertThat(reader.getModel().contains(subject, typeIri, expectedType, graph)).isTrue();
         }
     }
 
@@ -337,6 +371,42 @@ class RdfProxyCreateTest {
 
             var reader = RdfProxy.fromProxy(proxy).orElseThrow();
             assertThatModel(reader.getModel()).isDefaultGraph();
+        }
+
+        @Test
+        void setLiteralsWritesListToNamedGraph() {
+            var subject = VF.createIRI("uri:tags-graph-subject");
+            var proxy = RdfProxy.create(UntypedWithTags.class, subject, GRAPH);
+            proxy.setTags(List.of("alpha", "beta"));
+
+            var reader = RdfProxy.fromProxy(proxy).orElseThrow();
+            var predicate = VF.createIRI("uri:tag");
+
+            var statementsInGraph = reader.getModel().filter(subject, predicate, null, GRAPH);
+            assertThat(statementsInGraph).hasSize(2);
+
+            var statementsOutsideGraph = reader.getModel().filter(subject, predicate, null)
+                    .stream()
+                    .filter(st -> !GRAPH.equals(st.getContext()))
+                    .count();
+            assertThat(statementsOutsideGraph).isZero();
+        }
+
+        @Test
+        void nestedProxyMergeWritesIntoNamedGraph() {
+            var parentSubject = VF.createIRI("uri:parent-merge-graph");
+            var childSubject = VF.createIRI("uri:child-merge-graph");
+
+            var parent = RdfProxy.create(Parent.class, parentSubject, GRAPH);
+            var child = RdfProxy.create(Child.class, childSubject);
+            child.setValue("nested-value");
+
+            parent.setChild(child);
+
+            var reader = RdfProxy.fromProxy(parent).orElseThrow();
+            var predicate = VF.createIRI("uri:child");
+
+            assertThat(reader.getModel().contains(parentSubject, predicate, childSubject, GRAPH)).isTrue();
         }
     }
 
