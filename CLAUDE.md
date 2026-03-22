@@ -12,6 +12,9 @@ Hypersona RDF SDK — a Java 21 multi-module library for type-safe RDF data acce
 |--------|------|----------|-------------|
 | `rdf` | `rdf/` | `org.hypersona.sdk:rdf` | Core library — proxy binding, builder API, JSON-LD conversion |
 | `quarkus-rest` | `quarkus-rest/` | `org.hypersona.sdk:rdf-quarkus-rest` | Quarkus REST — `MessageBodyReader`/`Writer` for `@Rdf` proxies |
+| `rdf-generator-vocabulary` | `rdf-generator-vocabulary/` | `org.hypersona.sdk:rdf-generator-vocabulary` | `HsdVocabulary` constants for the `hsd:` ontology namespace |
+| `rdf-generator` | `rdf-generator/` | `org.hypersona.sdk:rdf-generator` | Code generator — transforms RDF ontologies into `@Rdf` Java interfaces and JSON-LD contexts |
+| `rdf-generator-gradle` | `rdf-generator-gradle/` | `org.hypersona.sdk:rdf-generator` | Gradle plugin wrapping the code generator (`org.hypersona.sdk.rdf-generator`) |
 
 The root `build.gradle.kts` is orchestration-only (sonar plugin). Each module has its own `build.gradle.kts`.
 
@@ -21,9 +24,13 @@ The root `build.gradle.kts` is orchestration-only (sonar plugin). Each module ha
 ./gradlew build                          # Build all modules and run all checks
 ./gradlew :rdf:build                     # Build core module only
 ./gradlew :quarkus-rest:build            # Build Quarkus REST module only
+./gradlew :rdf-generator:build           # Build code generator module only
+./gradlew :rdf-generator-gradle:build    # Build Gradle plugin module only
 ./gradlew test                           # Run all tests across all modules
 ./gradlew :rdf:test                      # Run core module tests only
 ./gradlew :quarkus-rest:test             # Run Quarkus REST module tests only
+./gradlew :rdf-generator:test            # Run code generator tests only
+./gradlew :rdf-generator-gradle:functionalTest  # Run Gradle plugin functional tests
 ./gradlew :rdf:test --tests "ClassName"  # Run a single test class in core module
 ./gradlew :rdf:test :rdf:jacocoTestReport  # Run tests with JaCoCo coverage report
 ./gradlew publish                        # Publish to GitHub Packages (requires GITHUB_ACTOR and GITHUB_TOKEN)
@@ -69,6 +76,40 @@ JAX-RS integration for using `@Rdf` proxies as request/response body types:
 - **RdfBodyHandler** — core parsing/writing utility dispatching to RDF4J Rio or `JsonLdConverter`/`RdfToJsonLdConverter`; also resolves root subjects from parsed models using `@Type` annotation
 - **RdfMediaTypes** — media type constants: `TEXT_TURTLE`, `APPLICATION_N_QUADS`, `APPLICATION_RDF_XML`, `APPLICATION_LD_JSON`
 - **JsonLdContextResolver** — CDI interface to override `@JsonLdContext` annotation at runtime
+
+### Generator vocabulary module (`rdf-generator-vocabulary/`)
+
+Source root: `rdf-generator-vocabulary/src/main/java/org/hypersona/sdk/rdf/generator/vocabulary/`
+
+- **HsdVocabulary** — string constants for the `hsd:` (Hypersona SDK Domain) namespace: shape/property/enumeration class IRIs and predicate IRIs (`hsd:Shape`, `hsd:Property`, `hsd:name`, `hsd:pathIri`, etc.)
+
+### Generator module (`rdf-generator/`)
+
+Source root: `rdf-generator/src/main/java/org/hypersona/sdk/rdf/generator/`
+
+Code generation pipeline that reads RDF ontology files and produces Java interfaces and JSON-LD contexts:
+- **RdfGenerator** — orchestration facade: parses ontology, runs `JavaInterfaceGenerator` and `JsonLdContextGenerator`, returns all generated file paths
+- **OntologyParser** — reads `.ttl`/`.nq`/`.jsonld` files via RDF4J Rio, uses `RdfReader` to bind `hsd:Shape` and `hsd:Enumeration` resources into proxy objects, returns `ParsedOntology`
+- **JavaInterfaceGenerator** — uses JavaPoet to emit `@Rdf`-annotated interfaces from `HsdShape` proxies; handles XSD type mapping, cardinality (`T`/`Optional<T>`/`List<T>`), shape inheritance, enum references, and `@JsonLdContext` annotations
+- **JsonLdContextGenerator** — generates `.context.jsonld` files mapping property names to IRIs; nested shapes and URI properties use `@id`/`@type` mappings
+
+#### Ontology model (`ontology/`)
+`@Rdf` proxy interfaces for reading `hsd:` ontology resources:
+- **HsdNamed** — common base with name resolution: `hsd:name` → `rdfs:label` → IRI local-name fallback
+- **HsdShape** — shape with properties, target class, inheritance (`hsd:extends`), JSON-LD contexts
+- **HsdPropertyDef** — property with path IRI, datatype, cardinality (`minCount`/`maxCount`), URI/enumeration/nested-shape flags
+- **HsdEnumeration** — enumeration with members and base IRI
+- **HsdMember** — enumeration member
+- **ParsedOntology** — immutable record containing lists of shapes and enumerations with IRI-indexed lookup
+
+### Gradle plugin module (`rdf-generator-gradle/`)
+
+Source root: `rdf-generator-gradle/src/main/java/org/hypersona/sdk/rdf/generator/gradle/`
+
+Gradle plugin (`org.hypersona.sdk.rdf-generator`) that exposes the code generator as a build task:
+- **RdfGeneratorPlugin** — registers the `rdfGenerator` extension and `generateRdfInterfaces` task
+- **RdfGeneratorExtension** — DSL for configuring ontology source dir, output dir, and package name
+- **GenerateRdfInterfacesTask** — Gradle task that invokes `RdfGenerator` with configured inputs/outputs
 
 ## Key Design Principles
 

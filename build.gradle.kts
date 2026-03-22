@@ -36,8 +36,22 @@ subprojects {
             }
         }
 
+        tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+            violationRules {
+                rule {
+                    limit {
+                        minimum = "0.80".toBigDecimal()
+                    }
+                }
+            }
+        }
+
         tasks.named("test") {
             finalizedBy(tasks.named("jacocoTestReport"))
+        }
+
+        tasks.named("check") {
+            dependsOn(tasks.named("jacocoTestCoverageVerification"))
         }
 
         sonar {

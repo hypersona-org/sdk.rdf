@@ -40,6 +40,8 @@ public class JsonLdContextGenerator {
     Map<String, Object> buildContext(HsdShape shape) {
         var context = new LinkedHashMap<String, Object>();
 
+        shape.targetClass().ifPresent(tc -> context.put(shape.name(), tc));
+
         for (var prop : shape.properties()) {
             prop.pathIri().ifPresent(path -> {
                 if (prop.isNestedShape() || prop.isUri()) {

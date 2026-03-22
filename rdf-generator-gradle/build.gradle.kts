@@ -10,13 +10,14 @@ val functionalTest by sourceSets.creating
 dependencies {
     implementation(project(":rdf-generator"))
 
-    testImplementation(libs.junit.jupiter.engine.legacy)
-    testRuntimeOnly(libs.junit.platform.launcher.legacy)
+    testImplementation(libs.junit.jupiter.engine)
+    testImplementation(libs.junit.jupiter.params)
+    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.assertj.core)
 
-    "functionalTestImplementation"(platform(libs.junit.bom.legacy))
-    "functionalTestImplementation"("org.junit.jupiter:junit-jupiter")
-    "functionalTestRuntimeOnly"(libs.junit.platform.launcher.legacy)
+    "functionalTestImplementation"(libs.junit.jupiter.engine)
+    "functionalTestImplementation"(libs.junit.jupiter.params)
+    "functionalTestRuntimeOnly"(libs.junit.platform.launcher)
     "functionalTestImplementation"(libs.assertj.core)
 }
 
