@@ -83,7 +83,7 @@ public class SubModelBuilder {
 	    if(stat.getObject() instanceof Resource res) {
     		// Continue with all parent statements removed (to avoid unwanted loops)
     		var filteredModel = removeParentStatements();
-    		if (graphRef) {
+    		if (graphRef || isGraphRef(res)) {
     			// The match points to a named graph
     			addForGraph(filteredModel, stat, result);
                 return new RdfReader(result, resolveGraphRootSubject(result));
