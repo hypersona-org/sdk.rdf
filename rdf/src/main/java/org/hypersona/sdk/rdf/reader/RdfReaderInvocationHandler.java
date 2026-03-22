@@ -334,14 +334,15 @@ class RdfReaderInvocationHandler implements InvocationHandler {
 
     private Object getFromPredicate(Method method) {
         var predicate = getPredicate(method);
+        var graphRef = method.getAnnotation(Predicate.class).graph();
         if(isList(method)) {
-            return createList(predicate, method);
+            return createList(predicate, method, graphRef);
         }
         if(isOptional(method)) {
-            return createOptionalValue(predicate, getGenericType(method));
+            return createOptionalValue(predicate, getGenericType(method), graphRef);
         }
 
-        return createValue(predicate, method.getReturnType());
+        return createValue(predicate, method.getReturnType(), graphRef);
     }
     
     private String getPredicate(Method method) {
@@ -389,44 +390,59 @@ class RdfReaderInvocationHandler implements InvocationHandler {
         return (Class<?>) genericType.getActualTypeArguments()[0];
     }
     
-    private Object createListProxy(String predicate, Method method) {
+    private Object createListProxy(String predicate, Method method, boolean graphRef) {
         var proxy = getGenericType(method);
+        if (graphRef) {
+            var predIri = SimpleValueFactory.getInstance().createIRI(predicate);
+            return InvocationHandlerUtils.getListIds(reader, predicate)
+                    .stream()
+                    .map(id -> new SubModelBuilder(reader.getModel(), reader.getIdResource())
+                            .predicate(predIri)
+                            .object(id)
+                            .graphRef(true)
+                            .build())
+                    .map(r -> r.as(proxy))
+                    .toList();
+        }
         return InvocationHandlerUtils.getListIds(reader, predicate)
                                      .stream()
                                      .map(reader::subModelReaderById)
                                      .map(r -> r.as(proxy))
                                      .toList();
     }
-    
-    private Object createProxy(String predicate, Class<?> returnType) {
-        return Optional.of(reader.subModelReaderByPredicate(predicate))
+
+    private Object createProxy(String predicate, Class<?> returnType, boolean graphRef) {
+        return Optional.of(reader.subModelReaderByPredicate(predicate, graphRef))
                        .filter(RdfReader::hasStatements)
                        .map(r -> r.as(returnType, resolver))
                        .orElse(null);
     }
 
-    private Optional<?> createOptionalProxy(String predicate, Class<?> returnType) {
-        return Optional.of(reader.subModelReaderByPredicate(predicate))
+    private Optional<?> createOptionalProxy(String predicate, Class<?> returnType, boolean graphRef) {
+        return Optional.of(reader.subModelReaderByPredicate(predicate, graphRef))
                 .filter(RdfReader::hasStatements)
                 .flatMap(r -> r.asOptional(returnType, resolver));
     }
     
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private Object createList(String predicate, Method method) {
+    private Object createList(String predicate, Method method, boolean graphRef) {
         var type = getGenericType(method);
         if(isProxyList(method)) {
-            return createListProxy(predicate, method);
+            return createListProxy(predicate, method, graphRef);
         }
         if(isEnum(type)) {
             return InvocationHandlerUtils.getEnums(reader, predicate, (Class) type);
         }
         return getListGetterFunction(type).apply(reader, predicate);
     }
-    
+
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private Object createValue(String predicate, Class<?> returnType) {
+    private Object createValue(String predicate, Class<?> returnType, boolean graphRef) {
         if(isProxy(returnType)) {
-            return createProxy(predicate, returnType);
+            return createProxy(predicate, returnType, graphRef);
+        }
+        if(returnType == RdfReader.class && graphRef) {
+            return reader.subModelReaderByPredicate(predicate, true);
         }
         if(isEnum(returnType)) {
             return InvocationHandlerUtils.getEnum(reader, predicate, (Class) returnType);
@@ -435,9 +451,9 @@ class RdfReaderInvocationHandler implements InvocationHandler {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private Optional<?> createOptionalValue(String predicate, Class<?> returnType) {
+    private Optional<?> createOptionalValue(String predicate, Class<?> returnType, boolean graphRef) {
         if(isProxy(returnType)) {
-            return createOptionalProxy(predicate, returnType);
+            return createOptionalProxy(predicate, returnType, graphRef);
         }
         if(isEnum(returnType)) {
             return Optional.ofNullable(InvocationHandlerUtils.getEnum(reader, predicate, (Class) returnType));

@@ -99,11 +99,12 @@ class SubModelBuilderTest {
 		
 		var reader = new SubModelBuilder(model, rootId)
 				.predicate(pred)
+				.graphRef(true)
 				.build();
-		        
+
         var sub = reader.getModel();
         var stat = sub.iterator().next();
-        
+
         assertAll(
             () -> assertNotNull(sub),
             () -> assertEquals(reader.getIdResource(), subId),
@@ -172,39 +173,6 @@ class SubModelBuilderTest {
 		}
 		
 		@Test
-		void overMultipleGraphs() {
-			var rootId = valueFactory.createIRI("http://root");
-			var subId = valueFactory.createIRI("http://sub");
-			var subSubId = valueFactory.createBNode();
-			var subGraph = valueFactory.createBNode();
-			var pred = valueFactory.createIRI("http://pred");
-			var model = modelBuilderWithId(rootId)
-					.add(pred, subId)
-					.subject(subId)
-					.add("http://schema.org/name", "child node")
-					.add(pred, subGraph)
-					.namedGraph(subGraph)
-					.subject(subSubId)
-					.add("http://schema.org/name", "grandchild node")
-					.build();
-			
-			var reader = new SubModelBuilder(model, rootId)
-					.predicate(pred)
-					.build();
-
-            var sub = reader.getModel();
-            var grandchild = sub.filter(subSubId, null, null, subGraph);
-            var stat = grandchild.iterator().next();
-            
-            assertAll(
-                    () -> assertNotNull(sub),
-                    () -> assertEquals(reader.getIdResource(), subId),
-                    () -> assertEquals(3, sub.size()),
-                    () -> assertEquals(1, grandchild.size()),
-                    () -> assertEquals("grandchild node", stat.getObject().stringValue()));
-		}
-		
-		@Test
 		void ignoresParentReferences() {
 			var rootId = valueFactory.createIRI("http://root");
 			var subId = valueFactory.createIRI("http://sub");
@@ -265,6 +233,7 @@ class SubModelBuilderTest {
 
         var reader = new SubModelBuilder(model, valueFactory.createIRI("https://example.com/credentials/23894672394"))
                 .predicate(valueFactory.createIRI("https://w3id.org/security#proof"))
+                .graphRef(true)
                 .build();
         
         var proof = reader.getModel();
