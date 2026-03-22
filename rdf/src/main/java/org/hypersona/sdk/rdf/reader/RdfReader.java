@@ -76,6 +76,77 @@ public class RdfReader implements ModelWithId {
 	}
 
 	/**
+	 * Creates a mutable {@code @Rdf} proxy backed by an empty model with a blank-node subject.
+	 * If the interface carries a {@code @Type} annotation, the corresponding {@code rdf:type} triple
+	 * is added to the model automatically.
+	 *
+	 * @param cl the {@code @Rdf}-annotated interface class
+	 * @return a mutable proxy instance
+	 * @throws IllegalArgumentException if {@code cl} is not annotated with {@code @Rdf}
+	 */
+	public static <T> T create(Class<T> cl) {
+		return create(cl, valueFactory.createBNode(), null);
+	}
+
+	/**
+	 * Creates a mutable {@code @Rdf} proxy backed by an empty model with the given IRI as subject.
+	 * If the interface carries a {@code @Type} annotation, the corresponding {@code rdf:type} triple
+	 * is added to the model automatically.
+	 *
+	 * @param cl  the {@code @Rdf}-annotated interface class
+	 * @param iri the subject IRI string
+	 * @return a mutable proxy instance
+	 * @throws IllegalArgumentException if {@code cl} is not annotated with {@code @Rdf}
+	 */
+	public static <T> T create(Class<T> cl, String iri) {
+		return create(cl, valueFactory.createIRI(iri), null);
+	}
+
+	/**
+	 * Creates a mutable {@code @Rdf} proxy backed by an empty model with an explicit subject {@link Resource}.
+	 * If the interface carries a {@code @Type} annotation, the corresponding {@code rdf:type} triple
+	 * is added to the model automatically.
+	 *
+	 * @param cl      the {@code @Rdf}-annotated interface class
+	 * @param subject the explicit subject resource
+	 * @return a mutable proxy instance
+	 * @throws IllegalArgumentException if {@code cl} is not annotated with {@code @Rdf}
+	 */
+	public static <T> T create(Class<T> cl, Resource subject) {
+		return create(cl, subject, null);
+	}
+
+	/**
+	 * Creates a mutable {@code @Rdf} proxy backed by an empty model with an explicit subject and named graph context.
+	 * If the interface carries a {@code @Type} annotation, the corresponding {@code rdf:type} triple
+	 * is added to the model in the specified named graph.
+	 *
+	 * @param cl      the {@code @Rdf}-annotated interface class
+	 * @param subject the explicit subject resource
+	 * @param graph   the named graph context for all write operations (may be {@code null} for default graph)
+	 * @return a mutable proxy instance
+	 * @throws IllegalArgumentException if {@code cl} is not annotated with {@code @Rdf}
+	 */
+	public static <T> T create(Class<T> cl, Resource subject, IRI graph) {
+		if (!cl.isAnnotationPresent(org.hypersona.sdk.rdf.reader.annotations.Rdf.class)) {
+			throw new IllegalArgumentException("Class %s is not annotated with @Rdf".formatted(cl.getName()));
+		}
+		var model = new LinkedHashModel();
+		var typeAnnotation = cl.getAnnotation(Type.class);
+		if (typeAnnotation != null) {
+			var typeIri = valueFactory.createIRI(Rdf.TYPE);
+			var objectIri = valueFactory.createIRI(typeAnnotation.value());
+			if (graph != null) {
+				model.add(subject, typeIri, objectIri, graph);
+			} else {
+				model.add(subject, typeIri, objectIri);
+			}
+		}
+		var mutableReader = new MutableRdfReader(model, subject, graph);
+		return mutableReader.createInstance(cl, v -> v);
+	}
+
+	/**
 	 * Extracts the RdfReader backing a dynamic proxy created by {@link #as(Class)} or {@link #asMutable(Class)}.
 	 *
 	 * @param proxy the proxy instance

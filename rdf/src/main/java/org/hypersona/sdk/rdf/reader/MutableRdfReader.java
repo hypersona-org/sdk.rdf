@@ -9,6 +9,7 @@ import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A mutable variant of {@link RdfReader} that operates on a cloned model.
@@ -17,8 +18,23 @@ import java.util.List;
 public class MutableRdfReader extends RdfReader {
     private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
 
+    /** May be {@code null} — when null, all writes target the default graph. */
+    private final IRI graphContext;
+
     public MutableRdfReader(Model model, Resource id) {
+        this(model, id, null);
+    }
+
+    public MutableRdfReader(Model model, Resource id, IRI graphContext) {
         super(cloneModel(model), id);
+        this.graphContext = graphContext;
+    }
+
+    /**
+     * Returns the named graph context used for all write operations, if set.
+     */
+    public Optional<IRI> getGraphContext() {
+        return Optional.ofNullable(graphContext);
     }
 
     /**
@@ -27,10 +43,14 @@ public class MutableRdfReader extends RdfReader {
      * Setting a null value removes the statement entirely.
      */
     void setLiteral(Resource subject, IRI predicate, Object value) {
-        getModel().remove(subject, predicate, null);
+        removeInContext(subject, predicate);
         if (value != null) {
             Value rdfValue = toRdfValue(value);
-            getModel().add(subject, predicate, rdfValue);
+            if (graphContext != null) {
+                getModel().add(subject, predicate, rdfValue, graphContext);
+            } else {
+                getModel().add(subject, predicate, rdfValue);
+            }
         }
     }
 
@@ -40,9 +60,13 @@ public class MutableRdfReader extends RdfReader {
      * Setting a null value removes the statement entirely.
      */
     void setResource(Resource subject, IRI predicate, Resource object) {
-        getModel().remove(subject, predicate, null);
+        removeInContext(subject, predicate);
         if (object != null) {
-            getModel().add(subject, predicate, object);
+            if (graphContext != null) {
+                getModel().add(subject, predicate, object, graphContext);
+            } else {
+                getModel().add(subject, predicate, object);
+            }
         }
     }
 
@@ -52,12 +76,16 @@ public class MutableRdfReader extends RdfReader {
      * Setting null or empty list removes all statements for that predicate.
      */
     void setLiterals(Resource subject, IRI predicate, List<?> values) {
-        getModel().remove(subject, predicate, null);
+        removeInContext(subject, predicate);
         if (values != null) {
             for (Object value : values) {
                 if (value != null) {
                     Value rdfValue = toRdfValue(value);
-                    getModel().add(subject, predicate, rdfValue);
+                    if (graphContext != null) {
+                        getModel().add(subject, predicate, rdfValue, graphContext);
+                    } else {
+                        getModel().add(subject, predicate, rdfValue);
+                    }
                 }
             }
         }
@@ -67,7 +95,24 @@ public class MutableRdfReader extends RdfReader {
      * Merges all statements from another model into this reader's model.
      */
     void mergeModel(Model other) {
-        getModel().addAll(other);
+        if (graphContext != null) {
+            other.forEach(stmt ->
+                    getModel().add(stmt.getSubject(), stmt.getPredicate(), stmt.getObject(), graphContext));
+        } else {
+            getModel().addAll(other);
+        }
+    }
+
+    /**
+     * Removes statements for the given subject+predicate, scoped to the current graph context.
+     * When a named graph is set, only statements in that graph are removed; otherwise all contexts are cleared.
+     */
+    private void removeInContext(Resource subject, IRI predicate) {
+        if (graphContext != null) {
+            getModel().remove(subject, predicate, null, graphContext);
+        } else {
+            getModel().remove(subject, predicate, null);
+        }
     }
 
     private Value toRdfValue(Object value) {
