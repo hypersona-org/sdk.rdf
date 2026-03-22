@@ -304,7 +304,23 @@ public class RdfReader implements ModelWithId {
 	 * @return a submodel reader for the first resource that matches the predicate
 	 */
 	public RdfReader subModelReaderByPredicate(String pred) {
-		return subModelReader(null, pred);
+		return subModelReaderByPredicate(pred, false);
+	}
+
+	/**
+	 * Creates a new reader from a sub-model contained within this reader's model, by predicate.
+	 *
+	 * @param pred the predicate IRI
+	 * @param graphRef when true, the object of the predicate is treated as a named graph reference
+	 * @return a submodel reader for the first resource that matches the predicate
+	 */
+	public RdfReader subModelReaderByPredicate(String pred, boolean graphRef) {
+		return new SubModelBuilder(model, this.getIdResource())
+				.predicate(Optional.ofNullable(pred)
+						.map(valueFactory::createIRI)
+						.orElse(null))
+				.graphRef(graphRef)
+				.build();
 	}
 
     private RdfReader subModelReader(Resource id, String pred) {

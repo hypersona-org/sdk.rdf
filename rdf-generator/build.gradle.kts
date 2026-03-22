@@ -23,8 +23,9 @@ dependencies {
     implementation(project(":rdf"))
 
     // Test dependencies
-    testImplementation(libs.junit.jupiter.engine.legacy)
-    testRuntimeOnly(libs.junit.platform.launcher.legacy)
+    testImplementation(libs.junit.jupiter.engine)
+    testImplementation(libs.junit.jupiter.params)
+    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.assertj.core)
 }
 

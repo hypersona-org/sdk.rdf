@@ -50,6 +50,8 @@ public class SubModelBuilder {
 	private Resource subject;
 	@Getter @Setter
 	private Statement statement;
+	@Getter @Setter
+	private boolean graphRef;
 	
 	public SubModelBuilder(Model model, Resource parentSubject) {
 		this.model = model;
@@ -81,7 +83,7 @@ public class SubModelBuilder {
 	    if(stat.getObject() instanceof Resource res) {
     		// Continue with all parent statements removed (to avoid unwanted loops)
     		var filteredModel = removeParentStatements();
-    		if (isGraphRef(res)) {
+    		if (graphRef) {
     			// The match points to a named graph
     			addForGraph(filteredModel, stat, result);
                 return new RdfReader(result, resolveGraphRootSubject(result));
@@ -123,7 +125,7 @@ public class SubModelBuilder {
 				.or(() -> subjects.stream().findFirst())
 				.orElse(null);
 	}
-	
+
 	private RdfReader buildForPredicate() {
 		var result = new ModelBuilder().build();
 		var match = findMatch();
