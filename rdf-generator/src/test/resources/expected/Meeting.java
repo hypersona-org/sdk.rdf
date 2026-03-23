@@ -3,10 +3,10 @@ package com.example.domain;
 import java.lang.String;
 import java.util.List;
 import java.util.Optional;
-import org.hypersona.sdk.rdf.reader.annotations.Id;
-import org.hypersona.sdk.rdf.reader.annotations.Predicate;
-import org.hypersona.sdk.rdf.reader.annotations.Rdf;
-import org.hypersona.sdk.rdf.reader.annotations.Type;
+import org.hypersona.sdk.rdf.proxy.annotations.Id;
+import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
+import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
+import org.hypersona.sdk.rdf.proxy.annotations.Type;
 
 @Rdf
 @Type("https://example.org/ontology#Meeting")

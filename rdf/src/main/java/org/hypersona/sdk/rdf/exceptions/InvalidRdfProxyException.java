@@ -1,7 +1,7 @@
 package org.hypersona.sdk.rdf.exceptions;
 
 import java.io.Serial;
-import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
 
 /**
  * Thrown by the 'validate' method of an @Rdf proxy (if any) when the proxy is found to be invalid.

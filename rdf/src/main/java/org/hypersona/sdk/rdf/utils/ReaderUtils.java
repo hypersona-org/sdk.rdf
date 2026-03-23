@@ -1,8 +1,8 @@
 package org.hypersona.sdk.rdf.utils;
 
-import org.hypersona.sdk.rdf.reader.Quad;
-import org.hypersona.sdk.rdf.reader.Query;
-import org.hypersona.sdk.rdf.reader.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.Quad;
+import org.hypersona.sdk.rdf.proxy.Query;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 import java.util.List;
 import java.util.Optional;

@@ -8,7 +8,7 @@ import org.eclipse.rdf4j.rio.RDFFormat;
 import org.eclipse.rdf4j.rio.Rio;
 import org.hypersona.sdk.rdf.generator.ontology.*;
 import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
-import org.hypersona.sdk.rdf.reader.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 import java.io.IOException;
 import java.io.InputStream;

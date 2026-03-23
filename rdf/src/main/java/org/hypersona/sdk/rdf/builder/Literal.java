@@ -1,6 +1,6 @@
 package org.hypersona.sdk.rdf.builder;
 
-import org.hypersona.sdk.rdf.reader.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 /**
  * A data structure representing an RDF Literal value, which can be passed in as a value to an RdfProxy.

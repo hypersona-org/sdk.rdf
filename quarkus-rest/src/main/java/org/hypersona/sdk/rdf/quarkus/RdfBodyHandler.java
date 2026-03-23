@@ -6,7 +6,7 @@ import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.rio.Rio;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.reader.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 import java.io.InputStream;
 import java.io.OutputStream;

@@ -163,26 +163,26 @@ package com.example.domain;
 
 import java.util.List;
 import java.util.Optional;
-import org.hypersona.sdk.rdf.reader.annotations.*;
+import org.hypersona.sdk.rdf.proxy.annotations.*;
 
 @Rdf
 @Type("https://example.org/ontology#Person")
 @JsonLdContext("https://example.org/contexts/person.jsonld")
 public interface Person {
 
-    @Id
-    String getId();
+  @Id
+  String getId();
 
-    @Predicate("https://example.org/ontology#name")
-    String name();
+  @Predicate("https://example.org/ontology#name")
+  String name();
 
-    @Predicate("https://example.org/ontology#age")
-    Optional<Integer> age();
+  @Predicate("https://example.org/ontology#age")
+  Optional<Integer> age();
 
-    @Predicate("https://example.org/ontology#email")
-    List<String> emails();
+  @Predicate("https://example.org/ontology#email")
+  List<String> emails();
 
-    void validate();
+  void validate();
 }
 ```
 

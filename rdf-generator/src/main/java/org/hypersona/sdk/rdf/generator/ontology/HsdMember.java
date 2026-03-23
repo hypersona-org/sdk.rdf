@@ -1,6 +1,6 @@
 package org.hypersona.sdk.rdf.generator.ontology;
 
-import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
 
 /**
  * Proxy interface for reading enumeration member resources from an ontology model.

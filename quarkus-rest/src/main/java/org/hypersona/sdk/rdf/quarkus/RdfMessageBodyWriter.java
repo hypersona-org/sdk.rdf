@@ -6,10 +6,10 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.ext.MessageBodyWriter;
 import jakarta.ws.rs.ext.Provider;
-import org.hypersona.sdk.rdf.reader.RdfProxy;
-import org.hypersona.sdk.rdf.reader.RdfProxyAware;
-import org.hypersona.sdk.rdf.reader.annotations.JsonLdContext;
-import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.RdfProxyAware;
+import org.hypersona.sdk.rdf.proxy.annotations.JsonLdContext;
+import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
 
 import java.io.OutputStream;
 import java.lang.annotation.Annotation;

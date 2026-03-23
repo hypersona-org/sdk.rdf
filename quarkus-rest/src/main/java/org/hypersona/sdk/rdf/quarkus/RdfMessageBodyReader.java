@@ -6,8 +6,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.ext.MessageBodyReader;
 import jakarta.ws.rs.ext.Provider;
-import org.hypersona.sdk.rdf.reader.RdfProxy;
-import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
 
 import java.io.InputStream;
 import java.lang.annotation.Annotation;

@@ -1,6 +1,6 @@
 # RdfProxy
 
-The [`RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfProxy.java) is the primary class for reading data from an `org.eclipse.rdf4j.model.Model`. It provides high-level access to RDF graphs through queries, sub-model extraction, and annotation-based proxy binding.
+The [`RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/RdfProxy.java) is the primary class for reading data from an `org.eclipse.rdf4j.model.Model`. It provides high-level access to RDF graphs through queries, sub-model extraction, and annotation-based proxy binding.
 
 ## Core API
 
@@ -21,14 +21,14 @@ The [`RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfProxy.java
 
 ## Quad
 
-[`Quad`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/Quad.java) represents a single RDF statement with convenience methods for reading its content:
+[`Quad`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/Quad.java) represents a single RDF statement with convenience methods for reading its content:
 
 - `getSubject()` / `getString()` / `getDateTime()` / `getInt()` / `getBoolean()`
 - `getLanguage()` / `getObject()`
 
 ## Query
 
-The [`Query`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/Query.java) class provides factory methods for constructing queries:
+The [`Query`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/Query.java) class provides factory methods for constructing queries:
 
 ```java
 Query.predicate("https://schema.org/name")
@@ -44,14 +44,14 @@ The most powerful feature of `RdfProxy` is the ability to bind RDF data to typed
 
 | Annotation | Target | Description |
 |------------|--------|-------------|
-| [`@Rdf`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Rdf.java) | Interface | Marks an interface as an RDF proxy |
-| [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Id.java) | Method | Returns the IRI identifier of the active node |
-| [`@Predicate`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Predicate.java) | Method | Specifies the predicate IRI to query the model |
-| [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Type.java) | Interface | Validates that the RDF contains a specific type |
-| [`@RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfProxy.java) | Method | Returns the underlying `RdfProxy` of the active node |
-| [`@JsonLdContext`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/JsonLdContext.java) | Interface | Specifies JSON-LD context URI(s) for serialization (used by the Quarkus REST module) |
-| [`@RdfEnum`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfEnum.java) | Enum type | Declares a base IRI namespace; each constant maps to `baseIri + constantName` |
-| [`@RdfValue`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfValue.java) | Enum constant | Overrides the IRI for a single enum constant |
+| [`@Rdf`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Rdf.java) | Interface | Marks an interface as an RDF proxy |
+| [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Id.java) | Method | Returns the IRI identifier of the active node |
+| [`@Predicate`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Predicate.java) | Method | Specifies the predicate IRI to query the model |
+| [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Type.java) | Interface | Validates that the RDF contains a specific type |
+| [`@RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/RdfProxy.java) | Method | Returns the underlying `RdfProxy` of the active node |
+| [`@JsonLdContext`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/JsonLdContext.java) | Interface | Specifies JSON-LD context URI(s) for serialization (used by the Quarkus REST module) |
+| [`@RdfEnum`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/RdfEnum.java) | Enum type | Declares a base IRI namespace; each constant maps to `baseIri + constantName` |
+| [`@RdfValue`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/RdfValue.java) | Enum constant | Overrides the IRI for a single enum constant |
 
 ### Supported Return Types
 
@@ -78,7 +78,7 @@ Methods annotated with `@Predicate` can return:
 | `List<@RdfEnum enum>` | Multiple enum constants resolved from RDF IRIs |
 | `Optional<T>` | Optional wrapper (non-list types only) |
 
-You may also extend the [`RdfProxyAware`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfProxyAware.java) interface to add a `getProxy()` method and treat a proxy abstractly.
+You may also extend the [`RdfProxyAware`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/RdfProxyAware.java) interface to add a `getProxy()` method and treat a proxy abstractly.
 
 ### Enum Support
 
