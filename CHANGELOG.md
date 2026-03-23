@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.0.0](https://github.com/thundr-be/sdk.rdf/compare/v1.2.0...v2.0.0) (2026-03-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* Rename RdfReader to RdfProxy and introduce RdfProxy.create() factories and named graph context for empty-model proxy construction
+* rename JsonLdConverter to JsonLdToRdfConverter for clarity ([#37](https://github.com/thundr-be/sdk.rdf/issues/37))
+
+### Features
+
+* add boolean type support to RDF reader and generator ([#30](https://github.com/thundr-be/sdk.rdf/issues/30)) ([f1fa5a7](https://github.com/thundr-be/sdk.rdf/commit/f1fa5a78667419f0911400479e5847d85b9469c8))
+* add Quarkus REST integration for RDF serialization ([62c8d8a](https://github.com/thundr-be/sdk.rdf/commit/62c8d8a4a32d70ee610af44a6d6c6555572a0d7a))
+* add RDF POJO generator with Gradle plugin integration ([#28](https://github.com/thundr-be/sdk.rdf/issues/28)) ([10ed3f3](https://github.com/thundr-be/sdk.rdf/commit/10ed3f31a8e2d87e00a19711228ef4885a9cd703))
+* add support for IRI, URI, and Enum types in RDF reader ([d4a6fb6](https://github.com/thundr-be/sdk.rdf/commit/d4a6fb6bd9671481b7b795d998ca18f426826107))
+* include shape type in JSON-LD context generation ([1aacf6a](https://github.com/thundr-be/sdk.rdf/commit/1aacf6aa8b54c5ead07f2ad407afa9a393bbcca8))
+* rename JsonLdConverter to JsonLdToRdfConverter for clarity ([#37](https://github.com/thundr-be/sdk.rdf/issues/37)) ([25a688f](https://github.com/thundr-be/sdk.rdf/commit/25a688f9f577622af9c1ba347a9ffbe7f955d8dc))
+* Rename RdfReader to RdfProxy and introduce RdfProxy.create() factories and named graph context for empty-model proxy construction ([037c5b1](https://github.com/thundr-be/sdk.rdf/commit/037c5b12738923356ede7b98c41c4c94dfc8f64e))
+* support explicit named graph references in RDF predicate resolution ([59736c9](https://github.com/thundr-be/sdk.rdf/commit/59736c9023463f2d8fc1ab38f3f346ff952021e2))
+
+
+### Bug Fixes
+
+* cleanup of test contexts and cases ([73c5e77](https://github.com/thundr-be/sdk.rdf/commit/73c5e771abcf52d649fdb1cbaaaf8caf7adcf325))
+* remove legacy junit dependencies ([#38](https://github.com/thundr-be/sdk.rdf/issues/38)) ([7db4190](https://github.com/thundr-be/sdk.rdf/commit/7db41905a427b49be478182c9b413300685d66d1))
+* use vc in framing test ([#22](https://github.com/thundr-be/sdk.rdf/issues/22)) ([6944a51](https://github.com/thundr-be/sdk.rdf/commit/6944a51d06ab059d27f8aac86526d9c22e3b82db))
+
 ## [1.2.0](https://github.com/thundr-be/sdk.rdf/compare/v1.1.0...v1.2.0) (2026-03-17)
 
 
