@@ -47,16 +47,16 @@ class SubModelBuilderTest {
 				.subject(subId)
 				.add("http://schema.org/name", "test node")
 				.build();
-		var reader = new SubModelBuilder(model, rootId)
+		var rdfProxy = new SubModelBuilder(model, rootId)
 				.predicate(pred)
 				.build();
 				
-		var sub = reader.getModel();
+		var sub = rdfProxy.getModel();
         var stat = sub.iterator().next();
 		
         assertAll(
     		() -> assertNotNull(sub),
-    		() -> assertEquals(reader.getIdResource(), subId),
+    		() -> assertEquals(rdfProxy.getIdResource(), subId),
     		() -> assertEquals(1, sub.size()),
     		() -> assertEquals(subId, stat.getSubject()),
     		() -> assertEquals("test node", stat.getObject().stringValue()));
@@ -71,16 +71,16 @@ class SubModelBuilderTest {
 				.subject(subId)
 				.add("http://schema.org/name", "test node")
 				.build();
-		var reader = new SubModelBuilder(model, rootId)
+		var rdfProxy = new SubModelBuilder(model, rootId)
 				.subject(subId)
 				.build();
         
-        var sub = reader.getModel();
+        var sub = rdfProxy.getModel();
         var stat = sub.iterator().next();
         
         assertAll(
             () -> assertNotNull(sub),
-            () -> assertEquals(reader.getIdResource(), subId),
+            () -> assertEquals(rdfProxy.getIdResource(), subId),
             () -> assertEquals(1, sub.size()),
             () -> assertEquals(subId, stat.getSubject()),
             () -> assertEquals("test node", stat.getObject().stringValue()));
@@ -99,17 +99,17 @@ class SubModelBuilderTest {
 				.add("http://schema.org/name", "test node")
 				.build();
 		
-		var reader = new SubModelBuilder(model, rootId)
+		var rdfProxy = new SubModelBuilder(model, rootId)
 				.predicate(pred)
 				.graphRef(true)
 				.build();
 
-        var sub = reader.getModel();
+        var sub = rdfProxy.getModel();
         var stat = sub.iterator().next();
 
         assertAll(
             () -> assertNotNull(sub),
-            () -> assertEquals(reader.getIdResource(), subId),
+            () -> assertEquals(rdfProxy.getIdResource(), subId),
             () -> assertEquals(1, sub.size()),
             () -> assertEquals(subId, stat.getSubject()),
             () -> assertEquals("test node", stat.getObject().stringValue()));
@@ -125,16 +125,16 @@ class SubModelBuilderTest {
 				.add("http://schema.org/name", "test node")
 				.add(rootId, pred, subId)
 				.build();
-		var reader = new SubModelBuilder(model, rootId)
+		var rdfProxy = new SubModelBuilder(model, rootId)
 				.predicate(pred)
 				.build();
                 
-        var sub = reader.getModel();
+        var sub = rdfProxy.getModel();
         var stat = sub.iterator().next();
         
         assertAll(
             () -> assertNotNull(sub),
-            () -> assertEquals(reader.getIdResource(), subId),
+            () -> assertEquals(rdfProxy.getIdResource(), subId),
             () -> assertEquals(1, sub.size()),
             () -> assertEquals(subId, stat.getSubject()),
             () -> assertEquals("test node", stat.getObject().stringValue()));
@@ -158,17 +158,17 @@ class SubModelBuilderTest {
 					.add("http://schema.org/name", "grandchild node")
 					.build();
 			
-			var reader = new SubModelBuilder(model, rootId)
+			var rdfProxy = new SubModelBuilder(model, rootId)
 					.predicate(pred)
 					.build();
 
-	        var sub = reader.getModel();
+	        var sub = rdfProxy.getModel();
             var grandchild = sub.filter(subSubId, null, null);
             var stat = grandchild.iterator().next();
 	        
 	        assertAll(
 	                () -> assertNotNull(sub),
-	                () -> assertEquals(reader.getIdResource(), subId),
+	                () -> assertEquals(rdfProxy.getIdResource(), subId),
 	                () -> assertEquals(3, sub.size()),
 	                () -> assertEquals(1, grandchild.size()),
 	                () -> assertEquals("grandchild node", stat.getObject().stringValue()));
@@ -191,17 +191,17 @@ class SubModelBuilderTest {
 					.add("http://schema.org/parent", rootId)
 					.build();
 			
-			var reader = new SubModelBuilder(model, rootId)
+			var rdfProxy = new SubModelBuilder(model, rootId)
 					.predicate(pred)
                     .build();
 
-            var sub = reader.getModel();
+            var sub = rdfProxy.getModel();
             var grandchild = sub.filter(subSubId, null, null);
             var stat = grandchild.iterator().next();
             
             assertAll(
                     () -> assertNotNull(sub),
-                    () -> assertEquals(reader.getIdResource(), subId),
+                    () -> assertEquals(rdfProxy.getIdResource(), subId),
                     () -> assertEquals(4, sub.size()),
                     () -> assertEquals(2, grandchild.size()),
                     () -> assertEquals("grandchild node", stat.getObject().stringValue()));
@@ -253,11 +253,11 @@ class SubModelBuilderTest {
 					.add("http://schema.org/name", "iri node")
 					.build();
 
-			var reader = new SubModelBuilder(model, rootId)
+			var rdfProxy = new SubModelBuilder(model, rootId)
 					.predicate(pred)
 					.build();
 
-			assertThat(reader.getIdResource()).isEqualTo(iriSubject);
+			assertThat(rdfProxy.getIdResource()).isEqualTo(iriSubject);
 		}
 
 		@Test
@@ -273,11 +273,11 @@ class SubModelBuilderTest {
 					.add("http://schema.org/name", "blank node only")
 					.build();
 
-			var reader = new SubModelBuilder(model, rootId)
+			var rdfProxy = new SubModelBuilder(model, rootId)
 					.predicate(pred)
 					.build();
 
-			assertThat(reader.getIdResource()).isEqualTo(blankSubject);
+			assertThat(rdfProxy.getIdResource()).isEqualTo(blankSubject);
 		}
 
 		@Test
@@ -298,13 +298,13 @@ class SubModelBuilderTest {
 					.add(link, sub1)
 					.build();
 
-			var reader = new SubModelBuilder(model, rootId)
+			var rdfProxy = new SubModelBuilder(model, rootId)
 					.predicate(pred)
 					.build();
 
 			// Both are roots since both are also objects - should still pick an IRI
-			assertThat(reader.getIdResource()).isNotNull();
-			assertThat(reader.getIdResource().isIRI()).isTrue();
+			assertThat(rdfProxy.getIdResource()).isNotNull();
+			assertThat(rdfProxy.getIdResource().isIRI()).isTrue();
 		}
 	}
 
@@ -353,12 +353,12 @@ class SubModelBuilderTest {
                     .add("https://w3id.org/security#verificationMethod", "https://method-key")
                 .build();
 
-        var reader = new SubModelBuilder(model, valueFactory.createIRI("https://example.com/credentials/23894672394"))
+        var rdfProxy = new SubModelBuilder(model, valueFactory.createIRI("https://example.com/credentials/23894672394"))
                 .predicate(valueFactory.createIRI("https://w3id.org/security#proof"))
                 .graphRef(true)
                 .build();
         
-        var proof = reader.getModel();
+        var proof = rdfProxy.getModel();
       
         assertEquals(4, proof.size());
 	}

@@ -39,7 +39,7 @@ public class RdfMessageBodyReader implements MessageBodyReader<Object> {
 						   InputStream entityStream) throws WebApplicationException {
 		var model = bodyHandler.parseModel(entityStream, mediaType);
 		var subject = RdfProxy.resolveRootSubject(model, type);
-		var reader = new RdfProxy(model, subject);
-		return reader.as(type);
+		var rdfProxy = new RdfProxy(model, subject);
+		return rdfProxy.as(type);
 	}
 }

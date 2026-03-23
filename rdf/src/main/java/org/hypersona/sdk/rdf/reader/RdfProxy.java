@@ -175,7 +175,7 @@ public class RdfProxy implements ModelWithId {
 		}
 		InvocationHandler handler = Proxy.getInvocationHandler(proxy);
 		if (handler instanceof RdfProxyInvocationHandler rdfHandler) {
-			return Optional.of(rdfHandler.getReaderInstance());
+			return Optional.of(rdfHandler.getProxyInstance());
 		}
 		return Optional.empty();
 	}

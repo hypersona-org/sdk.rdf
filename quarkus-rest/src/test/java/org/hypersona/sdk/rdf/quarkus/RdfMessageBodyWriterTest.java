@@ -42,7 +42,6 @@ class RdfMessageBodyWriterTest {
 	interface TestPerson extends RdfProxyAware {
 		@Id String getId();
 		@Predicate(PRED_NAME) String getName();
-		@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
 	}
 
 	@Rdf
@@ -85,8 +84,8 @@ class RdfMessageBodyWriterTest {
 				.hasObjectLiteral("Alice")
 				.isDefaultGraph();
 
-		var reader = new RdfProxy(model, VF.createIRI(SUBJECT));
-		return reader.as(TestPerson.class);
+		var rdfProxy = new RdfProxy(model, VF.createIRI(SUBJECT));
+		return rdfProxy.as(TestPerson.class);
 	}
 
 	@Nested
@@ -195,16 +194,15 @@ class RdfMessageBodyWriterTest {
 		interface SchemaOrgPerson extends RdfProxyAware {
 			@Id String getId();
 			@Predicate(SCHEMA_NAME) String getName();
-			@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
-		}
+			}
 
 		private SchemaOrgPerson createSchemaOrgProxy() {
 			var model = new ModelBuilder()
 					.subject(SUBJECT)
 					.add(VF.createIRI(SCHEMA_NAME), "Alice")
 					.build();
-			var reader = new RdfProxy(model, VF.createIRI(SUBJECT));
-			return reader.as(SchemaOrgPerson.class);
+			var rdfProxy = new RdfProxy(model, VF.createIRI(SUBJECT));
+			return rdfProxy.as(SchemaOrgPerson.class);
 		}
 
 		private JsonObject writeAsJsonLd(RdfMessageBodyWriter w, Object proxy, Class<?> type) throws Exception {

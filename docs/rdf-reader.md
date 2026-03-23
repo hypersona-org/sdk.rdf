@@ -1,6 +1,6 @@
-# RdfReader
+# RdfProxy
 
-The [`RdfReader`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) is the primary class for reading data from an `org.eclipse.rdf4j.model.Model`. It provides high-level access to RDF graphs through queries, sub-model extraction, and annotation-based proxy binding.
+The [`RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfProxy.java) is the primary class for reading data from an `org.eclipse.rdf4j.model.Model`. It provides high-level access to RDF graphs through queries, sub-model extraction, and annotation-based proxy binding.
 
 ## Core API
 
@@ -11,13 +11,13 @@ The [`RdfReader`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.ja
 | `hasStatements()` | Checks whether the underlying model contains any data |
 | `getQuad(Query)` | Returns a single `Quad` matching the query |
 | `getQuads(Query)` | Returns all `Quad`s matching the query |
-| `as(Class<T>)` | Binds the reader to an annotated proxy interface (read-only) |
-| `asMutable(Class<T>)` | Binds the reader to a mutable proxy backed by a cloned model |
+| `as(Class<T>)` | Binds the proxy to an annotated proxy interface (read-only) |
+| `asMutable(Class<T>)` | Binds the proxy to a mutable proxy backed by a cloned model |
 | `asOptional(Class<T>)` | Returns an `Optional` proxy, empty if type validation fails |
 | `subModelReaderById(String)` | Extracts a sub-model by subject IRI |
 | `subModelReaderByPredicate(String)` | Extracts a sub-model by predicate |
-| `transform(ModelTransformation)` | Returns a new `RdfReader` with a transformed model (non-mutating) |
-| `fromProxy(Object)` | Static method: extracts the backing `RdfReader` from a proxy instance |
+| `transform(ModelTransformation)` | Returns a new `RdfProxy` with a transformed model (non-mutating) |
+| `fromProxy(Object)` | Static method: extracts the backing `RdfProxy` from a proxy instance |
 
 ## Quad
 
@@ -38,7 +38,7 @@ Query.subjectAndPredicate("https://example.org/alice", "https://schema.org/name"
 
 ## Proxy Binding
 
-The most powerful feature of `RdfReader` is the ability to bind RDF data to typed Java interfaces using annotations. Call `reader.as(MyInterface.class)` to create a proxy that maps interface methods to RDF predicates.
+The most powerful feature of `RdfProxy` is the ability to bind RDF data to typed Java interfaces using annotations. Call `proxy.as(MyInterface.class)` to create a proxy that maps interface methods to RDF predicates.
 
 ### Annotations
 
@@ -48,7 +48,7 @@ The most powerful feature of `RdfReader` is the ability to bind RDF data to type
 | [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Id.java) | Method | Returns the IRI identifier of the active node |
 | [`@Predicate`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Predicate.java) | Method | Specifies the predicate IRI to query the model |
 | [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Type.java) | Interface | Validates that the RDF contains a specific type |
-| [`@Reader`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/Reader.java) | Method | Returns the underlying `RdfReader` of the active node |
+| [`@RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfProxy.java) | Method | Returns the underlying `RdfProxy` of the active node |
 | [`@JsonLdContext`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/JsonLdContext.java) | Interface | Specifies JSON-LD context URI(s) for serialization (used by the Quarkus REST module) |
 | [`@RdfEnum`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfEnum.java) | Enum type | Declares a base IRI namespace; each constant maps to `baseIri + constantName` |
 | [`@RdfValue`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/annotations/RdfValue.java) | Enum constant | Overrides the IRI for a single enum constant |
@@ -70,15 +70,15 @@ Methods annotated with `@Predicate` can return:
 | `List<URI>` | Multiple `java.net.URI` values |
 | `List<Quad>` | Multiple raw statements |
 | `List<String>` | Multiple string values |
-| `RdfReader` | Sub-node reader (empty if no sub-node exists) |
-| `List<RdfReader>` | Multiple sub-node readers |
+| `RdfProxy` | Sub-node proxy (empty if no sub-node exists) |
+| `List<RdfProxy>` | Multiple sub-node proxies |
 | `@Rdf` interface | Proxy of a sub-node |
 | `List<@Rdf interface>` | List of sub-node proxies |
 | `@RdfEnum` enum | Enum constant resolved from an RDF IRI |
 | `List<@RdfEnum enum>` | Multiple enum constants resolved from RDF IRIs |
 | `Optional<T>` | Optional wrapper (non-list types only) |
 
-You may also extend the [`RdfReaderAware`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReaderAware.java) interface to add a `getReader()` method and treat a proxy abstractly.
+You may also extend the [`RdfProxyAware`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfProxyAware.java) interface to add a `getProxy()` method and treat a proxy abstractly.
 
 ### Enum Support
 
@@ -157,8 +157,8 @@ public interface CredentialStatus {
 Use the proxy:
 
 ```java
-var reader = new RdfReader(model, idResource);
-var credential = reader.as(VerifiableCredential.class);
+var rdfProxy = new RdfProxy(model, idResource);
+var credential = rdfProxy.as(VerifiableCredential.class);
 credential.validate();
 
 String issuer = credential.getIssuer();
@@ -167,13 +167,13 @@ int index = credential.getCredentialStatus().getRevocationListIndex();
 
 ### Mutable Proxies
 
-By default, proxies created with `as()` are read-only. To mutate the underlying RDF model through a proxy, use `asMutable()`. This creates a proxy backed by a **cloned model** — the original `RdfReader`'s model is never modified.
+By default, proxies created with `as()` are read-only. To mutate the underlying RDF model through a proxy, use `asMutable()`. This creates a proxy backed by a **cloned model** — the original `RdfProxy`'s model is never modified.
 
 Setter methods are detected automatically: any `@Predicate`-annotated method with a `void` return type and exactly one parameter is treated as a setter.
 
 ```java
 @Rdf
-public interface Person extends RdfReaderAware {
+public interface Person extends RdfProxyAware {
     @Id String getId();
 
     @Predicate("https://schema.org/name")
@@ -187,28 +187,26 @@ public interface Person extends RdfReaderAware {
 
     @Predicate("https://schema.org/email")
     void setEmail(String email);
-
-    @Reader RdfReader getReader();
 }
 ```
 
 ```java
 // Read-only (unchanged behavior)
-var person = reader.as(Person.class);
+var person = rdfProxy.as(Person.class);
 person.getName();  // works as before
 person.setName("Alice");  // throws UnsupportedOperationException
 
 // Mutable
-var mutable = reader.asMutable(Person.class);
+var mutable = rdfProxy.asMutable(Person.class);
 mutable.setName("Alice");
 mutable.setEmail("alice@example.com");
 mutable.getName();  // "Alice"
 
 // The original model is untouched
-reader.as(Person.class).getName();  // still the original value
+rdfProxy.as(Person.class).getName();  // still the original value
 
 // Retrieve the updated model
-Model updated = mutable.getReader().getModel();
+Model updated = mutable.getProxy().getModel();
 ```
 
 #### Setter behavior
@@ -227,7 +225,7 @@ Model updated = mutable.getReader().getModel();
 `asMutable()` also accepts a `DynamicResolver` for IRI remapping, matching the `as()` API:
 
 ```java
-var mutable = reader.asMutable(Person.class, myResolver);
+var mutable = rdfProxy.asMutable(Person.class, myResolver);
 ```
 
 ### Proxy Equivalence
@@ -235,8 +233,8 @@ var mutable = reader.asMutable(Person.class, myResolver);
 Proxy objects support `equals()` by comparing the underlying RDF content. This is useful for unit testing:
 
 ```java
-var expected = expectedReader.as(VerifiableCredential.class);
-var actual = actualReader.as(VerifiableCredential.class);
+var expected = expectedProxy.as(VerifiableCredential.class);
+var actual = actualProxy.as(VerifiableCredential.class);
 assertEquals(expected, actual);
 ```
 
@@ -246,10 +244,10 @@ Add a `void validate()` method to your proxy interface. When called, it checks f
 
 ## Transformations
 
-Use `transform()` to create a modified version of an `RdfReader` without mutating the original:
+Use `transform()` to create a modified version of an `RdfProxy` without mutating the original:
 
 ```java
-RdfReader transformed = reader.transform((model, id) -> {
+RdfProxy transformed = rdfProxy.transform((model, id) -> {
     // modify the model (destructive operations are safe here — it's a copy)
     model.remove(null, predicate, null);
     model.add(id, predicate, newValue);
@@ -261,4 +259,4 @@ The `ModelTransformation` functional interface receives the model and ID resourc
 
 ## Lower-level Utilities
 
-The [`ReaderUtils`](../rdf/src/main/java/org/hypersona/sdk/rdf/utils/ReaderUtils.java) class provides helper methods for lower-level reading and manipulation tasks on `RdfReader` instances.
+The [`ReaderUtils`](../rdf/src/main/java/org/hypersona/sdk/rdf/utils/ReaderUtils.java) class provides helper methods for lower-level reading and manipulation tasks on `RdfProxy` instances.

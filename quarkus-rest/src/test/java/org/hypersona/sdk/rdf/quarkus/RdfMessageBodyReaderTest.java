@@ -26,7 +26,6 @@ class RdfMessageBodyReaderTest {
 	interface TestPerson extends RdfProxyAware {
 		@Id String getId();
 		@Predicate(PRED_NAME) String getName();
-		@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
 	}
 
 	interface NotRdfType {

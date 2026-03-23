@@ -37,7 +37,6 @@ class MutableRdfProxyProxyTest {
         @Predicate("uri:date") void setDate(OffsetDateTime date);
         @Predicate("uri:active") Boolean getActive();
         @Predicate("uri:active") void setActive(Boolean active);
-        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
@@ -47,7 +46,6 @@ class MutableRdfProxyProxyTest {
         @Predicate("uri:name") void setName(String name);
         @Predicate("uri:address") Address getAddress();
         @Predicate("uri:address") void setAddress(Address address);
-        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
@@ -62,7 +60,6 @@ class MutableRdfProxyProxyTest {
         @Id String getId();
         @Predicate("uri:tag") List<String> getTags();
         @Predicate("uri:tag") void setTags(List<String> tags);
-        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
@@ -78,7 +75,6 @@ class MutableRdfProxyProxyTest {
         @Id String getId();
         @Predicate("uri:address") List<Address> getAddresses();
         @Predicate("uri:address") void setAddresses(List<Address> addresses);
-        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
@@ -87,7 +83,6 @@ class MutableRdfProxyProxyTest {
         @Id String getId();
         @Predicate("uri:name") String getName();
         @Predicate("uri:name") void setName(String name);
-        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Rdf
@@ -95,7 +90,6 @@ class MutableRdfProxyProxyTest {
         @Id String getId();
         @Predicate("uri:score") List<String> getScores();
         @Predicate("uri:score") void setScores(List<String> scores);
-        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Nested
@@ -103,11 +97,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setAndReadBackString() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Bob" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setName("Alice");
 
             assertThat(person.getName(), is(equalTo("Alice")));
@@ -115,11 +109,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setAndReadBackInteger() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:age": 25 }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setAge(30);
 
             assertThat(person.getAge(), is(equalTo(30)));
@@ -127,11 +121,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setAndReadBackBoolean() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:active": true }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setActive(false);
 
             assertThat(person.getActive(), is(equalTo(false)));
@@ -139,11 +133,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setAndReadBackDateTime() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:date": "2023-01-01T00:00:00Z" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             var newDate = OffsetDateTime.parse("2025-06-15T12:00:00Z");
             person.setDate(newDate);
 
@@ -152,11 +146,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setValueWhereNoneExisted() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setName("Alice");
 
             assertThat(person.getName(), is(equalTo("Alice")));
@@ -168,11 +162,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setNullRemovesStatement() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Bob" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setName(null);
 
             assertThat(person.getName(), is(nullValue()));
@@ -180,11 +174,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setNullOnOptionalReturnsEmpty() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:email": "bob@example.com" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setEmail(null);
 
             assertThat(person.getEmail(), is(Optional.empty()));
@@ -196,18 +190,18 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void originalModelIsNotModified() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Bob" }
                     """, "uri:person-1");
-            int originalSize = reader.getModel().size();
+            int originalSize = rdfProxy.getModel().size();
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setName("Alice");
             person.setEmail("alice@example.com");
 
             // Original model should be untouched
-            assertThat(reader.getModel().size(), is(equalTo(originalSize)));
-            var originalPerson = reader.as(Person.class);
+            assertThat(rdfProxy.getModel().size(), is(equalTo(originalSize)));
+            var originalPerson = rdfProxy.as(Person.class);
             assertThat(originalPerson.getName(), is(equalTo("Bob")));
         }
     }
@@ -216,15 +210,15 @@ class MutableRdfProxyProxyTest {
     class ModelReflectsMutations {
 
         @Test
-        void getReaderReturnsModelWithMutations() {
-            var reader = readerFor("""
+        void getProxyReturnsModelWithMutations() {
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Bob" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setName("Alice");
 
-            Model updatedModel = person.getReader().getModel();
+            Model updatedModel = person.getProxy().getModel();
 
             assertThatModel(updatedModel)
                     .containsTriple("uri:person-1", "uri:name", "Alice");
@@ -236,11 +230,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setterOnReadOnlyProxyThrows() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Bob" }
                     """, "uri:person-1");
 
-            var person = reader.as(Person.class);
+            var person = rdfProxy.as(Person.class);
 
             assertThrows(UnsupportedOperationException.class, () -> person.setName("Alice"));
         }
@@ -251,11 +245,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setListOfStrings() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:tag": ["a", "b"] }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithTags.class);
+            var person = rdfProxy.asMutable(PersonWithTags.class);
             person.setTags(List.of("x", "y", "z"));
 
             assertThat(person.getTags(), containsInAnyOrder("x", "y", "z"));
@@ -263,11 +257,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setEmptyListRemovesAll() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:tag": ["a", "b"] }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithTags.class);
+            var person = rdfProxy.asMutable(PersonWithTags.class);
             person.setTags(List.of());
 
             assertThat(person.getTags(), is(empty()));
@@ -275,11 +269,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setNullListRemovesAll() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:tag": ["a", "b"] }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithTags.class);
+            var person = rdfProxy.asMutable(PersonWithTags.class);
             person.setTags(null);
 
             assertThat(person.getTags(), is(empty()));
@@ -291,12 +285,12 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void equalsWorksWithSetterMethodsDefined() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
-            var personA = reader.asMutable(PersonWithValidation.class);
-            var personB = reader.asMutable(PersonWithValidation.class);
+            var personA = rdfProxy.asMutable(PersonWithValidation.class);
+            var personB = rdfProxy.asMutable(PersonWithValidation.class);
 
             assertEquals(personA, personB);
             assertEquals(personA.hashCode(), personB.hashCode());
@@ -304,12 +298,12 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void equalsReflectsMutations() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
-            var personA = reader.asMutable(PersonWithValidation.class);
-            var personB = reader.asMutable(PersonWithValidation.class);
+            var personA = rdfProxy.asMutable(PersonWithValidation.class);
+            var personB = rdfProxy.asMutable(PersonWithValidation.class);
             personB.setName("Bob");
 
             assertNotEquals(personA, personB);
@@ -317,11 +311,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void validateWorksOnMutableProxy() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithValidation.class);
+            var person = rdfProxy.asMutable(PersonWithValidation.class);
 
             assertDoesNotThrow(person::validate);
         }
@@ -332,15 +326,15 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setNestedProxy() {
-            var addressReader = readerFor("""
+            var addressProxy = proxyFor("""
                     { "@id": "uri:addr-1", "uri:street": "123 Main St" }
                     """, "uri:addr-1");
-            var address = addressReader.asMutable(Address.class);
+            var address = addressProxy.asMutable(Address.class);
 
-            var personReader = readerFor("""
+            var personProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Bob" }
                     """, "uri:person-1");
-            var person = personReader.asMutable(PersonWithAddress.class);
+            var person = personProxy.asMutable(PersonWithAddress.class);
             person.setAddress(address);
 
             var retrievedAddress = person.getAddress();
@@ -350,7 +344,7 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setNestedProxyToNullRemovesLink() {
-            var personReader = readerFor("""
+            var personProxy = proxyFor("""
                     {
                         "@id": "uri:person-1",
                         "uri:name": "Bob",
@@ -360,7 +354,7 @@ class MutableRdfProxyProxyTest {
                         }
                     }
                     """, "uri:person-1");
-            var person = personReader.asMutable(PersonWithAddress.class);
+            var person = personProxy.asMutable(PersonWithAddress.class);
             person.setAddress(null);
 
             assertThat(person.getAddress(), is(nullValue()));
@@ -372,7 +366,6 @@ class MutableRdfProxyProxyTest {
         @Id String getId();
         @Predicate("uri:bignum") Long getBignum();
         @Predicate("uri:bignum") void setBignum(Long bignum);
-        @org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
     }
 
     @Nested
@@ -380,15 +373,15 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setUnknownTypeUsesToStringFallback() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithLong.class);
+            var person = rdfProxy.asMutable(PersonWithLong.class);
             person.setBignum(999L);
 
             // Verify via model since Long isn't a registered getter type
-            assertThatModel(person.getReader().getModel())
+            assertThatModel(person.getProxy().getModel())
                     .containsTriple("uri:person-1", "uri:bignum", "999");
         }
     }
@@ -398,11 +391,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void overwriteExistingValueMultipleTimes() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setName("Bob");
             person.setName("Charlie");
 
@@ -411,11 +404,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setMultipleFieldsIndependently() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice", "uri:age": 25 }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
             person.setName("Bob");
             person.setAge(42);
 
@@ -430,20 +423,20 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setListOfProxies() {
-            var addr1Reader = readerFor("""
+            var addr1Proxy = proxyFor("""
                     { "@id": "uri:addr-1", "uri:street": "First St" }
                     """, "uri:addr-1");
-            var addr1 = addr1Reader.asMutable(Address.class);
+            var addr1 = addr1Proxy.asMutable(Address.class);
 
-            var addr2Reader = readerFor("""
+            var addr2Proxy = proxyFor("""
                     { "@id": "uri:addr-2", "uri:street": "Second St" }
                     """, "uri:addr-2");
-            var addr2 = addr2Reader.asMutable(Address.class);
+            var addr2 = addr2Proxy.asMutable(Address.class);
 
-            var personReader = readerFor("""
+            var personProxy = proxyFor("""
                     { "@id": "uri:person-1" }
                     """, "uri:person-1");
-            var person = personReader.asMutable(PersonWithAddresses.class);
+            var person = personProxy.asMutable(PersonWithAddresses.class);
             person.setAddresses(List.of(addr1, addr2));
 
             var addresses = person.getAddresses();
@@ -454,7 +447,7 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setEmptyListOfProxiesRemovesAll() {
-            var personReader = readerFor("""
+            var personProxy = proxyFor("""
                     {
                         "@id": "uri:person-1",
                         "uri:address": [{
@@ -463,7 +456,7 @@ class MutableRdfProxyProxyTest {
                         }]
                     }
                     """, "uri:person-1");
-            var person = personReader.asMutable(PersonWithAddresses.class);
+            var person = personProxy.asMutable(PersonWithAddresses.class);
             person.setAddresses(List.of());
 
             assertThat(person.getAddresses(), is(empty()));
@@ -471,7 +464,7 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void replaceExistingListOfProxies() {
-            var personReader = readerFor("""
+            var personProxy = proxyFor("""
                     {
                         "@id": "uri:person-1",
                         "uri:address": [{
@@ -480,12 +473,12 @@ class MutableRdfProxyProxyTest {
                         }]
                     }
                     """, "uri:person-1");
-            var person = personReader.asMutable(PersonWithAddresses.class);
+            var person = personProxy.asMutable(PersonWithAddresses.class);
 
-            var newAddrReader = readerFor("""
+            var newAddrProxy = proxyFor("""
                     { "@id": "uri:addr-new", "uri:street": "New St" }
                     """, "uri:addr-new");
-            var newAddr = newAddrReader.asMutable(Address.class);
+            var newAddr = newAddrProxy.asMutable(Address.class);
             person.setAddresses(List.of(newAddr));
 
             var addresses = person.getAddresses();
@@ -499,24 +492,24 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void asMutableWithResolver() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:resolved:name": "Alice" }
                     """, "uri:person-1");
 
             DynamicResolver resolver = iri -> iri.replace("uri:name", "uri:resolved:name");
-            var person = reader.asMutable(Person.class, resolver);
+            var person = rdfProxy.asMutable(Person.class, resolver);
 
             assertThat(person.getName(), is(equalTo("Alice")));
         }
 
         @Test
         void asMutableWithResolverSetterWorks() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:resolved:name": "Alice" }
                     """, "uri:person-1");
 
             DynamicResolver resolver = iri -> iri.replace("uri:name", "uri:resolved:name");
-            var person = reader.asMutable(Person.class, resolver);
+            var person = rdfProxy.asMutable(Person.class, resolver);
             person.setName("Bob");
 
             assertThat(person.getName(), is(equalTo("Bob")));
@@ -528,7 +521,7 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void asMutableRespectsTypeAnnotation() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     {
                         "@id": "uri:person-1",
                         "http://www.w3.org/1999/02/22-rdf-syntax-ns#type": "uri:typed-person",
@@ -536,7 +529,7 @@ class MutableRdfProxyProxyTest {
                     }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(TypedPerson.class);
+            var person = rdfProxy.asMutable(TypedPerson.class);
             person.setName("Bob");
 
             assertThat(person.getName(), is(equalTo("Bob")));
@@ -544,12 +537,12 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void asMutableThrowsOnTypeMismatch() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
             assertThrows(IllegalArgumentException.class,
-                    () -> reader.asMutable(TypedPerson.class));
+                    () -> rdfProxy.asMutable(TypedPerson.class));
         }
     }
 
@@ -558,11 +551,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void toStringWorksOnMutableProxy() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
 
             assertDoesNotThrow(person::toString);
         }
@@ -573,11 +566,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void validateFailsAfterSettingRequiredValueToNull() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithValidation.class);
+            var person = rdfProxy.asMutable(PersonWithValidation.class);
             person.setName(null);
 
             assertThrows(InvalidRdfProxyException.class, person::validate);
@@ -585,11 +578,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void validatePassesAfterSettingValue() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithValidation.class);
+            var person = rdfProxy.asMutable(PersonWithValidation.class);
             person.setName("Alice");
 
             assertDoesNotThrow(person::validate);
@@ -601,11 +594,11 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void hashCodeChangesAfterMutation() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     { "@id": "uri:person-1", "uri:name": "Alice" }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(PersonWithValidation.class);
+            var person = rdfProxy.asMutable(PersonWithValidation.class);
             int hashBefore = person.hashCode();
             person.setName("Bob");
             int hashAfter = person.hashCode();
@@ -619,7 +612,7 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void replaceExistingNestedProxy() {
-            var personReader = readerFor("""
+            var personProxy = proxyFor("""
                     {
                         "@id": "uri:person-1",
                         "uri:name": "Bob",
@@ -629,12 +622,12 @@ class MutableRdfProxyProxyTest {
                         }
                     }
                     """, "uri:person-1");
-            var person = personReader.asMutable(PersonWithAddress.class);
+            var person = personProxy.asMutable(PersonWithAddress.class);
 
-            var newAddrReader = readerFor("""
+            var newAddrProxy = proxyFor("""
                     { "@id": "uri:addr-2", "uri:street": "New St" }
                     """, "uri:addr-2");
-            var newAddress = newAddrReader.asMutable(Address.class);
+            var newAddress = newAddrProxy.asMutable(Address.class);
             person.setAddress(newAddress);
 
             assertThat(person.getAddress().getStreet(), is(equalTo("New St")));
@@ -647,7 +640,7 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void gettersWorkOnMutableProxyWithoutMutation() {
-            var reader = readerFor("""
+            var rdfProxy = proxyFor("""
                     {
                         "@id": "uri:person-1",
                         "uri:name": "Alice",
@@ -657,7 +650,7 @@ class MutableRdfProxyProxyTest {
                     }
                     """, "uri:person-1");
 
-            var person = reader.asMutable(Person.class);
+            var person = rdfProxy.asMutable(Person.class);
 
             assertAll(
                     () -> assertThat(person.getId(), is(equalTo("uri:person-1"))),
@@ -673,7 +666,7 @@ class MutableRdfProxyProxyTest {
 
         @Test
         void setNullOnProxyClearsPredicateStatements() {
-            var personReader = readerFor("""
+            var personProxy = proxyFor("""
                     {
                         "@id": "uri:person-1",
                         "uri:name": "Bob",
@@ -683,10 +676,10 @@ class MutableRdfProxyProxyTest {
                         }
                     }
                     """, "uri:person-1");
-            var person = personReader.asMutable(PersonWithAddress.class);
+            var person = personProxy.asMutable(PersonWithAddress.class);
             person.setAddress(null);
 
-            Model model = person.getReader().getModel();
+            Model model = person.getProxy().getModel();
 
             assertThatModel(model.filter(
                     SimpleValueFactory.getInstance().createIRI("uri:person-1"),
@@ -696,7 +689,7 @@ class MutableRdfProxyProxyTest {
         }
     }
 
-    private RdfProxy readerFor(String jsonLd, String id) {
+    private RdfProxy proxyFor(String jsonLd, String id) {
         var model = converter.toRdf4jModel(jsonLd);
         return new RdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
     }

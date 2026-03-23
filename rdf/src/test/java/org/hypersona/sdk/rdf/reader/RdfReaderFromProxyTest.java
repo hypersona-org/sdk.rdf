@@ -29,7 +29,6 @@ class RdfProxyFromProxyTest {
 	interface TestPerson extends RdfProxyAware {
 		@Id String getId();
 		@Predicate(PRED_NAME) String getName();
-		@org.hypersona.sdk.rdf.reader.annotations.RdfProxy RdfProxy getReader();
 	}
 
 	@Rdf
@@ -57,14 +56,14 @@ class RdfProxyFromProxyTest {
 
 		@Test
 		void extractsReaderFromRdfProxy() {
-			var reader = createTestReader();
-			var proxy = reader.as(TestPerson.class);
+			var rdfProxy = createTestReader();
+			var proxy = rdfProxy.as(TestPerson.class);
 
 			var extracted = RdfProxy.fromProxy(proxy);
 
 			assertThat(extracted).isPresent();
 			assertThat(extracted.get().getId()).isEqualTo(SUBJECT);
-			assertThat(extracted.get().getModel()).isEqualTo(reader.getModel());
+			assertThat(extracted.get().getModel()).isEqualTo(rdfProxy.getModel());
 		}
 
 		@Test

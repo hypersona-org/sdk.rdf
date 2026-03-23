@@ -87,28 +87,28 @@ class RdfProxyInvocationHandlerTest {
         public interface ModelProxy extends RdfProxyAware {
 
             @org.hypersona.sdk.rdf.reader.annotations.RdfProxy
-            String getReaderString();
-            
+            String getProxyString();
+
         }
-        
+
         private ModelProxy proxy;
-        
+
         @BeforeEach
         void setup() {
             proxy = proxy(model, "uri:model-id", ModelProxy.class);
         }
-        
+
         @Test
         void returnsProxyReader() {
-            var reader = proxy.getReader();
-            
-            assertThat(reader.getId(), is(equalTo("uri:model-id")));
+            var rdfProxy = proxy.getProxy();
+
+            assertThat(rdfProxy.getId(), is(equalTo("uri:model-id")));
         }
-        
+
         @Test
         void throwsException_whenReturnTypeNotRdfProxy() {
-            assertThrows(IllegalStateException.class, 
-                         proxy::getReaderString);
+            assertThrows(IllegalStateException.class,
+                         proxy::getProxyString);
         }
         
     }
@@ -146,7 +146,7 @@ class RdfProxyInvocationHandlerTest {
             Quad getStringQuad();
             
             @Predicate("uri:reader")
-            RdfProxy getReader();
+            RdfProxy getProxyValue();
             
             @Predicate("is:absent")
             String getAbsent();
@@ -195,12 +195,12 @@ class RdfProxyInvocationHandlerTest {
         }
         
         @Test
-        void getReader_fromModel() {
-            var reader = proxy.getReader();
-            
-            assertAll( 
-                    () -> assertThat(reader.getId(), is(equalTo("reader:id"))),
-                    () -> assertThat(reader.getType(), contains("type:value")));
+        void getProxy_fromModel() {
+            var rdfProxy = proxy.getProxyValue();
+
+            assertAll(
+                    () -> assertThat(rdfProxy.getId(), is(equalTo("reader:id"))),
+                    () -> assertThat(rdfProxy.getType(), contains("type:value")));
         }
         
         @Test
@@ -477,7 +477,7 @@ class RdfProxyInvocationHandlerTest {
             List<Quad> getTypesQuad();
 
             @Predicate("uri:reader")
-            List<RdfProxy> getReaders();
+            List<RdfProxy> getProxies();
             
             @Predicate("unknown:type")
             List<RdfProxyInvocationHandlerTest> getUnknownType();
@@ -504,14 +504,14 @@ class RdfProxyInvocationHandlerTest {
         }
         
         @Test
-        void getReaders_fromModel() {
-            var readers = proxy.getReaders();
-            
+        void getProxies_fromModel() {
+            var proxies = proxy.getProxies();
+
             assertAll(
-                    () -> assertThat(readers.size(), is(equalTo(3))),
-                    () -> assertThat(readers.get(0).getId(), is(equalTo("reader:1"))),
-                    () -> assertThat(readers.get(1).getId(), is(equalTo("reader:2"))),
-                    () -> assertThat(readers.get(2).getId(), is(equalTo("reader:3"))));
+                    () -> assertThat(proxies.size(), is(equalTo(3))),
+                    () -> assertThat(proxies.get(0).getId(), is(equalTo("reader:1"))),
+                    () -> assertThat(proxies.get(1).getId(), is(equalTo("reader:2"))),
+                    () -> assertThat(proxies.get(2).getId(), is(equalTo("reader:3"))));
         }
         
         @Test
@@ -560,9 +560,9 @@ class RdfProxyInvocationHandlerTest {
         
         @Test
         void returnsProxyReader() {
-            var reader = proxy.getReader();
-            
-            assertThat(proxy.toString(), is(equalTo(reader.toString())));
+            var rdfProxy = proxy.getProxy();
+
+            assertThat(proxy.toString(), is(equalTo(rdfProxy.toString())));
         }
         
     }
@@ -1041,8 +1041,8 @@ class RdfProxyInvocationHandlerTest {
                     .add("https://w3id.org/security#proofPurpose", "assertionMethod")
                     .build();
 
-            var reader = new RdfProxy(model, rootId);
-            var credential = reader.as(CredentialProxy.class);
+            var rdfProxy = new RdfProxy(model, rootId);
+            var credential = rdfProxy.as(CredentialProxy.class);
             var proof = credential.getProof();
 
             assertAll(
@@ -1066,8 +1066,8 @@ class RdfProxyInvocationHandlerTest {
                     .add("https://w3id.org/security#proofPurpose", "assertionMethod")
                     .build();
 
-            var reader = new RdfProxy(model, rootId);
-            var credential = reader.as(CredentialProxy.class);
+            var rdfProxy = new RdfProxy(model, rootId);
+            var credential = rdfProxy.as(CredentialProxy.class);
             var proof = credential.getOptionalProof();
 
             assertAll(
@@ -1093,8 +1093,8 @@ class RdfProxyInvocationHandlerTest {
                     .add("https://w3id.org/security#proofValue", "value2")
                     .build();
 
-            var reader = new RdfProxy(model, rootId);
-            var credential = reader.as(CredentialListProxy.class);
+            var rdfProxy = new RdfProxy(model, rootId);
+            var credential = rdfProxy.as(CredentialListProxy.class);
             var proofs = credential.getProofs();
 
             assertAll(
@@ -1116,8 +1116,8 @@ class RdfProxyInvocationHandlerTest {
                     .add("https://w3id.org/security#proofValue", "z58DAdFfa9")
                     .build();
 
-            var reader = new RdfProxy(model, rootId);
-            var credential = reader.as(CredentialRdfProxyProxy.class);
+            var rdfProxy = new RdfProxy(model, rootId);
+            var credential = rdfProxy.as(CredentialRdfProxyProxy.class);
             var proofReader = credential.getProofReader();
 
             assertAll(
@@ -1134,8 +1134,8 @@ class RdfProxyInvocationHandlerTest {
                     .add("https://w3id.org/security#issuer", "https://example.com/issuer")
                     .build();
 
-            var reader = new RdfProxy(model, rootId);
-            var credential = reader.as(CredentialProxy.class);
+            var rdfProxy = new RdfProxy(model, rootId);
+            var credential = rdfProxy.as(CredentialProxy.class);
 
             assertAll(
                     () -> assertNull(credential.getProof()),
@@ -1144,11 +1144,11 @@ class RdfProxyInvocationHandlerTest {
     }
 
     @SuppressWarnings("unchecked")
-    private <T> T proxy(String jsonLd, String id, Class<T> proxy) {
+    private <T> T proxy(String jsonLd, String id, Class<T> proxyClass) {
         var model = converter.toRdf4jModel(jsonLd);
-        var reader = new RdfProxy(model , SimpleValueFactory.getInstance().createIRI(id));
+        var rdfProxy = new RdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
         return (T) Proxy.newProxyInstance(RdfProxyInvocationHandlerTest.class.getClassLoader(),
-                                          new Class[] { proxy },
-                                          new RdfProxyInvocationHandler(reader, x -> x, proxy));
+                                          new Class[] { proxyClass },
+                                          new RdfProxyInvocationHandler(rdfProxy, x -> x, proxyClass));
     }
 }

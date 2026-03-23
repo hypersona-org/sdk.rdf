@@ -34,23 +34,23 @@ class RdfProxyTest {
         
         @Test
         void isIdResource() {
-            var reader = new RdfProxy(null, valueFactory.createIRI("uri:id"));
+            var rdfProxy = new RdfProxy(null, valueFactory.createIRI("uri:id"));
             
-            assertThat(reader.getId(), is(equalTo("uri:id")));
+            assertThat(rdfProxy.getId(), is(equalTo("uri:id")));
         }
         
         @Test
         void isNull_whenBNode() {
-            var reader = new RdfProxy(null, valueFactory.createBNode());
+            var rdfProxy = new RdfProxy(null, valueFactory.createBNode());
             
-            assertThat(reader.getId(), is(nullValue()));
+            assertThat(rdfProxy.getId(), is(nullValue()));
         }
         
         @Test
         void isNull_whenIdResourceNull() {
-            var reader = new RdfProxy(null, null);
+            var rdfProxy = new RdfProxy(null, null);
             
-            assertThat(reader.getId(), is(nullValue()));
+            assertThat(rdfProxy.getId(), is(nullValue()));
         }
         
     }
@@ -69,9 +69,9 @@ class RdfProxyTest {
                     .subject(subid)
                         .add(TYPE, "type-sub")
                     .build();
-            var reader = new RdfProxy(model, rootid);
+            var rdfProxy = new RdfProxy(model, rootid);
             
-            assertThat(reader.getType(), contains("type-root-1", "type-root-2"));
+            assertThat(rdfProxy.getType(), contains("type-root-1", "type-root-2"));
         }
         
     }
@@ -85,18 +85,18 @@ class RdfProxyTest {
                     .add("test:predicate", "value")
                     .build();
             
-            var reader = new RdfProxy(model, null);
+            var rdfProxy = new RdfProxy(model, null);
             
-            assertThat(reader.hasStatements(), is(true));
+            assertThat(rdfProxy.hasStatements(), is(true));
         }
         
         @Test
         void false_whenModelHasNoStatements() {
             var model = modelBuilderWithId().build();
             
-            var reader = new RdfProxy(model, null);
+            var rdfProxy = new RdfProxy(model, null);
             
-            assertThat(reader.hasStatements(), is(false));
+            assertThat(rdfProxy.hasStatements(), is(false));
         }
         
     }
@@ -115,9 +115,9 @@ class RdfProxyTest {
                         .add(TYPE, "type-root-2")
                         .add("uri:other", "value")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
                 
-                var result = reader.getQuads(Query.predicate(Rdf.TYPE));
+                var result = rdfProxy.getQuads(Query.predicate(Rdf.TYPE));
                 
                 assertAll(
                         () -> assertThat(result, hasSize(2)),
@@ -132,9 +132,9 @@ class RdfProxyTest {
                         .add(TYPE, "type-root-1")
                         .add(TYPE, "type-root-2")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
                 
-                var result = reader.getQuad(Query.predicate(Rdf.TYPE));
+                var result = rdfProxy.getQuad(Query.predicate(Rdf.TYPE));
                 
                 assertAll(
                         () -> assertThat(result.isPresent(), is(true)),
@@ -148,9 +148,9 @@ class RdfProxyTest {
                         .add(TYPE, "type-root-1")
                         .add(TYPE, "type-root-2")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var result = reader.getQuad(Query.predicate("uri:missing"));
+                var result = rdfProxy.getQuad(Query.predicate("uri:missing"));
                 
                 assertThat(result.isEmpty(), is(true));
             }
@@ -166,9 +166,9 @@ class RdfProxyTest {
                         .add(TYPE, valueFactory.createIRI("iri:type-root-1"))
                         .add(TYPE, valueFactory.createIRI("iri:type-root-2"))
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
                 
-                var result = reader.getQuad(Query.predicateAndObjectIri(Rdf.TYPE, "iri:type-root-2"));
+                var result = rdfProxy.getQuad(Query.predicateAndObjectIri(Rdf.TYPE, "iri:type-root-2"));
                 
                 assertAll(
                         () -> assertThat(result.isPresent(), is(true)),
@@ -189,9 +189,9 @@ class RdfProxyTest {
                         .subject(id2).add(TYPE, valueFactory.createIRI("iri:type-2"))
                         .subject(id2).add(valueFactory.createIRI("iri:predicate"), "value")
                         .build();
-                var reader = new RdfProxy(model, id1);
+                var rdfProxy = new RdfProxy(model, id1);
                 
-                var result = reader.getQuad(Query.subjectAndPredicate(id2.stringValue(), "iri:predicate"));
+                var result = rdfProxy.getQuad(Query.subjectAndPredicate(id2.stringValue(), "iri:predicate"));
                 
                 assertAll(
                         () -> assertThat(result.isPresent(), is(true)),
@@ -203,7 +203,7 @@ class RdfProxyTest {
     
     @Nested
     class HasQuads {
-        private RdfProxy reader;
+        private RdfProxy rdfProxy;
 
         @BeforeEach
         void setup() {
@@ -213,19 +213,19 @@ class RdfProxyTest {
                     .add(TYPE, valueFactory.createIRI("iri:type-root-2"))
                     .add("uri:other", "value")
                     .build();
-            reader = new RdfProxy(model, id);
+            rdfProxy = new RdfProxy(model, id);
         }
         
         @Test
         void true_ifHasResultsForQuery() {
-            var result = reader.hasQuads(Query.predicateAndObjectIri(Rdf.TYPE, "iri:type-root-1"));
+            var result = rdfProxy.hasQuads(Query.predicateAndObjectIri(Rdf.TYPE, "iri:type-root-1"));
             
             assertThat(result, is(true));
         }
         
         @Test
         void false_ifHasNoResultsForQuery() {
-            var result = reader.hasQuads(Query.predicateAndObjectIri(Rdf.TYPE, "iri:type-root-3"));
+            var result = rdfProxy.hasQuads(Query.predicateAndObjectIri(Rdf.TYPE, "iri:type-root-3"));
             
             assertThat(result, is(false));
         }
@@ -248,9 +248,9 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("iri:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             
-            var proxy = reader.as(ModelProxy.class);
+            var proxy = rdfProxy.as(ModelProxy.class);
             
             assertAll(
                     () -> assertThat(proxy, is(not(nullValue()))),
@@ -263,10 +263,10 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("other:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             
             assertThrows(IllegalArgumentException.class, 
-                         () -> reader.as(ModelProxy.class));
+                         () -> rdfProxy.as(ModelProxy.class));
         }
         
         @Test
@@ -274,10 +274,10 @@ class RdfProxyTest {
             var id = valueFactory.createBNode();
             var model = modelBuilderWithId(id)
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             
             assertThrows(IllegalArgumentException.class, 
-                         () -> reader.as(ModelProxy.class));
+                         () -> rdfProxy.as(ModelProxy.class));
         }
         
         @Test
@@ -286,9 +286,9 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("resolved:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             
-            var proxy = reader.as(ModelProxy.class, x -> "resolved:type");
+            var proxy = rdfProxy.as(ModelProxy.class, x -> "resolved:type");
             
             assertThat(proxy, is(not(nullValue())));
         }
@@ -298,10 +298,10 @@ class RdfProxyTest {
             var id = valueFactory.createBNode();
             var model = modelBuilderWithId(id)
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             
             assertThrows(IllegalArgumentException.class, 
-                         () -> reader.as(ModelProxy.class, x -> "resolved:type"));
+                         () -> rdfProxy.as(ModelProxy.class, x -> "resolved:type"));
         }
         
         @Test
@@ -310,10 +310,10 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("other:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             
             assertThrows(IllegalArgumentException.class, 
-                         () -> reader.as(ModelProxy.class, x -> "resolved:type"));
+                         () -> rdfProxy.as(ModelProxy.class, x -> "resolved:type"));
         }
 
         @Test
@@ -323,7 +323,7 @@ class RdfProxyTest {
                     .add(TYPE, valueFactory.createIRI("iri:type"))
                     .add("resolved:pred", "test value")
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             // The resolver is able to convert an annotated value into the actual predicate IRI
             DynamicResolver resolver = t -> switch(t) {
             	case "iri:type" -> "iri:type";
@@ -331,7 +331,7 @@ class RdfProxyTest {
             	default -> null;
             };
             
-            var proxy = reader.as(ModelProxy.class, resolver);
+            var proxy = rdfProxy.as(ModelProxy.class, resolver);
 
             assertThat(proxy.getType(), is(equalTo("test value")));
         }
@@ -354,9 +354,9 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("iri:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
-            var proxy = reader.asOptional(ModelProxy.class);
+            var proxy = rdfProxy.asOptional(ModelProxy.class);
 
             assertNotNull(proxy);
             assertTrue(proxy.isPresent());
@@ -369,9 +369,9 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("other:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
-            var proxy = reader.asOptional(ModelProxy.class);
+            var proxy = rdfProxy.asOptional(ModelProxy.class);
 
             assertNotNull(proxy);
             assertTrue(proxy.isEmpty());
@@ -382,9 +382,9 @@ class RdfProxyTest {
             var id = valueFactory.createBNode();
             var model = modelBuilderWithId(id)
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
-            var proxy = reader.asOptional(ModelProxy.class);
+            var proxy = rdfProxy.asOptional(ModelProxy.class);
 
             assertNotNull(proxy);
             assertTrue(proxy.isEmpty());
@@ -396,9 +396,9 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("resolved:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
-            var proxy = reader.asOptional(ModelProxy.class, x -> "resolved:type");
+            var proxy = rdfProxy.asOptional(ModelProxy.class, x -> "resolved:type");
 
             assertNotNull(proxy);
             assertTrue(proxy.isPresent());
@@ -409,9 +409,9 @@ class RdfProxyTest {
             var id = valueFactory.createBNode();
             var model = modelBuilderWithId(id)
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
-            var proxy = reader.asOptional(ModelProxy.class, x -> "resolved:type");
+            var proxy = rdfProxy.asOptional(ModelProxy.class, x -> "resolved:type");
 
             assertNotNull(proxy);
             assertTrue(proxy.isEmpty());
@@ -423,9 +423,9 @@ class RdfProxyTest {
             var model = modelBuilderWithId(id)
                     .add(TYPE, valueFactory.createIRI("other:type"))
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
-            var proxy = reader.asOptional(ModelProxy.class, x -> "resolved:type");
+            var proxy = rdfProxy.asOptional(ModelProxy.class, x -> "resolved:type");
 
             assertNotNull(proxy);
             assertTrue(proxy.isEmpty());
@@ -438,7 +438,7 @@ class RdfProxyTest {
                     .add(TYPE, valueFactory.createIRI("iri:type"))
                     .add("resolved:pred", "test value")
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
             // The resolver is able to convert an annotated value into the actual predicate IRI
             DynamicResolver resolver = t -> switch(t) {
                 case "iri:type" -> "iri:type";
@@ -446,7 +446,7 @@ class RdfProxyTest {
                 default -> null;
             };
 
-            var proxy = reader.asOptional(ModelProxy.class, resolver);
+            var proxy = rdfProxy.asOptional(ModelProxy.class, resolver);
 
             assertNotNull(proxy);
             assertTrue(proxy.isPresent());
@@ -475,9 +475,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "bar")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals("bar", proxy.foo());
@@ -489,9 +489,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "2023-07-01T22:00:00.000Z")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals("2023-07-01T22:00:00.000Z", proxy.foo());
@@ -503,9 +503,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, 123)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals("123", proxy.foo());
@@ -517,9 +517,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, true)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals("true", proxy.foo());
@@ -530,9 +530,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -544,9 +544,9 @@ class RdfProxyTest {
                         .add(PRED_FOO, "bar")
                         .add(PRED_FOO, "baz")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -570,9 +570,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "bar")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -583,9 +583,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "2023-07-01T22:00:00.000Z")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -596,9 +596,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, 123)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(123, proxy.foo());
@@ -610,9 +610,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, true)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -622,9 +622,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -636,9 +636,9 @@ class RdfProxyTest {
                         .add(PRED_FOO, 123)
                         .add(PRED_FOO, 456)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -662,9 +662,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "bar")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -675,9 +675,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "2023-07-01T22:00:00.000Z")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(OffsetDateTime.parse("2023-07-01T22:00:00.000Z"), proxy.foo());
@@ -689,9 +689,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, 123)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -702,9 +702,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, true)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -714,9 +714,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -728,9 +728,9 @@ class RdfProxyTest {
                         .add(PRED_FOO, true)
                         .add(PRED_FOO, false)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -754,9 +754,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, true)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertTrue(proxy.foo());
@@ -768,9 +768,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, false)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertFalse(proxy.foo());
@@ -781,9 +781,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -795,9 +795,9 @@ class RdfProxyTest {
                         .add(PRED_FOO, true)
                         .add(PRED_FOO, false)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -821,9 +821,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, true)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 var opt = proxy.foo();
@@ -836,9 +836,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertFalse(proxy.foo().isPresent());
@@ -863,9 +863,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "bar")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 var opt = proxy.foo();
@@ -878,9 +878,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertFalse(proxy.foo().isPresent());
@@ -905,9 +905,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, 123)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 var opt = proxy.foo();
@@ -921,9 +921,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "bar")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -933,9 +933,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertFalse(proxy.foo().isPresent());
@@ -960,9 +960,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "2023-07-01T22:00:00.000Z")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 var opt = proxy.foo();
@@ -976,9 +976,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "bar")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -988,9 +988,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertFalse(proxy.foo().isPresent());
@@ -1014,9 +1014,9 @@ class RdfProxyTest {
                 var id = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(List.of(), proxy.foo());
@@ -1028,9 +1028,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, "bar")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(List.of("bar"), proxy.foo());
@@ -1043,9 +1043,9 @@ class RdfProxyTest {
                         .add(PRED_FOO, "bar")
                         .add(PRED_FOO, "baz")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(List.of("bar", "baz"), proxy.foo());
@@ -1117,9 +1117,9 @@ class RdfProxyTest {
                         .subject(subId)
                         .add(PRED_BAR, 456)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(123, proxy.foo());
@@ -1133,9 +1133,9 @@ class RdfProxyTest {
                 var model = modelBuilderWithId(id)
                         .add(PRED_FOO, 123)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -1150,9 +1150,9 @@ class RdfProxyTest {
                         .subject(subId)
                         .add(PRED_BAR, "invalid")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxy.class);
+                var proxy = rdfProxy.as(ModelProxy.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -1171,9 +1171,9 @@ class RdfProxyTest {
                         .subject(subId2)
                         .add(PRED_BAR, 789)
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxyWithSubProxyList.class);
+                var proxy = rdfProxy.as(ModelProxyWithSubProxyList.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(123, proxy.foo());
@@ -1198,9 +1198,9 @@ class RdfProxyTest {
                         .subject(subId2)
                         .add(PRED_BAR, "invalid")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxyWithSubProxyList.class);
+                var proxy = rdfProxy.as(ModelProxyWithSubProxyList.class);
 
                 assertThrows(InvalidRdfProxyException.class, proxy::validate);
             }
@@ -1215,9 +1215,9 @@ class RdfProxyTest {
                         .subject(subId)
                         .add(PRED_BAR, "invalid")
                         .build();
-                var reader = new RdfProxy(model, id);
+                var rdfProxy = new RdfProxy(model, id);
 
-                var proxy = reader.as(ModelProxyWithSubModelProxyWithoutValidate.class);
+                var proxy = rdfProxy.as(ModelProxyWithSubModelProxyWithoutValidate.class);
 
                 assertDoesNotThrow(proxy::validate);
                 assertEquals(123, proxy.foo());
@@ -1237,9 +1237,9 @@ class RdfProxyTest {
                     .subject(id).add(valueFactory.createIRI(PRED_FOO), subId)
                     .subject(subId).add(valueFactory.createIRI(PRED_BAR), "value")
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
-            var subReader = reader.subModelReaderById("id:sub");
+            var subReader = rdfProxy.subModelReaderById("id:sub");
 
             assertThat(subReader, is(not(nullValue())));
             assertThat(subReader.getIdResource(), is(equalTo(subId)));
@@ -1251,11 +1251,11 @@ class RdfProxyTest {
             var model = new ModelBuilder()
                     .subject(id).add(valueFactory.createIRI(PRED_FOO), "value")
                     .build();
-            var reader = new RdfProxy(model, id);
+            var rdfProxy = new RdfProxy(model, id);
 
             // null string id is passed to subModelReaderById(Resource) as null Resource
             assertThrows(IllegalStateException.class,
-                    () -> reader.subModelReaderById((String) null));
+                    () -> rdfProxy.subModelReaderById((String) null));
         }
     }
 
@@ -1285,7 +1285,7 @@ class RdfProxyTest {
             var sourceProxy = new RdfProxy(sourceModel, sourceId)
                     .as(ModelAProxy.class);
 
-            var destProxy = sourceProxy.getReader().transform((model, id) -> {
+            var destProxy = sourceProxy.getProxy().transform((model, id) -> {
                 model.remove(id, valueFactory.createIRI(PRED_FOO), valueFactory.createLiteral(sourceProxy.foo()));
                 model.add(id, valueFactory.createIRI(PRED_BAR), valueFactory.createLiteral(2 * sourceProxy.foo()));
 

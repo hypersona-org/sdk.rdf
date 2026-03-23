@@ -251,18 +251,18 @@ class RdfProxyEnumTest {
     @SuppressWarnings("unchecked")
     private <T> T proxy(String jsonLd, String id, Class<T> proxyClass) {
         var model = converter.toRdf4jModel(jsonLd);
-        var reader = new RdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
+        var proxy = new RdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
         return (T) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class[]{proxyClass},
-                new RdfProxyInvocationHandler(reader, x -> x, proxyClass));
+                new RdfProxyInvocationHandler(proxy, x -> x, proxyClass));
     }
 
     @SuppressWarnings("unchecked")
     private <T> T mutableProxy(String jsonLd, String id, Class<T> proxyClass) {
         var model = converter.toRdf4jModel(jsonLd);
-        var reader = new MutableRdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
+        var proxy = new MutableRdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
         return (T) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class[]{proxyClass},
-                new RdfProxyInvocationHandler(reader, x -> x, proxyClass));
+                new RdfProxyInvocationHandler(proxy, x -> x, proxyClass));
     }
 }

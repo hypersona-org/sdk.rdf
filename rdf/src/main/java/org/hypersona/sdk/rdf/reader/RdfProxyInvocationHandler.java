@@ -4,7 +4,6 @@ import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
 import org.hypersona.sdk.rdf.reader.annotations.Id;
 import org.hypersona.sdk.rdf.reader.annotations.Predicate;
 import org.hypersona.sdk.rdf.reader.annotations.Rdf;
-import org.hypersona.sdk.rdf.reader.annotations.RdfProxy;
 import org.eclipse.rdf4j.model.Resource;
 
 import org.eclipse.rdf4j.model.IRI;
@@ -21,38 +20,38 @@ import java.util.*;
 import java.util.function.BiFunction;
 
 class RdfProxyInvocationHandler implements InvocationHandler {
-    private final org.hypersona.sdk.rdf.reader.RdfProxy reader;
+    private final RdfProxy proxy;
     private final DynamicResolver resolver;
     private final Class<?> rdfClass;
 
     // to extend how the invocation handler retrieves types
     // add methods to GETTERS or LIST_GETTERS
-    private static final Map<Class<?>, BiFunction<org.hypersona.sdk.rdf.reader.RdfProxy, String, ?>> GETTERS = Map.ofEntries(
+    private static final Map<Class<?>, BiFunction<RdfProxy, String, ?>> GETTERS = Map.ofEntries(
             Map.entry(String.class,           InvocationHandlerUtils::getString),
             Map.entry(OffsetDateTime.class,   InvocationHandlerUtils::getOffsetDatetime),
             Map.entry(Integer.class,          InvocationHandlerUtils::getInt),
             Map.entry(int.class,              InvocationHandlerUtils::getInt),
             Map.entry(Boolean.class,          InvocationHandlerUtils::getBoolean),
             Map.entry(Quad.class,             InvocationHandlerUtils::getQuad),
-            Map.entry(org.hypersona.sdk.rdf.reader.RdfProxy.class, InvocationHandlerUtils::getRdfProxy),
+            Map.entry(RdfProxy.class,         InvocationHandlerUtils::getRdfProxy),
             Map.entry(IRI.class,              InvocationHandlerUtils::getIri),
             Map.entry(URI.class,              InvocationHandlerUtils::getUri));
 
-    private static final Map<Class<?>, BiFunction<org.hypersona.sdk.rdf.reader.RdfProxy, String, ?>> LIST_GETTERS = Map.of(
-            String.class,           InvocationHandlerUtils::getStrings,
-            Quad.class,             InvocationHandlerUtils::getQuads,
-            org.hypersona.sdk.rdf.reader.RdfProxy.class, InvocationHandlerUtils::getRdfProxies,
-            IRI.class,              InvocationHandlerUtils::getIris,
-            URI.class,              InvocationHandlerUtils::getUris);
+    private static final Map<Class<?>, BiFunction<RdfProxy, String, ?>> LIST_GETTERS = Map.of(
+            String.class,    InvocationHandlerUtils::getStrings,
+            Quad.class,      InvocationHandlerUtils::getQuads,
+            RdfProxy.class,  InvocationHandlerUtils::getRdfProxies,
+            IRI.class,       InvocationHandlerUtils::getIris,
+            URI.class,       InvocationHandlerUtils::getUris);
 
-    RdfProxyInvocationHandler(org.hypersona.sdk.rdf.reader.RdfProxy reader, DynamicResolver resolver, Class<?> rdfClass) {
-        this.reader = reader;
+    RdfProxyInvocationHandler(RdfProxy proxy, DynamicResolver resolver, Class<?> rdfClass) {
+        this.proxy = proxy;
         this.resolver = resolver;
         this.rdfClass = rdfClass;
     }
 
     @Override
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    public Object invoke(Object proxyInstance, Method method, Object[] args) throws Throwable {
         if(isId(method)) {
             return getId(method);
         }
@@ -60,13 +59,13 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             return toStringValue();
         }
         else if(isEquals(method)) {
-            return isEqualTo(proxy, args[0]);
+            return isEqualTo(proxyInstance, args[0]);
         }
         else if(isHashCode(method)) {
-            return computeHashCode(proxy);
+            return computeHashCode(proxyInstance);
         }
         else if(isValidate(method)) {
-            validate(proxy);
+            validate(proxyInstance);
             return null;
         }
         else if(isRdfProxy(method)) {
@@ -80,7 +79,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             return getFromPredicate(method);
         }
         else if(method.isDefault()) {
-            return InvocationHandler.invokeDefault(proxy, method, args);
+            return InvocationHandler.invokeDefault(proxyInstance, method, args);
         }
         else {
             throw new IllegalStateException("Method %s is missing a predicate or id annotation".formatted(method));
@@ -116,7 +115,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     }
 
     private boolean isRdfProxy(Method method) {
-        return method.isAnnotationPresent(RdfProxy.class);
+        return method.isAnnotationPresent(org.hypersona.sdk.rdf.reader.annotations.RdfProxy.class);
     }
 
     private boolean isPredicate(Method method) {
@@ -145,25 +144,25 @@ class RdfProxyInvocationHandler implements InvocationHandler {
 
     private Object getId(Method method) {
         if(method.getReturnType().equals(String.class)) {
-            return reader.getId();
+            return proxy.getId();
         }
         else if(method.getReturnType().equals(Resource.class)) {
-            return reader.getIdResource();
+            return proxy.getIdResource();
         }
         throw new IllegalStateException("Incorrect return type for method %s, expected is a String or a Resource".formatted(method));
     }
 
     private String toStringValue() {
-        return reader.toString();
+        return proxy.toString();
     }
 
-    private Boolean isEqualTo(Object proxy, Object other) throws InvocationTargetException, IllegalAccessException {
-        if(!proxy.getClass().equals(other.getClass())) {
+    private Boolean isEqualTo(Object proxyInstance, Object other) throws InvocationTargetException, IllegalAccessException {
+        if(!proxyInstance.getClass().equals(other.getClass())) {
             return false;
         }
 
         for(var method : getDataBindingMethods()) {
-            if(!Objects.equals(method.invoke(proxy), method.invoke(other))) {
+            if(!Objects.equals(method.invoke(proxyInstance), method.invoke(other))) {
                 return false;
             }
         }
@@ -171,21 +170,21 @@ class RdfProxyInvocationHandler implements InvocationHandler {
         return true;
     }
 
-    private int computeHashCode(Object proxy) {
+    private int computeHashCode(Object proxyInstance) {
         return Arrays.hashCode(getDataBindingMethods().stream().map(m -> {
             try {
-                return m.invoke(proxy);
+                return m.invoke(proxyInstance);
             } catch (IllegalAccessException | InvocationTargetException ex) {
                 throw new IllegalStateException("Failed to compute hashCode for proxy due to exceptions thrown by data binding method: %s".formatted(m.getName()), ex);
             }
         }).toArray());
     }
 
-    private void validate(Object proxy) throws IllegalAccessException {
+    private void validate(Object proxyInstance) throws IllegalAccessException {
         for(var method : getDataBindingMethods()) {
             Object value;
             try {
-                value = method.invoke(proxy);
+                value = method.invoke(proxyInstance);
             } catch(InvocationTargetException ex) {
                 throw new InvalidRdfProxyException("Value for binding '%s' could not be parsed".formatted(method.getName()), ex.getCause());
             }
@@ -235,25 +234,25 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     }
 
     private Object getRdfProxy(Method method) {
-        if(method.getReturnType().equals(org.hypersona.sdk.rdf.reader.RdfProxy.class)) {
-            return reader;
+        if(method.getReturnType().equals(RdfProxy.class)) {
+            return proxy;
         }
         throw new IllegalStateException("Incorrect return type for method %s, expected is a RdfProxy".formatted(method));
     }
 
-    org.hypersona.sdk.rdf.reader.RdfProxy getReaderInstance() {
-        return reader;
+    RdfProxy getProxyInstance() {
+        return proxy;
     }
 
     private void setFromPredicate(Method method, Object value) {
-        if (!(reader instanceof MutableRdfProxy mutableProxy)) {
+        if (!(proxy instanceof MutableRdfProxy mutableProxy)) {
             throw new UnsupportedOperationException(
                     "Cannot call setter on a read-only proxy. Use asMutable() to create a mutable proxy.");
         }
 
         var predicate = getPredicate(method);
         var predicateIri = SimpleValueFactory.getInstance().createIRI(predicate);
-        var subject = reader.getIdResource();
+        var subject = proxy.getIdResource();
         var paramType = method.getParameterTypes()[0];
 
         if (value == null) {
@@ -288,7 +287,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             if (isProxy(genericType)) {
                 var handler = getProxyHandler(item);
                 if (handler != null) {
-                    var nested = handler.getReaderInstance();
+                    var nested = handler.getProxyInstance();
                     model.add(subject, predicateIri, nested.getIdResource());
                     mutableProxy.mergeModel(nested.getModel());
                 }
@@ -305,7 +304,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     private void setProxyValue(MutableRdfProxy mutableProxy, Resource subject, IRI predicateIri, Object value) {
         var handler = getProxyHandler(value);
         if (handler != null) {
-            var nestedProxy = handler.getReaderInstance();
+            var nestedProxy = handler.getProxyInstance();
             mutableProxy.setResource(subject, predicateIri, nestedProxy.getIdResource());
             mutableProxy.mergeModel(nestedProxy.getModel());
         }
@@ -391,36 +390,36 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     }
 
     private Object createListProxy(String predicate, Method method, boolean graphRef) {
-        var proxy = getGenericType(method);
+        var proxyType = getGenericType(method);
         if (graphRef) {
             var predIri = SimpleValueFactory.getInstance().createIRI(predicate);
-            return InvocationHandlerUtils.getListIds(reader, predicate)
+            return InvocationHandlerUtils.getListIds(proxy, predicate)
                     .stream()
-                    .map(id -> new SubModelBuilder(reader.getModel(), reader.getIdResource())
+                    .map(id -> new SubModelBuilder(proxy.getModel(), proxy.getIdResource())
                             .predicate(predIri)
                             .object(id)
                             .graphRef(true)
                             .build())
-                    .map(r -> r.as(proxy))
+                    .map(r -> r.as(proxyType))
                     .toList();
         }
-        return InvocationHandlerUtils.getListIds(reader, predicate)
+        return InvocationHandlerUtils.getListIds(proxy, predicate)
                                      .stream()
-                                     .map(reader::subModelReaderById)
-                                     .map(r -> r.as(proxy))
+                                     .map(proxy::subModelReaderById)
+                                     .map(r -> r.as(proxyType))
                                      .toList();
     }
 
     private Object createProxy(String predicate, Class<?> returnType, boolean graphRef) {
-        return Optional.of(reader.subModelReaderByPredicate(predicate, graphRef))
-                       .filter(org.hypersona.sdk.rdf.reader.RdfProxy::hasStatements)
+        return Optional.of(proxy.subModelReaderByPredicate(predicate, graphRef))
+                       .filter(RdfProxy::hasStatements)
                        .map(r -> r.as(returnType, resolver))
                        .orElse(null);
     }
 
     private Optional<?> createOptionalProxy(String predicate, Class<?> returnType, boolean graphRef) {
-        return Optional.of(reader.subModelReaderByPredicate(predicate, graphRef))
-                .filter(org.hypersona.sdk.rdf.reader.RdfProxy::hasStatements)
+        return Optional.of(proxy.subModelReaderByPredicate(predicate, graphRef))
+                .filter(RdfProxy::hasStatements)
                 .flatMap(r -> r.asOptional(returnType, resolver));
     }
 
@@ -431,9 +430,9 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             return createListProxy(predicate, method, graphRef);
         }
         if(isEnum(type)) {
-            return InvocationHandlerUtils.getEnums(reader, predicate, (Class) type);
+            return InvocationHandlerUtils.getEnums(proxy, predicate, (Class) type);
         }
-        return getListGetterFunction(type).apply(reader, predicate);
+        return getListGetterFunction(type).apply(proxy, predicate);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -441,13 +440,13 @@ class RdfProxyInvocationHandler implements InvocationHandler {
         if(isProxy(returnType)) {
             return createProxy(predicate, returnType, graphRef);
         }
-        if(returnType == org.hypersona.sdk.rdf.reader.RdfProxy.class && graphRef) {
-            return reader.subModelReaderByPredicate(predicate, true);
+        if(returnType == RdfProxy.class && graphRef) {
+            return proxy.subModelReaderByPredicate(predicate, true);
         }
         if(isEnum(returnType)) {
-            return InvocationHandlerUtils.getEnum(reader, predicate, (Class) returnType);
+            return InvocationHandlerUtils.getEnum(proxy, predicate, (Class) returnType);
         }
-        return getGetterFunction(returnType).apply(reader, predicate);
+        return getGetterFunction(returnType).apply(proxy, predicate);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -456,17 +455,17 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             return createOptionalProxy(predicate, returnType, graphRef);
         }
         if(isEnum(returnType)) {
-            return Optional.ofNullable(InvocationHandlerUtils.getEnum(reader, predicate, (Class) returnType));
+            return Optional.ofNullable(InvocationHandlerUtils.getEnum(proxy, predicate, (Class) returnType));
         }
-        return Optional.ofNullable(getGetterFunction(returnType).apply(reader, predicate));
+        return Optional.ofNullable(getGetterFunction(returnType).apply(proxy, predicate));
     }
 
-    private BiFunction<org.hypersona.sdk.rdf.reader.RdfProxy, String, ?> getListGetterFunction(Class<?> cls) {
+    private BiFunction<RdfProxy, String, ?> getListGetterFunction(Class<?> cls) {
         return Optional.ofNullable(LIST_GETTERS.get(cls))
                        .orElseThrow(() -> new IllegalArgumentException("%s has no registered functions to retrieve a list of %s types".formatted(getClass().getSimpleName(), cls)));
     }
 
-    private BiFunction<org.hypersona.sdk.rdf.reader.RdfProxy, String, ?> getGetterFunction(Class<?> cls) {
+    private BiFunction<RdfProxy, String, ?> getGetterFunction(Class<?> cls) {
         return Optional.ofNullable(GETTERS.get(cls))
                        .orElseThrow(() -> new IllegalArgumentException("%s has no registered functions to retrieve %s types".formatted(getClass().getSimpleName(), cls)));
     }

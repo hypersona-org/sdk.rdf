@@ -46,16 +46,16 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 		var rdfInterface = findRdfInterface(entity.getClass())
 				.orElseThrow(() -> new IllegalStateException("No @Rdf interface found on " + entity.getClass()));
 
-		var reader = extractProxy(entity);
+		var rdfProxy = extractProxy(entity);
 		var contextUris = resolveContextUris(rdfInterface);
 
-		bodyHandler.writeModel(reader.getModel(), reader.getIdResource(), entityStream, mediaType, contextUris);
+		bodyHandler.writeModel(rdfProxy.getModel(), rdfProxy.getIdResource(), entityStream, mediaType, contextUris);
 	}
 
 	private RdfProxy extractProxy(Object entity) {
 		// Try RdfProxyAware first (public contract)
 		if (entity instanceof RdfProxyAware aware) {
-			return aware.getReader();
+			return aware.getProxy();
 		}
 		// Fall back to extracting from proxy invocation handler
 		return RdfProxy.fromProxy(entity)

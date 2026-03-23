@@ -73,9 +73,9 @@ public class RdfBodyHandler {
 
 	private void writeJsonLd(Model model, Resource subject, OutputStream output, String[] contextUris) {
 		try {
-			var reader = new RdfProxy(model, subject);
+			var rdfProxy = new RdfProxy(model, subject);
 			var context = buildContext(contextUris);
-			var jsonStructure = rdfToJsonLdConverter.convert(reader, context);
+			var jsonStructure = rdfToJsonLdConverter.convert(rdfProxy, context);
 			var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
 			writer.write(jsonStructure.toString());
 			writer.flush();

@@ -12,6 +12,6 @@ import org.hypersona.sdk.rdf.reader.annotations.Rdf;
 public interface RdfProxyAware {
 
     @RdfProxy
-    org.hypersona.sdk.rdf.reader.RdfProxy getReader();
+    org.hypersona.sdk.rdf.reader.RdfProxy getProxy();
 
 }
