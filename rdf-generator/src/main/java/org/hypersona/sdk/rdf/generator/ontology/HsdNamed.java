@@ -1,8 +1,8 @@
 package org.hypersona.sdk.rdf.generator.ontology;
 
 import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
-import org.hypersona.sdk.rdf.reader.annotations.Id;
-import org.hypersona.sdk.rdf.reader.annotations.Predicate;
+import org.hypersona.sdk.rdf.proxy.annotations.Id;
+import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
 
 import java.util.Optional;
 

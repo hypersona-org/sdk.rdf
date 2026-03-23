@@ -80,11 +80,11 @@ public interface Person {
 }
 ```
 
-Bind an `RdfReader` to the proxy:
+Bind an `RdfProxy` to the proxy:
 
 ```java
-var reader = new RdfReader(model, idResource);
-var person = reader.as(Person.class);
+var rdfProxy = new RdfProxy(model, idResource);
+var person = rdfProxy.as(Person.class);
 
 person.getName();            // "Alice"
 person.getEmail();           // Optional["alice@example.org"]
@@ -96,16 +96,15 @@ Add setter methods to your interface (same `@Predicate`, `void` return, one para
 
 ```java
 @Rdf
-public interface Person extends RdfReaderAware {
+public interface Person extends RdfProxyAware {
     @Id String getId();
     @Predicate("https://schema.org/name") String getName();
     @Predicate("https://schema.org/name") void setName(String name);
-    @Reader RdfReader getReader();
 }
 
-var mutable = reader.asMutable(Person.class);
+var mutable = rdfProxy.asMutable(Person.class);
 mutable.setName("Bob");
-Model updated = mutable.getReader().getModel();
+Model updated = mutable.getProxy().getModel();
 ```
 
 The original model is never modified — `asMutable()` works on a clone.
@@ -139,7 +138,7 @@ var modelWithId = new PersonBuilder("https://example.org/alice", "Alice").build(
 ### Converting JSON-LD to RDF
 
 ```java
-JsonLdConverter converter = new JsonLdConverter(documentLoader);
+JsonLdToRdfConverter converter = new JsonLdToRdfConverter(documentLoader);
 Model model = converter.toRdf4jModel(jsonLdString);
 ```
 
@@ -160,10 +159,9 @@ The `quarkus-rest` module lets you use `@Rdf` proxy interfaces directly as JAX-R
 ```java
 @Rdf
 @JsonLdContext("https://schema.org/")
-public interface Person extends RdfReaderAware {
+public interface Person extends RdfProxyAware {
     @Id String getId();
     @Predicate("https://schema.org/name") String getName();
-    @Reader RdfReader getReader();
 }
 
 @Path("/persons")
@@ -193,7 +191,7 @@ public class PersonResource {
 
 Detailed documentation for each module:
 
-- **[RdfReader](docs/rdf-reader.md)** - Reading RDF data, proxy binding, annotations, queries, and transformations
+- **[RdfProxy](docs/rdf-reader.md)** - Reading RDF data, proxy binding, annotations, queries, and transformations
 - **[RdfBuilder](docs/rdf-builder.md)** - Building RDF models with the fluent builder API
 - **[JSON-LD](docs/jsonld.md)** - JSON-LD conversion, document loaders, and framing
 - **[Quarkus REST](docs/quarkus-rest.md)** - Using RDF proxies as Quarkus REST request/response bodies
@@ -240,8 +238,8 @@ sdk.rdf/
 │   ├── build.gradle.kts
 │   └── src/
 │       ├── main/java/org/hypersona/sdk/rdf/
-│       │   ├── reader/           # RdfReader, Quad, Query, proxy annotations
-│       │   │   └── annotations/  # @Rdf, @Id, @Predicate, @Type, @Reader, @JsonLdContext
+│       │   ├── reader/           # RdfProxy, Quad, Query, proxy annotations
+│       │   │   └── annotations/  # @Rdf, @Id, @Predicate, @Type, @RdfProxy, @JsonLdContext
 │       │   ├── builder/          # RdfBuilder, AbstractRdfBuilder, Literal
 │       │   ├── jsonld/           # JSON-LD converters, document loaders, framing
 │       │   ├── context/          # RDF context URI constants

@@ -6,8 +6,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.ext.MessageBodyReader;
 import jakarta.ws.rs.ext.Provider;
-import org.hypersona.sdk.rdf.reader.RdfReader;
-import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
 
 import java.io.InputStream;
 import java.lang.annotation.Annotation;
@@ -38,8 +38,8 @@ public class RdfMessageBodyReader implements MessageBodyReader<Object> {
 						   MediaType mediaType, MultivaluedMap<String, String> httpHeaders,
 						   InputStream entityStream) throws WebApplicationException {
 		var model = bodyHandler.parseModel(entityStream, mediaType);
-		var subject = RdfReader.resolveRootSubject(model, type);
-		var reader = new RdfReader(model, subject);
-		return reader.as(type);
+		var subject = RdfProxy.resolveRootSubject(model, type);
+		var rdfProxy = new RdfProxy(model, subject);
+		return rdfProxy.as(type);
 	}
 }

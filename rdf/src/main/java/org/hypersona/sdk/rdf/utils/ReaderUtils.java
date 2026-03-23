@@ -1,18 +1,18 @@
 package org.hypersona.sdk.rdf.utils;
 
-import org.hypersona.sdk.rdf.reader.Quad;
-import org.hypersona.sdk.rdf.reader.Query;
-import org.hypersona.sdk.rdf.reader.RdfReader;
+import org.hypersona.sdk.rdf.proxy.Quad;
+import org.hypersona.sdk.rdf.proxy.Query;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * Utility class for working with RDF readers
+ * Utility class for working with RDF proxies
  */
 public class ReaderUtils {
-    
+
     ReaderUtils() {}
 
     /**
@@ -20,8 +20,8 @@ public class ReaderUtils {
      *
      * @return the string, or null if there's no value associated with the predicate
      */
-    public static String getString(RdfReader reader, String predicate) {
-        return getQuadValue(reader, Query.predicate(predicate), Quad::getString)
+    public static String getString(RdfProxy proxy, String predicate) {
+        return getQuadValue(proxy, Query.predicate(predicate), Quad::getString)
                 .orElse(null);
     }
 
@@ -30,8 +30,8 @@ public class ReaderUtils {
      *
      * @return the string, or null if there's no value associated with the predicate
      */
-    public static String getString(RdfReader reader, String id, String predicate) {
-        return getQuadValue(reader, Query.subjectAndPredicate(id, predicate), Quad::getString)
+    public static String getString(RdfProxy proxy, String id, String predicate) {
+        return getQuadValue(proxy, Query.subjectAndPredicate(id, predicate), Quad::getString)
                 .orElse(null);
     }
 
@@ -40,8 +40,8 @@ public class ReaderUtils {
      *
      * @return the language value represented as a string, or null if there's no value associated with the predicate
      */
-    public static String getLang(RdfReader reader, String id, String predicate) {
-        return getQuadValue(reader, Query.subjectAndPredicate(id, predicate), Quad::getLanguage)
+    public static String getLang(RdfProxy proxy, String id, String predicate) {
+        return getQuadValue(proxy, Query.subjectAndPredicate(id, predicate), Quad::getLanguage)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .orElse(null);
@@ -52,15 +52,15 @@ public class ReaderUtils {
      *
      * @return the list of strings, which will be empty if there's not a single value associated with the predicate
      */
-    public static List<String> getStrings(RdfReader reader, String predicate) {
-        return reader.getQuads(Query.predicate(predicate))
+    public static List<String> getStrings(RdfProxy proxy, String predicate) {
+        return proxy.getQuads(Query.predicate(predicate))
                 .stream()
                 .map(Quad::getString)
                 .toList();
     }
 
-    private static <T> Optional<T> getQuadValue(RdfReader reader, Query query, Function<Quad, T> func) {
-        return reader.getQuad(query)
+    private static <T> Optional<T> getQuadValue(RdfProxy proxy, Query query, Function<Quad, T> func) {
+        return proxy.getQuad(query)
                      .map(func);
     }
 }

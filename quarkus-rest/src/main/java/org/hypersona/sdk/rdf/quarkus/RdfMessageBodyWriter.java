@@ -6,10 +6,10 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.ext.MessageBodyWriter;
 import jakarta.ws.rs.ext.Provider;
-import org.hypersona.sdk.rdf.reader.RdfReader;
-import org.hypersona.sdk.rdf.reader.RdfReaderAware;
-import org.hypersona.sdk.rdf.reader.annotations.JsonLdContext;
-import org.hypersona.sdk.rdf.reader.annotations.Rdf;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
+import org.hypersona.sdk.rdf.proxy.RdfProxyAware;
+import org.hypersona.sdk.rdf.proxy.annotations.JsonLdContext;
+import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
 
 import java.io.OutputStream;
 import java.lang.annotation.Annotation;
@@ -46,21 +46,21 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 		var rdfInterface = findRdfInterface(entity.getClass())
 				.orElseThrow(() -> new IllegalStateException("No @Rdf interface found on " + entity.getClass()));
 
-		var reader = extractReader(entity);
+		var rdfProxy = extractProxy(entity);
 		var contextUris = resolveContextUris(rdfInterface);
 
-		bodyHandler.writeModel(reader.getModel(), reader.getIdResource(), entityStream, mediaType, contextUris);
+		bodyHandler.writeModel(rdfProxy.getModel(), rdfProxy.getIdResource(), entityStream, mediaType, contextUris);
 	}
 
-	private RdfReader extractReader(Object entity) {
-		// Try RdfReaderAware first (public contract)
-		if (entity instanceof RdfReaderAware aware) {
-			return aware.getReader();
+	private RdfProxy extractProxy(Object entity) {
+		// Try RdfProxyAware first (public contract)
+		if (entity instanceof RdfProxyAware aware) {
+			return aware.getProxy();
 		}
 		// Fall back to extracting from proxy invocation handler
-		return RdfReader.fromProxy(entity)
+		return RdfProxy.fromProxy(entity)
 				.orElseThrow(() -> new IllegalStateException(
-						"Cannot extract RdfReader from entity. Ensure the @Rdf interface extends RdfReaderAware or is a proxy created by RdfReader.as()"));
+						"Cannot extract RdfProxy from entity. Ensure the @Rdf interface extends RdfProxyAware or is a proxy created by RdfProxy.as()"));
 	}
 
 	private String[] resolveContextUris(Class<?> rdfInterface) {

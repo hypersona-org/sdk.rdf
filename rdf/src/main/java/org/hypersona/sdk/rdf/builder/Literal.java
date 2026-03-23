@@ -1,12 +1,12 @@
 package org.hypersona.sdk.rdf.builder;
 
-import org.hypersona.sdk.rdf.reader.RdfReader;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 /**
- * A data structure representing an RDF Literal value, which can be passed in as a value to an RdfReader.
+ * A data structure representing an RDF Literal value, which can be passed in as a value to an RdfProxy.
  *
  * @see <a href="https://www.w3.org/TR/rdf11-concepts/#section-Graph-Literal">Rdf 1.1 Concepts: Literals</a>
- * @see RdfReader
+ * @see RdfProxy
  */
 public record Literal(String value, String lang, String datatype) {
 

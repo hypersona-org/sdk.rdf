@@ -95,7 +95,7 @@ The client controls the format via HTTP content negotiation headers:
 
 ### Root Subject Resolution
 
-When deserializing, the reader must determine which subject in the parsed model is the "root" entity to bind the proxy to. The resolution strategy in [`RdfReader.resolveRootSubject()`](../rdf/src/main/java/org/hypersona/sdk/rdf/reader/RdfReader.java) is:
+When deserializing, the reader must determine which subject in the parsed model is the "root" entity to bind the proxy to. The resolution strategy in [`RdfReader.resolveRootSubject()`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/RdfReader.java) is:
 
 1. If the target `@Rdf` interface has a `@Type("urn:some:Type")` annotation, find the subject that has `rdf:type urn:some:Type`
 2. Otherwise, use the first IRI subject in the model

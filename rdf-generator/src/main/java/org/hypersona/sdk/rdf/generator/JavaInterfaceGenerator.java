@@ -24,11 +24,12 @@ public class JavaInterfaceGenerator {
 
     private static final Logger LOG = Logger.getLogger(JavaInterfaceGenerator.class.getName());
 
-    private static final ClassName RDF_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Rdf");
-    private static final ClassName TYPE_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Type");
-    private static final ClassName PREDICATE_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Predicate");
-    private static final ClassName ID_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "Id");
-    private static final ClassName JSON_LD_CONTEXT_ANNOTATION = ClassName.get("org.hypersona.sdk.rdf.reader.annotations", "JsonLdContext");
+    public static final String PACKAGE_NAME = "org.hypersona.sdk.rdf.proxy.annotations";
+    private static final ClassName RDF_ANNOTATION = ClassName.get(PACKAGE_NAME, "Rdf");
+    private static final ClassName TYPE_ANNOTATION = ClassName.get(PACKAGE_NAME, "Type");
+    private static final ClassName PREDICATE_ANNOTATION = ClassName.get(PACKAGE_NAME, "Predicate");
+    private static final ClassName ID_ANNOTATION = ClassName.get(PACKAGE_NAME, "Id");
+    private static final ClassName JSON_LD_CONTEXT_ANNOTATION = ClassName.get(PACKAGE_NAME, "JsonLdContext");
 
     private static final Map<String, TypeName> XSD_TYPE_MAP = Map.of(
             HsdVocabulary.XSD_STRING, TypeName.get(String.class),

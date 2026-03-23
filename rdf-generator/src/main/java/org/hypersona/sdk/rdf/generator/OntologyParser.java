@@ -8,7 +8,7 @@ import org.eclipse.rdf4j.rio.RDFFormat;
 import org.eclipse.rdf4j.rio.Rio;
 import org.hypersona.sdk.rdf.generator.ontology.*;
 import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
-import org.hypersona.sdk.rdf.reader.RdfReader;
+import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Parses RDF ontology files into {@link ParsedOntology} using {@link RdfReader} proxy binding.
+ * Parses RDF ontology files into {@link ParsedOntology} using {@link RdfProxy} proxy binding.
  */
 public class OntologyParser {
 
@@ -58,13 +58,13 @@ public class OntologyParser {
 
     private List<HsdShape> extractShapes(Model model) {
         return findSubjects(model, HsdVocabulary.SHAPE).stream()
-                .map(subject -> new RdfReader(model, subject).as(HsdShape.class))
+                .map(subject -> new RdfProxy(model, subject).as(HsdShape.class))
                 .toList();
     }
 
     private List<HsdEnumeration> extractEnumerations(Model model) {
         return findSubjects(model, HsdVocabulary.ENUMERATION).stream()
-                .map(subject -> new RdfReader(model, subject).as(HsdEnumeration.class))
+                .map(subject -> new RdfProxy(model, subject).as(HsdEnumeration.class))
                 .toList();
     }
 

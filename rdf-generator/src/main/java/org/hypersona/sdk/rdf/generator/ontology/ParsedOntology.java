@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Container for parsed ontology data: shapes and enumerations backed by RdfReader proxies.
+ * Container for parsed ontology data: shapes and enumerations backed by RdfProxy proxies.
  */
 public record ParsedOntology(List<HsdShape> shapes, List<HsdEnumeration> enumerations) {
 
