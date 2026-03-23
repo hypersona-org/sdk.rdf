@@ -19,7 +19,7 @@ subprojects {
     pluginManager.withPlugin("java") {
         configure<JavaPluginExtension> {
             toolchain {
-                languageVersion = JavaLanguageVersion.of(21)
+                languageVersion = JavaLanguageVersion.of(25)
             }
         }
 
