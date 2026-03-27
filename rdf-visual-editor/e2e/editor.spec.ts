@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'fs'
-import { join } from 'path'
+import { dirname, join } from 'path'
+import { fileURLToPath } from 'url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -196,7 +200,7 @@ test.describe('RDF Visual Editor', () => {
     await expect(page.locator('.shape-node .no-props')).toBeVisible()
 
     // Click "+ Add" in the properties section
-    await page.locator('.sidebar').getByText('+ Add').click()
+    await page.locator('.sidebar').getByText('+ Add', { exact: true }).click()
 
     // Property should appear in both sidebar and node
     await expect(page.locator('.shape-node .prop-row')).toHaveCount(1)
