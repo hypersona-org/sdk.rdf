@@ -1,55 +1,51 @@
 <template>
   <div class="shape-editor">
     <div class="editor-header">
-      <span class="editor-badge">Shape</span>
+      <span class="editor-type-pill">Shape</span>
       <span class="editor-title">{{ shape.name }}</span>
-      <button @click="onDelete" class="delete-btn" title="Delete shape">&#x1F5D1;</button>
+      <HTooltip content="Delete shape" placement="bottom">
+        <HButton variant="icon" aria-label="Delete shape" @click="confirmDeleteVisible = true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </HButton>
+      </HTooltip>
     </div>
 
     <div class="editor-body">
       <!-- Basic fields -->
       <section class="section">
-        <div class="form-row">
-          <label class="form-label">Name</label>
-          <input v-model="name" class="form-input" @change="saveBasic" placeholder="ShapeName" />
-        </div>
-        <div class="form-row">
-          <label class="form-label">Shape IRI</label>
-          <input class="form-input font-mono text-xs text-gray-500" :value="shape.id" readonly />
-        </div>
-        <div class="form-row">
-          <label class="form-label">Target class</label>
-          <input v-model="targetClass" class="form-input font-mono text-xs" @change="saveBasic" placeholder="https://example.org/MyClass" />
-        </div>
-        <div class="form-row">
-          <label class="form-label">Extends</label>
-          <select v-model="extendsShape" class="form-select" @change="saveBasic">
-            <option value="">— none —</option>
-            <option v-for="s in otherShapes" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
-        </div>
+        <HInput v-model="name" label="Name" placeholder="ShapeName" @change="saveBasic" />
+        <HInput :model-value="shape.id" label="Shape IRI" disabled class="font-mono-input" />
+        <HInput v-model="targetClass" label="Target class" placeholder="https://example.org/MyClass" @change="saveBasic" />
+        <HSelect
+          v-model="extendsShape"
+          label="Extends"
+          :options="extendsOptions"
+          placeholder="— none —"
+          @change="saveBasic"
+        />
       </section>
 
       <!-- JSON-LD contexts -->
       <section class="section">
-        <div class="section-title">JSON-LD Contexts</div>
+        <HHeading :level="6" class="section-title">JSON-LD Contexts</HHeading>
         <div v-for="(_ctx, i) in jsonLdContexts" :key="i" class="context-row">
-          <input
+          <HInput
             v-model="jsonLdContexts[i]"
-            class="form-input font-mono text-xs"
-            @change="saveContexts"
             placeholder="https://example.org/context.jsonld"
+            @change="saveContexts"
           />
-          <button @click="removeContext(i)" class="icon-btn text-red-400">&#x2715;</button>
+          <HTooltip content="Remove context" placement="left">
+            <HButton variant="icon" aria-label="Remove context" @click="removeContext(i)">&#x2715;</HButton>
+          </HTooltip>
         </div>
-        <button @click="addContext" class="add-btn">+ Add context</button>
+        <HButton variant="ghost" size="sm" @click="addContext">+ Add context</HButton>
       </section>
 
       <!-- Properties -->
       <section class="section">
-        <div class="section-title flex items-center justify-between">
-          <span>Properties ({{ shape.properties.length }})</span>
-          <button @click="onAddProperty" class="add-btn">+ Add</button>
+        <div class="section-header">
+          <HHeading :level="6" class="section-title">Properties ({{ shape.properties.length }})</HHeading>
+          <HButton variant="ghost" size="sm" @click="onAddProperty">+ Add</HButton>
         </div>
         <PropertyEditor
           v-for="prop in shape.properties"
@@ -62,19 +58,32 @@
         />
       </section>
     </div>
+
+    <ConfirmDialog
+      v-model="confirmDeleteVisible"
+      title="Delete shape"
+      :message="`Delete shape &quot;${shape.name}&quot;? This cannot be undone.`"
+      confirm-label="Delete"
+      confirm-variant="danger"
+      @confirm="store.removeShape(shape.id)"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { HButton, HInput, HSelect, HHeading, HTooltip } from '@thundr-be/hypersona-ui'
 import { useOntologyStore } from '../store/ontology'
 import type { HsdShape } from '../model/types'
 import PropertyEditor from './PropertyEditor.vue'
+import ConfirmDialog from './ConfirmDialog.vue'
 import { XSD } from '../model/constants'
 
 const props = defineProps<{ shape: HsdShape }>()
 
 const store = useOntologyStore()
+
+const confirmDeleteVisible = ref(false)
 
 // Local editable state
 const name = ref(props.shape.name)
@@ -90,8 +99,10 @@ watch(() => props.shape, (s) => {
   jsonLdContexts.value = [...s.jsonLdContexts]
 }, { deep: true })
 
-const otherShapes = computed(() =>
-  store.shapeList.filter(s => s.id !== props.shape.id)
+const extendsOptions = computed(() =>
+  store.shapeList
+    .filter(s => s.id !== props.shape.id)
+    .map(s => ({ label: s.name, value: s.id }))
 )
 
 function saveBasic() {
@@ -126,39 +137,38 @@ function onAddProperty() {
     maxCount: 1,
   })
 }
-
-function onDelete() {
-  if (confirm(`Delete shape "${props.shape.name}"?`)) {
-    store.removeShape(props.shape.id)
-  }
-}
 </script>
 
 <style scoped>
-.shape-editor { @apply flex flex-col h-full; }
+.shape-editor { display: flex; flex-direction: column; height: 100%; }
 .editor-header {
-  @apply flex items-center gap-2 bg-blue-700 text-white px-4 py-2 shrink-0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #1d4ed8;
+  color: white;
+  padding: 0.5rem 1rem;
+  flex-shrink: 0;
 }
-.editor-badge {
-  @apply text-xs bg-blue-500 px-1.5 py-0.5 rounded font-medium uppercase tracking-wide;
+.editor-type-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
-.editor-title  { @apply flex-1 font-semibold truncate; }
-.delete-btn    { @apply ml-auto text-blue-200 hover:text-white cursor-pointer text-base; }
+.editor-title { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.editor-body   { @apply flex-1 overflow-y-auto p-3 space-y-4; }
-.section       { @apply space-y-2; }
-.section-title { @apply text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1; }
+.editor-body { flex: 1; overflow-y: auto; padding: 0.75rem; display: flex; flex-direction: column; gap: 1rem; }
+.section { display: flex; flex-direction: column; gap: 0.5rem; }
+.section-title { margin: 0 0 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; }
+.section-header { display: flex; align-items: center; justify-content: space-between; }
 
-.form-row      { @apply flex items-center gap-2; }
-.form-label    { @apply text-xs text-gray-600 w-24 shrink-0; }
-.form-input {
-  @apply flex-1 border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400;
-}
-.form-select {
-  @apply flex-1 border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white;
-}
-
-.context-row   { @apply flex items-center gap-2; }
-.icon-btn      { @apply text-sm hover:opacity-80 cursor-pointer; }
-.add-btn       { @apply text-xs text-blue-600 hover:text-blue-800 cursor-pointer font-medium; }
+.context-row { display: flex; align-items: center; gap: 0.5rem; }
+.font-mono-input :deep(input) { font-family: monospace; font-size: 0.75rem; color: #6b7280; }
 </style>

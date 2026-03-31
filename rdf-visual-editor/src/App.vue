@@ -34,8 +34,8 @@
         <!-- Empty state hint -->
         <div v-if="nodes.length === 0" class="empty-hint">
           <div class="empty-icon">&#x1F5C2;</div>
-          <p class="empty-title">No shapes yet</p>
-          <p class="empty-sub">Use the toolbar to <strong>Import</strong> a .ttl file or load the <strong>Demo</strong>, then add shapes and enumerations.</p>
+          <HHeading :level="4" class="empty-title">No shapes yet</HHeading>
+          <HText class="empty-sub">Use the toolbar to <strong>Import</strong> a .ttl file or load the <strong>Demo</strong>, then add shapes and enumerations.</HText>
         </div>
       </div>
 
@@ -65,6 +65,7 @@ import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 
+import { HHeading, HText } from '@thundr-be/hypersona-ui'
 import Toolbar from './panels/Toolbar.vue'
 import ShapeEditor from './panels/ShapeEditor.vue'
 import EnumerationEditor from './panels/EnumerationEditor.vue'
@@ -134,6 +135,8 @@ function minimapNodeColor(node: { type?: string }): string {
 </style>
 
 <style scoped>
+@reference "tailwindcss";
+
 .app-shell {
   @apply flex flex-col h-screen w-screen overflow-hidden font-sans;
 }

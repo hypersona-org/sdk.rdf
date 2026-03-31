@@ -10,7 +10,7 @@
 
     <!-- Header -->
     <div class="node-header">
-      <span class="node-type-badge">Enum</span>
+      <span class="node-type-pill">Enum</span>
       <span class="node-title">{{ enumeration.name }}</span>
     </div>
 
@@ -36,6 +36,7 @@
 import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 import type { NodeProps } from '@vue-flow/core'
+
 import { useOntologyStore } from '../store/ontology'
 import type { HsdEnumeration } from '../model/types'
 
@@ -58,18 +59,30 @@ function onDblClick() {
 </script>
 
 <style scoped>
+@reference "tailwindcss";
+@reference "../style.css";
+
 .enum-node {
-  @apply bg-emerald-50 border-2 border-emerald-400 rounded-lg shadow-md min-w-[180px] max-w-[280px] text-sm font-sans;
+  @apply bg-enumeration-bg border-2 border-enumeration-border rounded-lg shadow-md min-w-[180px] max-w-[280px] text-sm font-sans;
   transition: box-shadow 0.15s, border-color 0.15s;
 }
 .enum-node.selected {
-  @apply border-emerald-700 shadow-lg ring-2 ring-emerald-300;
+  @apply border-enumeration-header shadow-lg ring-2 ring-enumeration-border;
 }
 .node-header {
-  @apply bg-emerald-700 text-white px-3 py-1.5 rounded-t-md flex items-center gap-2;
+  @apply bg-enumeration-header text-white px-3 py-1.5 rounded-t-md flex items-center gap-2;
 }
-.node-type-badge {
-  @apply text-xs bg-emerald-500 px-1.5 py-0.5 rounded font-medium uppercase tracking-wide;
+.node-type-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
 .node-title {
   @apply font-semibold truncate;

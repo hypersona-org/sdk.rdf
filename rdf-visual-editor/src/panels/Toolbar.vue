@@ -1,64 +1,74 @@
 <template>
-  <div class="toolbar">
-    <!-- Brand -->
-    <div class="brand">
-      <span class="brand-icon">&#x1F5C2;</span>
-      <span class="brand-text">RDF Visual Editor</span>
+  <HNav :fixed="false">
+    <template #logo>
+      <HLogo variant="full" size="md" service="schemahub" color-scheme="light" />
+    </template>
+
+    <!-- Center: file operations and add actions -->
+    <div class="toolbar-center">
+      <!-- Import -->
+      <HButton variant="ghost" size="sm" @click="triggerFileInput" title="Import Turtle file">
+        <span>&#x1F4C2;</span>
+        <span>Import .ttl</span>
+      </HButton>
+      <input ref="fileInputRef" type="file" accept=".ttl,.turtle" class="hidden" @change="onFileImport" />
+
+      <!-- Load demo -->
+      <HButton variant="ghost" size="sm" @click="loadDemo" title="Load sample ontology">
+        Demo
+      </HButton>
+
+      <div class="toolbar-divider" />
+
+      <!-- Add shape -->
+      <HButton variant="primary" size="sm" @click="addShape" title="Add new shape">
+        <span>&#x2795;</span>
+        <span>Shape</span>
+      </HButton>
+
+      <!-- Add enumeration -->
+      <HButton variant="secondary" size="sm" @click="addEnumeration" title="Add new enumeration">
+        <span>&#x2795;</span>
+        <span>Enum</span>
+      </HButton>
+
+      <div class="toolbar-divider" />
+
+      <HBadge variant="grey">
+        {{ store.shapeList.length }} shapes &middot; {{ store.enumerationList.length }} enums
+      </HBadge>
     </div>
 
-    <div class="toolbar-divider" />
+    <template #actions>
+      <!-- Clear -->
+      <HButton variant="danger" size="sm" @click="onClear" title="Clear canvas">
+        Clear
+      </HButton>
 
-    <!-- Import -->
-    <label class="toolbar-btn" title="Import Turtle file">
-      <input type="file" accept=".ttl,.turtle" class="hidden" @change="onFileImport" />
-      <span>&#x1F4C2;</span>
-      <span>Import .ttl</span>
-    </label>
+      <div class="toolbar-divider" />
 
-    <!-- Load demo -->
-    <button class="toolbar-btn-secondary" @click="loadDemo" title="Load sample ontology">
-      Demo
-    </button>
+      <!-- Export -->
+      <HButton variant="warm" size="sm" @click="exportTurtle" title="Export to Turtle file">
+        <span>&#x1F4BE;</span>
+        <span>Export .ttl</span>
+      </HButton>
+    </template>
+  </HNav>
 
-    <div class="toolbar-divider" />
-
-    <!-- Add shape -->
-    <button class="toolbar-btn-blue" @click="addShape" title="Add new shape">
-      <span>&#x2795;</span>
-      <span>Shape</span>
-    </button>
-
-    <!-- Add enumeration -->
-    <button class="toolbar-btn-green" @click="addEnumeration" title="Add new enumeration">
-      <span>&#x2795;</span>
-      <span>Enum</span>
-    </button>
-
-    <div class="toolbar-divider" />
-
-    <!-- Stats -->
-    <span class="stats-text">
-      {{ store.shapeList.length }} shapes &middot; {{ store.enumerationList.length }} enums
-    </span>
-
-    <div class="flex-1" />
-
-    <!-- Clear -->
-    <button class="toolbar-btn-secondary text-red-500 hover:text-red-700" @click="onClear" title="Clear canvas">
-      Clear
-    </button>
-
-    <div class="toolbar-divider" />
-
-    <!-- Export -->
-    <button class="toolbar-btn-export" @click="exportTurtle" title="Export to Turtle file">
-      <span>&#x1F4BE;</span>
-      <span>Export .ttl</span>
-    </button>
-  </div>
+  <!-- Toast for errors -->
+  <HToast
+    v-if="toastMessage"
+    v-model="toastVisible"
+    :message="toastMessage"
+    :variant="toastVariant"
+    position="top-right"
+    @update:model-value="onToastClose"
+  />
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+import { HNav, HButton, HBadge, HToast, HLogo } from '@thundr-be/hypersona-ui'
 import { useOntologyStore } from '../store/ontology'
 
 const store = useOntologyStore()
@@ -68,7 +78,32 @@ const emit = defineEmits<{
   added: [id: string]
 }>()
 
+// ── Toast state ──────────────────────────────────────────────────────────────
+
+const toastMessage = ref('')
+const toastVariant = ref<'error' | 'success' | 'info' | 'warning'>('error')
+const toastVisible = ref(false)
+
+function showToast(message: string, variant: 'error' | 'success' | 'info' | 'warning' = 'error') {
+  toastMessage.value = message
+  toastVariant.value = variant
+  toastVisible.value = true
+}
+
+function onToastClose(value: boolean) {
+  if (!value) {
+    toastVisible.value = false
+    toastMessage.value = ''
+  }
+}
+
 // ── Import ──────────────────────────────────────────────────────────────────
+
+const fileInputRef = ref<HTMLInputElement | null>(null)
+
+function triggerFileInput() {
+  fileInputRef.value?.click()
+}
 
 async function onFileImport(event: Event) {
   const input = event.target as HTMLInputElement
@@ -79,7 +114,7 @@ async function onFileImport(event: Event) {
     await store.importFromTurtle(text)
     emit('imported')
   } catch (err) {
-    alert(`Import failed: ${(err as Error).message}`)
+    showToast(`Import failed: ${(err as Error).message}`)
   }
   // Reset input so the same file can be re-imported
   input.value = ''
@@ -93,7 +128,7 @@ async function loadDemo() {
     await store.importFromTurtle(text)
     emit('imported')
   } catch (err) {
-    alert(`Failed to load demo: ${(err as Error).message}`)
+    showToast(`Failed to load demo: ${(err as Error).message}`)
   }
 }
 
@@ -133,28 +168,6 @@ function onClear() {
 </script>
 
 <style scoped>
-.toolbar {
-  @apply flex items-center gap-2 px-4 py-2 bg-white border-b border-gray-200 shadow-sm h-12 shrink-0 select-none;
-}
-.brand         { @apply flex items-center gap-1.5 font-semibold text-gray-800; }
-.brand-icon    { @apply text-lg; }
-.brand-text    { @apply text-sm; }
-.toolbar-divider { @apply w-px h-6 bg-gray-200 mx-1; }
-.stats-text    { @apply text-xs text-gray-400; }
-
-.toolbar-btn {
-  @apply flex items-center gap-1 px-2.5 py-1.5 rounded text-sm text-gray-600 hover:bg-gray-100 cursor-pointer transition-colors;
-}
-.toolbar-btn-secondary {
-  @apply px-2.5 py-1.5 rounded text-sm text-gray-600 hover:bg-gray-100 cursor-pointer transition-colors;
-}
-.toolbar-btn-blue {
-  @apply flex items-center gap-1 px-2.5 py-1.5 rounded text-sm bg-blue-50 text-blue-700 hover:bg-blue-100 cursor-pointer transition-colors font-medium;
-}
-.toolbar-btn-green {
-  @apply flex items-center gap-1 px-2.5 py-1.5 rounded text-sm bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer transition-colors font-medium;
-}
-.toolbar-btn-export {
-  @apply flex items-center gap-1 px-3 py-1.5 rounded text-sm bg-gray-800 text-white hover:bg-gray-700 cursor-pointer transition-colors font-medium;
-}
+.toolbar-center { display: flex; align-items: center; gap: 0.5rem; }
+.toolbar-divider { width: 1px; height: 1.5rem; background: var(--color-gray-200, #e5e7eb); margin: 0 0.25rem; }
 </style>

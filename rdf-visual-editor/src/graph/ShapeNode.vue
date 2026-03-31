@@ -12,7 +12,7 @@
 
     <!-- Header -->
     <div class="node-header">
-      <span class="node-type-badge">Shape</span>
+      <span class="node-type-pill">Shape</span>
       <span class="node-title">{{ shape.name }}</span>
     </div>
 
@@ -40,9 +40,9 @@
       >
         <span class="prop-name" :title="prop.pathIri">{{ prop.name }}</span>
         <span class="prop-type" :title="propTypeTitle(prop)">{{ propTypeLabel(prop) }}</span>
-        <span class="prop-cardinality" :class="cardinalityClass(prop)">
+        <HBadge :variant="cardinalityBadgeVariant(prop)" class="prop-cardinality-badge">
           {{ cardinalityLabel(prop) }}
-        </span>
+        </HBadge>
       </div>
     </div>
   </div>
@@ -52,9 +52,11 @@
 import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 import type { NodeProps } from '@vue-flow/core'
+import { HBadge } from '@thundr-be/hypersona-ui'
+// HBadge is only used for cardinality badges in the prop rows (light background)
 import { useOntologyStore } from '../store/ontology'
 import type { HsdShape, HsdProperty } from '../model/types'
-import { isRequired, isMultiValued, isLiteral, isNestedShape, isEnumeration, cardinalityLabel } from '../model/types'
+import { isMultiValued, isRequired, isLiteral, isNestedShape, isEnumeration, cardinalityLabel } from '../model/types'
 import { localName, XSD_LABELS } from '../model/constants'
 
 interface ShapeNodeData {
@@ -96,26 +98,38 @@ function propTypeTitle(prop: HsdProperty): string {
   return prop.pathIri ?? prop.id
 }
 
-function cardinalityClass(prop: HsdProperty): string {
-  if (isMultiValued(prop)) return 'card-list'
-  if (isRequired(prop)) return 'card-required'
-  return 'card-optional'
+function cardinalityBadgeVariant(prop: HsdProperty): 'peach' | 'purple' | 'grey' {
+  if (isMultiValued(prop)) return 'purple'
+  if (isRequired(prop)) return 'peach'
+  return 'grey'
 }
 </script>
 
 <style scoped>
+@reference "tailwindcss";
+@reference "../style.css";
+
 .shape-node {
-  @apply bg-blue-50 border-2 border-blue-400 rounded-lg shadow-md min-w-[220px] max-w-[320px] text-sm font-sans;
+  @apply bg-shape-bg border-2 border-shape-border rounded-lg shadow-md min-w-[220px] max-w-[320px] text-sm font-sans;
   transition: box-shadow 0.15s, border-color 0.15s;
 }
 .shape-node.selected {
-  @apply border-blue-700 shadow-lg ring-2 ring-blue-300;
+  @apply border-shape-header shadow-lg ring-2 ring-shape-border;
 }
 .node-header {
-  @apply bg-blue-700 text-white px-3 py-1.5 rounded-t-md flex items-center gap-2;
+  @apply bg-shape-header text-white px-3 py-1.5 rounded-t-md flex items-center gap-2;
 }
-.node-type-badge {
-  @apply text-xs bg-blue-500 px-1.5 py-0.5 rounded font-medium uppercase tracking-wide;
+.node-type-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
 .node-title {
   @apply font-semibold truncate;
@@ -144,10 +158,7 @@ function cardinalityClass(prop: HsdProperty): string {
 .prop-type {
   @apply text-xs text-gray-500 font-mono truncate max-w-[80px];
 }
-.prop-cardinality {
-  @apply text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0;
+.prop-cardinality-badge {
+  @apply shrink-0;
 }
-.card-required { @apply bg-red-100 text-red-700; }
-.card-optional { @apply bg-gray-100 text-gray-600; }
-.card-list     { @apply bg-purple-100 text-purple-700; }
 </style>
