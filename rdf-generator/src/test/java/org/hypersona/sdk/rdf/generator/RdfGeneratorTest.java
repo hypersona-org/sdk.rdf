@@ -26,7 +26,7 @@ class RdfGeneratorTest {
             Files.copy(in, sourceDir.resolve("sample.ttl"));
         }
 
-        var generator = new RdfGenerator(PACKAGE, true);
+        var generator = new RdfGenerator(PACKAGE, true, false);
         var model = generator.generate(sourceDir, outputDir, contextDir);
 
         assertThat(model.shapes()).hasSize(2);
@@ -52,7 +52,7 @@ class RdfGeneratorTest {
             Files.copy(in, sourceDir.resolve("sample.ttl"));
         }
 
-        var generator = new RdfGenerator(PACKAGE, false);
+        var generator = new RdfGenerator(PACKAGE, false, false);
         generator.generate(sourceDir, outputDir, contextDir);
 
         // Java interfaces generated
@@ -74,7 +74,7 @@ class RdfGeneratorTest {
         // Create non-matching file (should be ignored)
         Files.writeString(sourceDir.resolve("readme.txt"), "ignore me");
 
-        var generator = new RdfGenerator(PACKAGE, false);
+        var generator = new RdfGenerator(PACKAGE, false, false);
         var model = generator.generate(sourceDir, tempDir.resolve("java"), tempDir.resolve("ctx"));
 
         // Should have parsed shapes from the .ttl file only
@@ -83,7 +83,7 @@ class RdfGeneratorTest {
 
     @Test
     void throwsOnNonExistentSourceDir(@TempDir Path tempDir) {
-        var generator = new RdfGenerator(PACKAGE, true);
+        var generator = new RdfGenerator(PACKAGE, true, false);
         var nonExistent = tempDir.resolve("does-not-exist");
 
         assertThatThrownBy(() -> generator.generate(nonExistent, tempDir.resolve("out"), tempDir.resolve("ctx")))
@@ -103,7 +103,7 @@ class RdfGeneratorTest {
             Files.copy(in, sourceDir.resolve("extended.ttl"));
         }
 
-        var generator = new RdfGenerator(PACKAGE, true);
+        var generator = new RdfGenerator(PACKAGE, true, false);
         var model = generator.generate(sourceDir, tempDir.resolve("java"), tempDir.resolve("ctx"));
 
         // sample has 2 shapes + extended has 3 shapes = 5 total

@@ -40,9 +40,11 @@ public class JavaInterfaceGenerator {
     );
 
     private final String packageName;
+    private final boolean generateSetters;
 
-    public JavaInterfaceGenerator(String packageName) {
+    public JavaInterfaceGenerator(String packageName, boolean generateSetters) {
         this.packageName = packageName;
+        this.generateSetters = generateSetters;
     }
 
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
@@ -113,6 +115,14 @@ public class JavaInterfaceGenerator {
                     interfaceBuilder.addMethod(generatePropertyMethod(prop, path, shapeIndex)));
         }
 
+        // Setter methods (only when generateSetters is enabled)
+        if (generateSetters) {
+            for (var prop : shape.properties()) {
+                prop.pathIri().ifPresent(path ->
+                        interfaceBuilder.addMethod(generateSetterMethod(prop, path, shapeIndex)));
+            }
+        }
+
         // void validate() — default no-op; callers may override for domain validation
         interfaceBuilder.addMethod(MethodSpec.methodBuilder("validate")
                 .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
@@ -145,6 +155,24 @@ public class JavaInterfaceGenerator {
 
         method.returns(returnType);
         return method.build();
+    }
+
+    private MethodSpec generateSetterMethod(HsdPropertyDef prop, String pathIri,
+                                             Map<String, HsdShape> shapeIndex) {
+        var baseType = resolveBaseType(prop, shapeIndex);
+        TypeName paramType = prop.isMultiValued()
+                ? ParameterizedTypeName.get(ClassName.get(List.class), baseType.box())
+                : baseType;
+        var name = prop.name();
+        var setterName = "set" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return MethodSpec.methodBuilder(setterName)
+                .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                .addAnnotation(AnnotationSpec.builder(PREDICATE_ANNOTATION)
+                        .addMember("value", "$S", pathIri)
+                        .build())
+                .returns(void.class)
+                .addParameter(paramType, name)
+                .build();
     }
 
     private TypeName resolveBaseType(HsdPropertyDef prop, Map<String, HsdShape> shapeIndex) {

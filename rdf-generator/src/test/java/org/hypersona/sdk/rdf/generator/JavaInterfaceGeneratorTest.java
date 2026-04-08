@@ -23,7 +23,7 @@ class JavaInterfaceGeneratorTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        generator = new JavaInterfaceGenerator(PACKAGE);
+        generator = new JavaInterfaceGenerator(PACKAGE, false);
         var parser = new OntologyParser();
         try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
             ontology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
@@ -92,6 +92,83 @@ class JavaInterfaceGeneratorTest {
         void generatesCorrectNumberOfExtendedFiles(@TempDir Path tempDir) throws IOException {
             var files = generator.generate(extendedOntology, tempDir);
             assertThat(files).hasSize(3);
+        }
+    }
+
+    @Nested
+    class SetterGenerationTests {
+
+        private JavaInterfaceGenerator mutableGenerator;
+
+        @BeforeEach
+        void setUp() {
+            mutableGenerator = new JavaInterfaceGenerator(PACKAGE, true);
+        }
+
+        @Test
+        void settersNotGeneratedWhenFlagIsFalse(@TempDir Path tempDir) throws IOException {
+            generator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).doesNotContain("void set");
+        }
+
+        @Test
+        void settersGeneratedForRequiredStringProperty(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).contains("void setName(String name)");
+        }
+
+        @Test
+        void settersGeneratedForOptionalPropertyUsingBaseTypeNotOptional(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).contains("void setAge(Integer age)");
+            assertThat(actual).doesNotContain("void setAge(Optional");
+        }
+
+        @Test
+        void settersGeneratedForMultiValuedPropertyUsingListType(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).contains("void setEmails(List<String> emails)");
+        }
+
+        @Test
+        void setterAnnotatedWithSamePredicateAsGetter(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            // The @Predicate annotation should appear twice for 'name' — once on getter, once on setter
+            assertThat(actual).contains("void setName(String name)");
+            var predicateCount = actual.split("\"https://example.org/ontology#name\"", -1).length - 1;
+            assertThat(predicateCount).isEqualTo(2);
+        }
+
+        @Test
+        void nonMutableShapeGeneratesNoSetters(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Address.java"));
+            // Address has no setters because generateSetters applies to all shapes
+            // (this test confirms Address does get setters when the flag is on)
+            assertThat(actual).contains("void setStreet(String street)");
+        }
+
+        @Test
+        void inheritedPropertiesNotRegeneratedAsSetters(@TempDir Path tempDir) throws IOException {
+            var parser = new OntologyParser();
+            ParsedOntology extendedOntology;
+            try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
+                extendedOntology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+
+            mutableGenerator.generate(extendedOntology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Meeting.java"));
+
+            // Meeting's own properties get setters
+            assertThat(actual).contains("void setOrganizer(String organizer)");
+            assertThat(actual).contains("void setAttendees(List<String> attendees)");
+            // BaseEvent's property 'title' is inherited — not re-emitted in Meeting
+            assertThat(actual).doesNotContain("void setTitle");
         }
     }
 

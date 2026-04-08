@@ -32,6 +32,9 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
     @Input
     public abstract Property<String> getDefaultPackage();
 
+    @Input
+    public abstract Property<Boolean> getGenerateSetters();
+
     @TaskAction
     public void generate() throws IOException {
         var packageName = getDefaultPackage().get();
@@ -42,7 +45,8 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
                 ? getContextDir().get().getAsFile().toPath()
                 : outputDir;
 
-        var generator = new RdfGenerator(packageName, generateContexts);
+        var generateSetters = getGenerateSetters().get();
+        var generator = new RdfGenerator(packageName, generateContexts, generateSetters);
         var model = generator.generate(sourceDir, outputDir, contextDir);
 
         getLogger().lifecycle("RDF Generator: generated {} interface(s) and {} enumeration(s) from {}",

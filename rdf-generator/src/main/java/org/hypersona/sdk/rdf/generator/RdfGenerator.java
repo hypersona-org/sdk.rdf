@@ -19,9 +19,9 @@ public class RdfGenerator {
     private final JsonLdContextGenerator contextGenerator;
     private final boolean generateJsonLdContexts;
 
-    public RdfGenerator(String packageName, boolean generateJsonLdContexts) {
+    public RdfGenerator(String packageName, boolean generateJsonLdContexts, boolean generateSetters) {
         this.parser = new OntologyParser();
-        this.interfaceGenerator = new JavaInterfaceGenerator(packageName);
+        this.interfaceGenerator = new JavaInterfaceGenerator(packageName, generateSetters);
         this.contextGenerator = new JsonLdContextGenerator();
         this.generateJsonLdContexts = generateJsonLdContexts;
     }

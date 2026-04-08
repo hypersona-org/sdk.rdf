@@ -218,6 +218,50 @@ class RdfGeneratorPluginFunctionalTest {
     }
 
     @Test
+    void generateSettersFlagProducesSetterMethods() throws IOException {
+        writeOntology();
+        writeBuildFile("""
+                plugins {
+                    id 'java'
+                    id 'org.hypersona.sdk.rdf-generator'
+                }
+                rdfGenerator {
+                    defaultPackage = 'com.example.domain'
+                    generateSetters = true
+                }
+                """);
+
+        var result = runner("generateRdfInterfaces").build();
+
+        assertThat(result.task(":generateRdfInterfaces").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+
+        var personJava = Files.readString(
+                projectDir.resolve("build/generated/sources/rdf/com/example/domain/Person.java"));
+        assertThat(personJava).contains("void setName(String name)");
+        assertThat(personJava).contains("void setAge(Integer age)");
+    }
+
+    @Test
+    void generateSettersFalseByDefaultProducesNoSetters() throws IOException {
+        writeOntology();
+        writeBuildFile("""
+                plugins {
+                    id 'java'
+                    id 'org.hypersona.sdk.rdf-generator'
+                }
+                rdfGenerator {
+                    defaultPackage = 'com.example.domain'
+                }
+                """);
+
+        runner("generateRdfInterfaces").build();
+
+        var personJava = Files.readString(
+                projectDir.resolve("build/generated/sources/rdf/com/example/domain/Person.java"));
+        assertThat(personJava).doesNotContain("void set");
+    }
+
+    @Test
     void failsGracefullyWhenSourceDirMissing() throws IOException {
         writeBuildFile("""
                 plugins {

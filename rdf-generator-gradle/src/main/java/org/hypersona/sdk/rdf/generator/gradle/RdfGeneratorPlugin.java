@@ -29,6 +29,7 @@ public class RdfGeneratorPlugin implements Plugin<Project> {
                 project.getLayout().getBuildDirectory().dir("generated/resources/rdf"));
         extension.getGenerateJsonLdContext().convention(true);
         extension.getDefaultPackage().convention("org.example.domain");
+        extension.getGenerateSetters().convention(false);
 
         var generateTask = project.getTasks().register("generateRdfInterfaces",
                 GenerateRdfInterfacesTask.class, task -> {
@@ -39,6 +40,7 @@ public class RdfGeneratorPlugin implements Plugin<Project> {
                     task.getContextDir().set(extension.getContextDir());
                     task.getGenerateJsonLdContext().set(extension.getGenerateJsonLdContext());
                     task.getDefaultPackage().set(extension.getDefaultPackage());
+                    task.getGenerateSetters().set(extension.getGenerateSetters());
                 });
 
         // Wire generated sources into main source set when Java plugin is present
