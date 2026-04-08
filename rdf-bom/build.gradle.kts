@@ -11,6 +11,7 @@ dependencies {
     constraints {
         api(project(":rdf"))
         api(project(":quarkus-rest"))
+        api(project(":quarkus-rdf"))
         api(project(":rdf-generator-vocabulary"))
         api(project(":rdf-generator"))
     }

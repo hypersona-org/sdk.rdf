@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.quarkus;
 
+import jakarta.enterprise.inject.Instance;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.ws.rs.core.MultivaluedHashMap;
@@ -30,6 +31,8 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class RdfMessageBodyWriterTest {
 
@@ -58,7 +61,14 @@ class RdfMessageBodyWriterTest {
 			new RdfToJsonLdConverter(null)
 	);
 
-	private final RdfMessageBodyWriter writer = new RdfMessageBodyWriter(bodyHandler, null);
+	@SuppressWarnings("unchecked")
+	private static Instance<JsonLdContextResolver> noResolverInstance() {
+		Instance<JsonLdContextResolver> noResolver = mock(Instance.class);
+		when(noResolver.isUnsatisfied()).thenReturn(true);
+		return noResolver;
+	}
+
+	private final RdfMessageBodyWriter writer = new RdfMessageBodyWriter(bodyHandler, noResolverInstance());
 
 	private static Model parseRdf(byte[] data, RDFFormat format) {
 		try {
@@ -223,7 +233,7 @@ class RdfMessageBodyWriterTest {
 
 		@Test
 		void annotationContextFramesJsonLdWithShortKeys() throws Exception {
-			var writerWithContext = new RdfMessageBodyWriter(contextAwareHandler, null);
+			var writerWithContext = new RdfMessageBodyWriter(contextAwareHandler, noResolverInstance());
 			var proxy = createSchemaOrgProxy();
 
 			var json = writeAsJsonLd(writerWithContext, proxy, SchemaOrgPerson.class);
@@ -233,8 +243,12 @@ class RdfMessageBodyWriterTest {
 
 		@Test
 		void resolverOverridesAnnotationContext() throws Exception {
-			JsonLdContextResolver resolver = rdfType -> new String[]{ContextUris.SCHEMA_ORG};
-			var writerWithResolver = new RdfMessageBodyWriter(contextAwareHandler, resolver);
+			JsonLdContextResolver mockResolver = rdfType -> new String[]{ContextUris.SCHEMA_ORG};
+			@SuppressWarnings("unchecked")
+			Instance<JsonLdContextResolver> resolverInstance = mock(Instance.class);
+			when(resolverInstance.isUnsatisfied()).thenReturn(false);
+			when(resolverInstance.get()).thenReturn(mockResolver);
+			var writerWithResolver = new RdfMessageBodyWriter(contextAwareHandler, resolverInstance);
 			var proxy = createSchemaOrgProxy();
 
 			var json = writeAsJsonLd(writerWithResolver, proxy, SchemaOrgPerson.class);
@@ -244,8 +258,12 @@ class RdfMessageBodyWriterTest {
 
 		@Test
 		void resolverReturningNullFallsBackToAnnotation() throws Exception {
-			JsonLdContextResolver nullResolver = rdfType -> null;
-			var writerWithNullResolver = new RdfMessageBodyWriter(contextAwareHandler, nullResolver);
+			JsonLdContextResolver nullReturningResolver = rdfType -> null;
+			@SuppressWarnings("unchecked")
+			Instance<JsonLdContextResolver> nullResolverInstance = mock(Instance.class);
+			when(nullResolverInstance.isUnsatisfied()).thenReturn(false);
+			when(nullResolverInstance.get()).thenReturn(nullReturningResolver);
+			var writerWithNullResolver = new RdfMessageBodyWriter(contextAwareHandler, nullResolverInstance);
 			var proxy = createSchemaOrgProxy();
 
 			var json = writeAsJsonLd(writerWithNullResolver, proxy, SchemaOrgPerson.class);
@@ -255,7 +273,7 @@ class RdfMessageBodyWriterTest {
 
 		@Test
 		void noContextWritesExpandedJsonLd() throws Exception {
-			var writerNoContext = new RdfMessageBodyWriter(contextAwareHandler, null);
+			var writerNoContext = new RdfMessageBodyWriter(contextAwareHandler, noResolverInstance());
 			var proxy = createTestProxy();
 
 			var json = writeAsJsonLd(writerNoContext, proxy, TestPerson.class);
