@@ -19,11 +19,21 @@ public class RdfGenerator {
     private final JsonLdContextGenerator contextGenerator;
     private final boolean generateJsonLdContexts;
 
-    public RdfGenerator(String packageName, boolean generateJsonLdContexts) {
+    public RdfGenerator(String packageName, boolean generateJsonLdContexts, boolean generateSetters) {
         this.parser = new OntologyParser();
-        this.interfaceGenerator = new JavaInterfaceGenerator(packageName);
+        this.interfaceGenerator = new JavaInterfaceGenerator(packageName, generateSetters);
         this.contextGenerator = new JsonLdContextGenerator();
         this.generateJsonLdContexts = generateJsonLdContexts;
+    }
+
+    /**
+     * @deprecated use {@link #RdfGenerator(String, boolean, boolean)} instead. This overload
+     * preserves source and binary compatibility with 2.1.x callers. Delegates with
+     * {@code generateSetters = false}.
+     */
+    @Deprecated(since = "2.2.0", forRemoval = false)
+    public RdfGenerator(String packageName, boolean generateJsonLdContexts) {
+        this(packageName, generateJsonLdContexts, false);
     }
 
     public ParsedOntology generate(Path sourceDir, Path outputDir, Path contextDir) throws IOException {

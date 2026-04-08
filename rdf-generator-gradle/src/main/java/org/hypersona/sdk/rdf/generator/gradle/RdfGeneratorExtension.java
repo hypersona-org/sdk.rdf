@@ -32,4 +32,7 @@ public interface RdfGeneratorExtension {
 
     /** Default Java package for generated interfaces. */
     Property<String> getDefaultPackage();
+
+    /** Whether to generate setter methods alongside getters. */
+    Property<Boolean> getGenerateSetters();
 }
