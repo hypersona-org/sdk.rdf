@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/thundr-be/sdk.rdf/compare/v2.1.0...v2.1.1) (2026-04-08)
+
+
+### Bug Fixes
+
+* use interface classloader for proxy creation to support Quarkus ([079d88b](https://github.com/thundr-be/sdk.rdf/commit/079d88bc65a6bfe95bce99ec5f1b03308a246eda))
+
 ## [2.1.0](https://github.com/thundr-be/sdk.rdf/compare/v2.0.0...v2.1.0) (2026-04-08)
 
 
