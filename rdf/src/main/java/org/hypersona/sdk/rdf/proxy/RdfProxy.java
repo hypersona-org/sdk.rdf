@@ -366,7 +366,7 @@ public class RdfProxy implements ModelWithId {
 
 	@SuppressWarnings("unchecked")
 	<T> T createInstance(Class<T> cl, DynamicResolver resolver) {
-		return (T) Proxy.newProxyInstance(RdfProxy.class.getClassLoader(),
+		return (T) Proxy.newProxyInstance(cl.getClassLoader(),
 				new Class[] { cl },
 				new RdfProxyInvocationHandler(this, resolver, cl));
 	}
