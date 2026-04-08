@@ -1,9 +1,9 @@
 package org.hypersona.sdk.rdf.proxy;
 
 import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
-import org.hypersona.sdk.rdf.proxy.annotations.Id;
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
-import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
+import org.hypersona.sdk.rdf.annotation.Id;
+import org.hypersona.sdk.rdf.annotation.Predicate;
+import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.eclipse.rdf4j.model.Resource;
 
 import org.eclipse.rdf4j.model.IRI;
@@ -115,11 +115,11 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     }
 
     private boolean isRdfProxy(Method method) {
-        if (method.isAnnotationPresent(org.hypersona.sdk.rdf.proxy.annotations.RdfProxy.class)) return true;
+        if (method.isAnnotationPresent(org.hypersona.sdk.rdf.annotation.RdfProxy.class)) return true;
         for (Class<?> iface : method.getDeclaringClass().getInterfaces()) {
             try {
                 Method superMethod = iface.getMethod(method.getName(), method.getParameterTypes());
-                if (superMethod.isAnnotationPresent(org.hypersona.sdk.rdf.proxy.annotations.RdfProxy.class)) return true;
+                if (superMethod.isAnnotationPresent(org.hypersona.sdk.rdf.annotation.RdfProxy.class)) return true;
             } catch (NoSuchMethodException ignored) {}
         }
         return false;

@@ -24,7 +24,7 @@ public class JavaInterfaceGenerator {
 
     private static final Logger LOG = Logger.getLogger(JavaInterfaceGenerator.class.getName());
 
-    public static final String PACKAGE_NAME = "org.hypersona.sdk.rdf.proxy.annotations";
+    public static final String PACKAGE_NAME = "org.hypersona.sdk.rdf.annotation";
     private static final ClassName RDF_ANNOTATION = ClassName.get(PACKAGE_NAME, "Rdf");
     private static final ClassName TYPE_ANNOTATION = ClassName.get(PACKAGE_NAME, "Type");
     private static final ClassName PREDICATE_ANNOTATION = ClassName.get(PACKAGE_NAME, "Predicate");

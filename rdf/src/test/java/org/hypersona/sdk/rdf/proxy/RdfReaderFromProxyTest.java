@@ -1,10 +1,10 @@
 package org.hypersona.sdk.rdf.proxy;
 
-import org.hypersona.sdk.rdf.proxy.annotations.Id;
-import org.hypersona.sdk.rdf.proxy.annotations.JsonLdContext;
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
-import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
-import org.hypersona.sdk.rdf.proxy.annotations.Type;
+import org.hypersona.sdk.rdf.annotation.Id;
+import org.hypersona.sdk.rdf.annotation.JsonLdContext;
+import org.hypersona.sdk.rdf.annotation.Predicate;
+import org.hypersona.sdk.rdf.annotation.Rdf;
+import org.hypersona.sdk.rdf.annotation.Type;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
 import org.junit.jupiter.api.Nested;

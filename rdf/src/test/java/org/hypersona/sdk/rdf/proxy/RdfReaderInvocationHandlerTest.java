@@ -6,10 +6,10 @@ import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.hamcrest.BaseMatcher;
 import org.hamcrest.Description;
-import org.hypersona.sdk.rdf.proxy.annotations.Id;
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
-import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
-import org.hypersona.sdk.rdf.proxy.annotations.Type;
+import org.hypersona.sdk.rdf.annotation.Id;
+import org.hypersona.sdk.rdf.annotation.Predicate;
+import org.hypersona.sdk.rdf.annotation.Rdf;
+import org.hypersona.sdk.rdf.annotation.Type;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -85,7 +85,7 @@ class RdfProxyInvocationHandlerTest {
         
         public interface ModelProxy extends RdfProxyAware {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.RdfProxy
+            @org.hypersona.sdk.rdf.annotation.RdfProxy
             String getProxyString();
 
         }

@@ -1,4 +1,4 @@
-package org.hypersona.sdk.rdf.proxy.annotations;
+package org.hypersona.sdk.rdf.annotation;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

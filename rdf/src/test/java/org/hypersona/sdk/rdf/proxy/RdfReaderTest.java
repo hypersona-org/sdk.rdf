@@ -3,8 +3,8 @@ package org.hypersona.sdk.rdf.proxy;
 import org.hypersona.sdk.rdf.ModelWithIdImpl;
 import org.hypersona.sdk.rdf.context.Rdf;
 import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
-import org.hypersona.sdk.rdf.proxy.annotations.Type;
+import org.hypersona.sdk.rdf.annotation.Predicate;
+import org.hypersona.sdk.rdf.annotation.Type;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
@@ -460,7 +460,7 @@ class RdfProxyTest {
         @Nested
         class Strings {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -555,7 +555,7 @@ class RdfProxyTest {
         @Nested
         class Ints {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -647,7 +647,7 @@ class RdfProxyTest {
         @Nested
         class DateTimes {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -739,7 +739,7 @@ class RdfProxyTest {
         @Nested
         class Booleans {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -806,7 +806,7 @@ class RdfProxyTest {
         @Nested
         class OptionalBooleans {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -848,7 +848,7 @@ class RdfProxyTest {
         @Nested
         class OptionalStrings {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -890,7 +890,7 @@ class RdfProxyTest {
         @Nested
         class OptionalInts {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -945,7 +945,7 @@ class RdfProxyTest {
         @Nested
         class OptionalDateTimes {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -1000,7 +1000,7 @@ class RdfProxyTest {
         @Nested
         class Lists {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -1055,7 +1055,7 @@ class RdfProxyTest {
         @Nested
         class SubProxies {
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxy {
 
                 void validate();
@@ -1067,7 +1067,7 @@ class RdfProxyTest {
                 SubModelProxy sub();
             }
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxyWithSubProxyList {
 
                 void validate();
@@ -1079,7 +1079,7 @@ class RdfProxyTest {
                 List<SubModelProxy> subs();
             }
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface SubModelProxy {
 
                 void validate();
@@ -1088,7 +1088,7 @@ class RdfProxyTest {
                 int bar();
             }
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface ModelProxyWithSubModelProxyWithoutValidate {
 
                 void validate();
@@ -1100,7 +1100,7 @@ class RdfProxyTest {
                 SubModelProxyWithoutValidate sub();
             }
 
-            @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+            @org.hypersona.sdk.rdf.annotation.Rdf
             public interface SubModelProxyWithoutValidate {
 
                 @Predicate(PRED_BAR)
@@ -1262,14 +1262,14 @@ class RdfProxyTest {
     @Nested
     class Transform {
 
-        @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+        @org.hypersona.sdk.rdf.annotation.Rdf
         public interface ModelAProxy extends RdfProxyAware {
 
             @Predicate(PRED_FOO)
             Integer foo();
         }
 
-        @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+        @org.hypersona.sdk.rdf.annotation.Rdf
         public interface ModelBProxy {
 
             @Predicate(PRED_BAR)

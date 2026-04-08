@@ -8,8 +8,8 @@ import jakarta.ws.rs.ext.MessageBodyWriter;
 import jakarta.ws.rs.ext.Provider;
 import org.hypersona.sdk.rdf.proxy.RdfProxy;
 import org.hypersona.sdk.rdf.proxy.RdfProxyAware;
-import org.hypersona.sdk.rdf.proxy.annotations.JsonLdContext;
-import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
+import org.hypersona.sdk.rdf.annotation.JsonLdContext;
+import org.hypersona.sdk.rdf.annotation.Rdf;
 
 import java.io.OutputStream;
 import java.lang.annotation.Annotation;

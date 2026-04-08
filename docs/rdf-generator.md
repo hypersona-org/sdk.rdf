@@ -163,7 +163,7 @@ package com.example.domain;
 
 import java.util.List;
 import java.util.Optional;
-import org.hypersona.sdk.rdf.proxy.annotations.*;
+import org.hypersona.sdk.rdf.annotation.*;
 
 @Rdf
 @Type("https://example.org/ontology#Person")

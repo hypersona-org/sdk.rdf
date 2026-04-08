@@ -21,4 +21,11 @@ build/
 .vscode/
 /bin/
 
+### Eclipse ###
+.project
+.classpath
+.factorypath
+.settings/
+**/bin/
+
 .DS_Store
