@@ -108,81 +108,61 @@ class JavaInterfaceGeneratorTest {
     class SetterGenerationTests {
 
         private JavaInterfaceGenerator mutableGenerator;
+        private ParsedOntology extendedOntology;
 
         @BeforeEach
-        void setUp() {
+        void setUpMutable() throws IOException {
             mutableGenerator = new JavaInterfaceGenerator(PACKAGE, true);
-        }
-
-        @Test
-        void settersNotGeneratedWhenFlagIsFalse(@TempDir Path tempDir) throws IOException {
-            generator.generate(ontology, tempDir);
-            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
-            assertThat(actual).doesNotContain("void set");
-        }
-
-        @Test
-        void settersGeneratedForRequiredStringProperty(@TempDir Path tempDir) throws IOException {
-            mutableGenerator.generate(ontology, tempDir);
-            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
-            assertThat(actual).contains("void setName(String name)");
-        }
-
-        @Test
-        void settersGeneratedForOptionalPropertyUsingBaseTypeNotOptional(@TempDir Path tempDir) throws IOException {
-            mutableGenerator.generate(ontology, tempDir);
-            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
-            assertThat(actual).contains("void setAge(Integer age)");
-            assertThat(actual).doesNotContain("void setAge(Optional");
-        }
-
-        @Test
-        void settersGeneratedForMultiValuedPropertyUsingListType(@TempDir Path tempDir) throws IOException {
-            mutableGenerator.generate(ontology, tempDir);
-            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
-            assertThat(actual).contains("void setEmails(List<String> emails)");
-        }
-
-        @Test
-        void setterAnnotatedWithSamePredicateAsGetter(@TempDir Path tempDir) throws IOException {
-            mutableGenerator.generate(ontology, tempDir);
-            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
-            // The @Predicate annotation should appear twice for 'name' — once on getter, once on setter
-            assertThat(actual).contains("void setName(String name)");
-            var predicateCount = actual.split("\"https://example.org/ontology#name\"", -1).length - 1;
-            assertThat(predicateCount).isEqualTo(2);
-        }
-
-        @Test
-        void nonMutableShapeGeneratesNoSetters(@TempDir Path tempDir) throws IOException {
-            mutableGenerator.generate(ontology, tempDir);
-            var actual = Files.readString(tempDir.resolve("com/example/domain/Address.java"));
-            // Address has no setters because generateSetters applies to all shapes
-            // (this test confirms Address does get setters when the flag is on)
-            assertThat(actual).contains("void setStreet(String street)");
-        }
-
-        @Test
-        void inheritedPropertiesNotRegeneratedAsSetters(@TempDir Path tempDir) throws IOException {
             var parser = new OntologyParser();
-            ParsedOntology extendedOntology;
             try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
                 extendedOntology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
             }
+        }
 
+        @Test
+        void settersDisabledFlagProducesNoSetters(@TempDir Path tempDir) throws IOException {
+            generator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).isEqualTo(expectedResource("Person.java"));
+        }
+
+        @Test
+        void settersEnabledForPersonMatchesFixture(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).isEqualTo(expectedWithSetters("Person.java"));
+        }
+
+        @Test
+        void settersEnabledForAddressMatchesFixture(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Address.java"));
+            assertThat(actual).isEqualTo(expectedWithSetters("Address.java"));
+        }
+
+        @Test
+        void settersEnabledForBaseEventMatchesFixture(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(extendedOntology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/BaseEvent.java"));
+            assertThat(actual).isEqualTo(expectedWithSetters("BaseEvent.java"));
+        }
+
+        @Test
+        void settersEnabledForMeetingMatchesFixtureAndDoesNotInheritSetters(@TempDir Path tempDir) throws IOException {
             mutableGenerator.generate(extendedOntology, tempDir);
             var actual = Files.readString(tempDir.resolve("com/example/domain/Meeting.java"));
-
-            // Meeting's own properties get setters
-            assertThat(actual).contains("void setOrganizer(String organizer)");
-            assertThat(actual).contains("void setAttendees(List<String> attendees)");
-            // BaseEvent's property 'title' is inherited — not re-emitted in Meeting
-            assertThat(actual).doesNotContain("void setTitle");
+            assertThat(actual).isEqualTo(expectedWithSetters("Meeting.java"));
         }
     }
 
     private String expectedResource(String fileName) throws IOException {
         try (var in = getClass().getResourceAsStream("/expected/" + fileName)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private String expectedWithSetters(String fileName) throws IOException {
+        try (var in = getClass().getResourceAsStream("/expected/with-setters/" + fileName)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
