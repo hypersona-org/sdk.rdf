@@ -12,6 +12,8 @@ sonar {
 }
 
 subprojects {
+    version = rootProject.version
+
     repositories {
         mavenCentral()
     }
