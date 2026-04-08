@@ -115,7 +115,14 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     }
 
     private boolean isRdfProxy(Method method) {
-        return method.isAnnotationPresent(org.hypersona.sdk.rdf.proxy.annotations.RdfProxy.class);
+        if (method.isAnnotationPresent(org.hypersona.sdk.rdf.proxy.annotations.RdfProxy.class)) return true;
+        for (Class<?> iface : method.getDeclaringClass().getInterfaces()) {
+            try {
+                Method superMethod = iface.getMethod(method.getName(), method.getParameterTypes());
+                if (superMethod.isAnnotationPresent(org.hypersona.sdk.rdf.proxy.annotations.RdfProxy.class)) return true;
+            } catch (NoSuchMethodException ignored) {}
+        }
+        return false;
     }
 
     private boolean isPredicate(Method method) {

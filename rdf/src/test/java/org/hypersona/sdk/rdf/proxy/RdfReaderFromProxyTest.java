@@ -36,6 +36,13 @@ class RdfProxyFromProxyTest {
 		@Id String getId();
 	}
 
+	/** Simulates an application interface that re-declares getProxy() without @RdfProxy. */
+	@Rdf
+	interface RdfProxyAwareSubInterface extends RdfProxyAware {
+		@Id String getId();
+		@Override RdfProxy getProxy(); // re-declared without @RdfProxy — this is the bug scenario
+	}
+
 	@Rdf
 	@Type(TYPE_IRI)
 	interface TypedProxy {
@@ -78,6 +85,19 @@ class RdfProxyFromProxyTest {
 			var result = RdfProxy.fromProxy(null);
 
 			assertThat(result).isEmpty();
+		}
+
+		@Test
+		void extractsReaderWhenGetProxyIsRedeclaredWithoutAnnotation() {
+			var rdfProxy = createTestReader();
+			var proxy = rdfProxy.as(RdfProxyAwareSubInterface.class);
+
+			// getProxy() is re-declared in RdfProxyAwareSubInterface without @RdfProxy —
+			// the handler must walk the interface hierarchy to find the annotation on RdfProxyAware
+			var result = proxy.getProxy();
+
+			assertThat(result).isNotNull();
+			assertThat(result.getId()).isEqualTo(SUBJECT);
 		}
 
 		@Test
