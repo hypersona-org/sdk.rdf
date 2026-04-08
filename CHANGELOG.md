@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/thundr-be/sdk.rdf/compare/v2.0.0...v2.1.0) (2026-04-08)
+
+
+### Features
+
+* add skill for thundr hub ([4dbbe95](https://github.com/thundr-be/sdk.rdf/commit/4dbbe95a3f4a45967d38292e215a8395270b7a5e))
+
+
+### Bug Fixes
+
+* propagate root project version to subprojects ([47009f1](https://github.com/thundr-be/sdk.rdf/commit/47009f1f4508a46c785dcc0f4520c32430de66a8))
+
 ## [2.0.0](https://github.com/thundr-be/sdk.rdf/compare/v1.2.0...v2.0.0) (2026-03-23)
 
 
