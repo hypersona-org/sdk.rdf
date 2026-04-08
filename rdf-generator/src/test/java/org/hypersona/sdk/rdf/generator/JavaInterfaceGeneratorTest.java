@@ -50,6 +50,15 @@ class JavaInterfaceGeneratorTest {
         assertThat(files).hasSize(2);
     }
 
+    @Test
+    @SuppressWarnings("deprecation")
+    void deprecatedSingleArgConstructorDefaultsToNoSetters(@TempDir Path tempDir) throws IOException {
+        var legacyGenerator = new JavaInterfaceGenerator(PACKAGE);
+        legacyGenerator.generate(ontology, tempDir);
+        var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+        assertThat(actual).isEqualTo(expectedResource("Person.java"));
+    }
+
     @Nested
     class ExtendedOntologyTests {
 

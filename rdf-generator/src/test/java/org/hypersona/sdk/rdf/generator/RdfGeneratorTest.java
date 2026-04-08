@@ -92,6 +92,25 @@ class RdfGeneratorTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
+    void deprecatedTwoArgConstructorDefaultsToNoSetters(@TempDir Path tempDir) throws IOException {
+        var sourceDir = tempDir.resolve("ontology");
+        var outputDir = tempDir.resolve("java");
+        Files.createDirectories(sourceDir);
+
+        try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
+            Files.copy(in, sourceDir.resolve("sample.ttl"));
+        }
+
+        var generator = new RdfGenerator(PACKAGE, false);
+        generator.generate(sourceDir, outputDir, outputDir);
+
+        assertThat(outputDir.resolve("com/example/domain/Person.java")).exists();
+        var personContent = Files.readString(outputDir.resolve("com/example/domain/Person.java"));
+        assertThat(personContent).doesNotContain("void set");
+    }
+
+    @Test
     void mergesMultipleOntologyFiles(@TempDir Path tempDir) throws IOException {
         var sourceDir = tempDir.resolve("ontology");
         Files.createDirectories(sourceDir);

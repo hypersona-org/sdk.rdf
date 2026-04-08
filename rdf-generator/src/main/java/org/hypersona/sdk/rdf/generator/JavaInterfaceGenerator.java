@@ -48,6 +48,16 @@ public class JavaInterfaceGenerator {
         this.generateSetters = generateSetters;
     }
 
+    /**
+     * @deprecated use {@link #JavaInterfaceGenerator(String, boolean)} instead. This overload
+     * preserves source and binary compatibility with 2.1.x callers. Delegates with
+     * {@code generateSetters = false}.
+     */
+    @Deprecated(since = "2.2.0", forRemoval = false)
+    public JavaInterfaceGenerator(String packageName) {
+        this(packageName, false);
+    }
+
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
         var shapeIndex = ontology.shapesByIri();
         var generatedFiles = new ArrayList<Path>();
