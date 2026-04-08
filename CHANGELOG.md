@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.2](https://github.com/thundr-be/sdk.rdf/compare/v2.1.1...v2.1.2) (2026-04-08)
+
+
+### Bug Fixes
+
+* walk interface hierarchy to detect inherited @RdfProxy annotation ([ff00f35](https://github.com/thundr-be/sdk.rdf/commit/ff00f3571a9955c4fb9d35563647aa94973c2ae8))
+
 ## [2.1.1](https://github.com/thundr-be/sdk.rdf/compare/v2.1.0...v2.1.1) (2026-04-08)
 
 
