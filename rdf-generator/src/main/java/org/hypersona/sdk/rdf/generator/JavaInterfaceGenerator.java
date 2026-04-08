@@ -8,6 +8,7 @@ import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
 
 import javax.lang.model.element.Modifier;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.*;
@@ -177,11 +178,11 @@ public class JavaInterfaceGenerator {
 
     private TypeName resolveBaseType(HsdPropertyDef prop, Map<String, HsdShape> shapeIndex) {
         if (prop.isUri()) {
-            return TypeName.get(String.class);
+            return ClassName.get(URI.class);
         }
 
         if (prop.isEnumeration()) {
-            return TypeName.get(String.class);
+            return ClassName.get(URI.class);
         }
 
         if (prop.isNestedShape()) {

@@ -2,6 +2,7 @@ package com.example.domain;
 
 import java.lang.Integer;
 import java.lang.String;
+import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import org.hypersona.sdk.rdf.proxy.annotations.Id;
@@ -30,10 +31,10 @@ public interface Person {
     Optional<Address> address();
 
     @Predicate("https://example.org/ontology#status")
-    String status();
+    URI status();
 
     @Predicate("https://example.org/ontology#employer")
-    Optional<String> employer();
+    Optional<URI> employer();
 
     default void validate() {
     }
