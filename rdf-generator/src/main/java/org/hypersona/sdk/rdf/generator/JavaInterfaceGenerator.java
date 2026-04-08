@@ -161,9 +161,14 @@ public class JavaInterfaceGenerator {
     private MethodSpec generateSetterMethod(HsdPropertyDef prop, String pathIri,
                                              Map<String, HsdShape> shapeIndex) {
         var baseType = resolveBaseType(prop, shapeIndex);
-        TypeName paramType = prop.isMultiValued()
-                ? ParameterizedTypeName.get(ClassName.get(List.class), baseType.box())
-                : baseType;
+        TypeName paramType;
+        if (prop.isMultiValued()) {
+            paramType = ParameterizedTypeName.get(ClassName.get(List.class), baseType.box());
+        } else if (!prop.isRequired()) {
+            paramType = baseType.box();
+        } else {
+            paramType = baseType;
+        }
         var name = prop.name();
         var setterName = "set" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
         return MethodSpec.methodBuilder(setterName)
