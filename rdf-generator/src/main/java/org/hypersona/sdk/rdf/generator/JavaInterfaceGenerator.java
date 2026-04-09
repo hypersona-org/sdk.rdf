@@ -208,9 +208,9 @@ public class JavaInterfaceGenerator {
             if (enumeration != null) {
                 return ClassName.get(packageName, enumeration.name());
             }
-            LOG.warning("Enumeration ref '%s' not found in ontology — falling back to String"
+            LOG.warning("Enumeration ref '%s' not found in ontology — falling back to URI"
                     .formatted(enumRef));
-            return TypeName.get(String.class);
+            return ClassName.get(URI.class);
         }
 
         if (prop.isNestedShape()) {

@@ -1,6 +1,7 @@
 package org.hypersona.sdk.rdf.generator;
 
 import org.eclipse.rdf4j.rio.RDFFormat;
+import org.hypersona.sdk.rdf.generator.ontology.HsdMember;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -13,6 +14,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,14 +56,14 @@ class JavaEnumGeneratorTest {
     @Test
     void generatesColorEnumMatchesGoldenFile(@TempDir Path tempDir) throws IOException {
         generator.generate(ontology, tempDir);
-        var actual = Files.readString(tempDir.resolve("com/example/domain/Color.java"));
+        var actual = Files.readString(tempDir.resolve("com/example/domain/Color.java"), StandardCharsets.UTF_8);
         assertThat(actual).isEqualTo(expectedResource("Color.java"));
     }
 
     @Test
     void generatesStatusEnumMatchesGoldenFile(@TempDir Path tempDir) throws IOException {
         generator.generate(ontology, tempDir);
-        var actual = Files.readString(tempDir.resolve("com/example/domain/Status.java"));
+        var actual = Files.readString(tempDir.resolve("com/example/domain/Status.java"), StandardCharsets.UTF_8);
         assertThat(actual).isEqualTo(expectedResource("Status.java"));
     }
 
@@ -78,7 +81,7 @@ class JavaEnumGeneratorTest {
         @BeforeEach
         void readColorFile(@TempDir Path tempDir) throws IOException {
             generator.generate(ontology, tempDir);
-            colorContent = Files.readString(tempDir.resolve("com/example/domain/Color.java"));
+            colorContent = Files.readString(tempDir.resolve("com/example/domain/Color.java"), StandardCharsets.UTF_8);
         }
 
         @Test
@@ -108,7 +111,7 @@ class JavaEnumGeneratorTest {
         @BeforeEach
         void readStatusFile(@TempDir Path tempDir) throws IOException {
             generator.generate(ontology, tempDir);
-            statusContent = Files.readString(tempDir.resolve("com/example/domain/Status.java"));
+            statusContent = Files.readString(tempDir.resolve("com/example/domain/Status.java"), StandardCharsets.UTF_8);
         }
 
         @Test
@@ -148,7 +151,38 @@ class JavaEnumGeneratorTest {
 
         @Test
         void returnsEmptyStringForEmptyMemberList() {
-            assertThat(JavaEnumGenerator.computeBaseIri(java.util.List.of())).isEmpty();
+            assertThat(JavaEnumGenerator.computeBaseIri(List.of())).isEmpty();
+        }
+
+        @Test
+        void computesSlashNamespace() {
+            assertThat(JavaEnumGenerator.computeBaseIri(List.of(
+                    memberWithId("https://example.org/ontology/RED"),
+                    memberWithId("https://example.org/ontology/GREEN")
+            ))).isEqualTo("https://example.org/ontology/");
+        }
+
+        @Test
+        void returnsEmptyStringForMixedNamespaces() {
+            assertThat(JavaEnumGenerator.computeBaseIri(List.of(
+                    memberWithId("https://example.org/ontology#RED"),
+                    memberWithId("https://other.org/ontology#RED")
+            ))).isEmpty();
+        }
+
+        @Test
+        void returnsEmptyStringForIriWithNoDelimiter() {
+            assertThat(JavaEnumGenerator.computeBaseIri(List.of(
+                    memberWithId("opaque")
+            ))).isEmpty();
+        }
+
+        private HsdMember memberWithId(String iri) {
+            return new HsdMember() {
+                @Override public String getId() { return iri; }
+                @Override public Optional<String> hsdName() { return Optional.empty(); }
+                @Override public Optional<String> label() { return Optional.empty(); }
+            };
         }
     }
 
