@@ -4,9 +4,9 @@ import jakarta.ws.rs.core.MultivaluedHashMap;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.proxy.RdfProxyAware;
-import org.hypersona.sdk.rdf.proxy.annotations.Id;
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
-import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
+import org.hypersona.sdk.rdf.annotation.Id;
+import org.hypersona.sdk.rdf.annotation.Predicate;
+import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

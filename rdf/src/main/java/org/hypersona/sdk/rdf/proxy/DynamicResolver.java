@@ -1,7 +1,7 @@
 package org.hypersona.sdk.rdf.proxy;
 
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
-import org.hypersona.sdk.rdf.proxy.annotations.Type;
+import org.hypersona.sdk.rdf.annotation.Predicate;
+import org.hypersona.sdk.rdf.annotation.Type;
 
 /**
  * A function that allows to remap IRI values specified by proxy annotations as they are read.

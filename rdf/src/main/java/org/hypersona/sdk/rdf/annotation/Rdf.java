@@ -1,4 +1,4 @@
-package org.hypersona.sdk.rdf.proxy.annotations;
+package org.hypersona.sdk.rdf.annotation;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -6,10 +6,10 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Annotate a method with this so that it returns the id of the active node.
+ * This lets the handler know a class should be processed as a proxy.
  */
 @Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.METHOD)
-public @interface Id {
+@Target(ElementType.TYPE)
+public @interface Rdf {
 
 }

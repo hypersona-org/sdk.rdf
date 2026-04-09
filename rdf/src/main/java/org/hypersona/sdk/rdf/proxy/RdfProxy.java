@@ -2,7 +2,7 @@ package org.hypersona.sdk.rdf.proxy;
 
 import org.hypersona.sdk.rdf.ModelWithId;
 import org.hypersona.sdk.rdf.context.Rdf;
-import org.hypersona.sdk.rdf.proxy.annotations.Type;
+import org.hypersona.sdk.rdf.annotation.Type;
 import lombok.Getter;
 import org.eclipse.rdf4j.model.*;
 import org.eclipse.rdf4j.model.impl.LinkedHashModel;
@@ -144,7 +144,7 @@ public class RdfProxy implements ModelWithId {
 	 * @throws IllegalArgumentException if {@code cl} is not annotated with {@code @Rdf}
 	 */
 	public static <T> T create(Class<T> cl, Resource subject, IRI graph) {
-		if (!cl.isAnnotationPresent(org.hypersona.sdk.rdf.proxy.annotations.Rdf.class)) {
+		if (!cl.isAnnotationPresent(org.hypersona.sdk.rdf.annotation.Rdf.class)) {
 			throw new IllegalArgumentException("Class %s is not annotated with @Rdf".formatted(cl.getName()));
 		}
 		var model = new LinkedHashModel();
@@ -278,7 +278,7 @@ public class RdfProxy implements ModelWithId {
 	 * @param cl the @Rdf proxy class
 	 * @return a mutable @Rdf proxy class of the given type 'cl'
 	 *
-	 * @see org.hypersona.sdk.rdf.proxy.annotations.Rdf
+	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 */
 	public <T> T asMutable(Class<T> cl) {
 		return asMutable(cl, v -> v);
@@ -293,7 +293,7 @@ public class RdfProxy implements ModelWithId {
 	 * @param resolver the resolver
 	 * @return a mutable @Rdf proxy class of the given type 'cl'
 	 *
-	 * @see org.hypersona.sdk.rdf.proxy.annotations.Rdf
+	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 * @see DynamicResolver
 	 */
 	public <T> T asMutable(Class<T> cl, DynamicResolver resolver) {
@@ -309,7 +309,7 @@ public class RdfProxy implements ModelWithId {
 	 * @param resolver the resolver
 	 * @return an @Rdf proxy class of the given type 'cl'
 	 *
-	 * @see org.hypersona.sdk.rdf.proxy.annotations.Rdf
+	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 * @see DynamicResolver
 	 */
     public <T> T as(Class<T> cl, DynamicResolver resolver) {
@@ -324,7 +324,7 @@ public class RdfProxy implements ModelWithId {
 	 * @param cl the @Rdf proxy class
 	 * @return an @Rdf proxy class of the given type 'cl'
 	 *
-	 * @see org.hypersona.sdk.rdf.proxy.annotations.Rdf
+	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 */
     public <T> T as(Class<T> cl) {
     	// Use identity resolver
@@ -339,7 +339,7 @@ public class RdfProxy implements ModelWithId {
 	 * @param resolver the resolver
 	 * @return an @Rdf proxy class of the given type 'cl'
 	 *
-	 * @see org.hypersona.sdk.rdf.proxy.annotations.Rdf
+	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 * @see DynamicResolver
 	 */
 	public <T> Optional<T> asOptional(Class<T> cl, DynamicResolver resolver) {
@@ -357,7 +357,7 @@ public class RdfProxy implements ModelWithId {
 	 * @param cl the @Rdf proxy class
 	 * @return an @Rdf proxy class of the given type 'cl'
 	 *
-	 * @see org.hypersona.sdk.rdf.proxy.annotations.Rdf
+	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 */
 	public <T> Optional<T> asOptional(Class<T> cl) {
 		// Use identity resolver

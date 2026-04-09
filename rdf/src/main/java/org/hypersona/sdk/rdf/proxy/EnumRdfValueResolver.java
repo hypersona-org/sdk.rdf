@@ -2,8 +2,8 @@ package org.hypersona.sdk.rdf.proxy;
 
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
-import org.hypersona.sdk.rdf.proxy.annotations.RdfEnum;
-import org.hypersona.sdk.rdf.proxy.annotations.RdfValue;
+import org.hypersona.sdk.rdf.annotation.RdfEnum;
+import org.hypersona.sdk.rdf.annotation.RdfValue;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

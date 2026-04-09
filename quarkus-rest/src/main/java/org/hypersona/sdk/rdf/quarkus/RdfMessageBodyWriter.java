@@ -1,5 +1,8 @@
 package org.hypersona.sdk.rdf.quarkus;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -8,8 +11,8 @@ import jakarta.ws.rs.ext.MessageBodyWriter;
 import jakarta.ws.rs.ext.Provider;
 import org.hypersona.sdk.rdf.proxy.RdfProxy;
 import org.hypersona.sdk.rdf.proxy.RdfProxyAware;
-import org.hypersona.sdk.rdf.proxy.annotations.JsonLdContext;
-import org.hypersona.sdk.rdf.proxy.annotations.Rdf;
+import org.hypersona.sdk.rdf.annotation.JsonLdContext;
+import org.hypersona.sdk.rdf.annotation.Rdf;
 
 import java.io.OutputStream;
 import java.lang.annotation.Annotation;
@@ -21,15 +24,17 @@ import java.util.Optional;
  * JAX-RS MessageBodyWriter that serializes @Rdf proxy instances into
  * RDF content (Turtle, NQuads, RDF/XML, JSON-LD).
  */
+@ApplicationScoped
 @Provider
 @Produces({RdfMediaTypes.TEXT_TURTLE, RdfMediaTypes.APPLICATION_N_QUADS,
 		RdfMediaTypes.APPLICATION_RDF_XML, RdfMediaTypes.APPLICATION_LD_JSON})
 public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 
 	private final RdfBodyHandler bodyHandler;
-	private final JsonLdContextResolver contextResolver;
+	private final Instance<JsonLdContextResolver> contextResolver;
 
-	public RdfMessageBodyWriter(RdfBodyHandler bodyHandler, JsonLdContextResolver contextResolver) {
+	@Inject
+	public RdfMessageBodyWriter(RdfBodyHandler bodyHandler, Instance<JsonLdContextResolver> contextResolver) {
 		this.bodyHandler = bodyHandler;
 		this.contextResolver = contextResolver;
 	}
@@ -64,14 +69,12 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 	}
 
 	private String[] resolveContextUris(Class<?> rdfInterface) {
-		// CDI resolver takes priority
-		if (contextResolver != null) {
-			var resolved = contextResolver.resolveContext(rdfInterface);
+		if (!contextResolver.isUnsatisfied()) {
+			var resolved = contextResolver.get().resolveContext(rdfInterface);
 			if (resolved != null) {
 				return resolved;
 			}
 		}
-		// Fall back to @JsonLdContext annotation
 		return Optional.ofNullable(rdfInterface.getAnnotation(JsonLdContext.class))
 				.map(JsonLdContext::value)
 				.orElse(null);

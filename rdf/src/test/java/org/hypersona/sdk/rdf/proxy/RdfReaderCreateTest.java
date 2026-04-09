@@ -1,9 +1,9 @@
 package org.hypersona.sdk.rdf.proxy;
 
 import org.hypersona.sdk.rdf.context.Rdf;
-import org.hypersona.sdk.rdf.proxy.annotations.Id;
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
-import org.hypersona.sdk.rdf.proxy.annotations.Type;
+import org.hypersona.sdk.rdf.annotation.Id;
+import org.hypersona.sdk.rdf.annotation.Predicate;
+import org.hypersona.sdk.rdf.annotation.Type;
 import org.eclipse.rdf4j.model.BNode;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
@@ -23,14 +23,14 @@ class RdfProxyCreateTest {
 
     // --- Test interfaces ---
 
-    @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+    @org.hypersona.sdk.rdf.annotation.Rdf
     interface Untyped extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:label") String getLabel();
         @Predicate("uri:label") void setLabel(String label);
     }
 
-    @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+    @org.hypersona.sdk.rdf.annotation.Rdf
     @Type("uri:TypedThing")
     interface TypedThing extends RdfProxyAware {
         @Id String getId();
@@ -38,21 +38,21 @@ class RdfProxyCreateTest {
         @Predicate("uri:label") void setLabel(String label);
     }
 
-    @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+    @org.hypersona.sdk.rdf.annotation.Rdf
     interface Parent extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:child") Child getChild();
         @Predicate("uri:child") void setChild(Child child);
     }
 
-    @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+    @org.hypersona.sdk.rdf.annotation.Rdf
     interface Child {
         @Id String getId();
         @Predicate("uri:value") String getValue();
         @Predicate("uri:value") void setValue(String value);
     }
 
-    @org.hypersona.sdk.rdf.proxy.annotations.Rdf
+    @org.hypersona.sdk.rdf.annotation.Rdf
     interface UntypedWithTags extends RdfProxyAware {
         @Id String getId();
         @Predicate("uri:tag") List<String> getTags();

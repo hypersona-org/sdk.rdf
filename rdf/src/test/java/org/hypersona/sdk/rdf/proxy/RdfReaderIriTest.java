@@ -4,7 +4,7 @@ import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.hypersona.sdk.rdf.JsonLdHelper;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
-import org.hypersona.sdk.rdf.proxy.annotations.Predicate;
+import org.hypersona.sdk.rdf.annotation.Predicate;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
