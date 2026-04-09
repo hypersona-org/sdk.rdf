@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -47,6 +48,26 @@ class JavaEnumGeneratorTest {
     void generatesStatusEnumFile(@TempDir Path tempDir) throws IOException {
         generator.generate(ontology, tempDir);
         assertThat(tempDir.resolve("com/example/domain/Status.java")).exists();
+    }
+
+    @Test
+    void generatesColorEnumMatchesGoldenFile(@TempDir Path tempDir) throws IOException {
+        generator.generate(ontology, tempDir);
+        var actual = Files.readString(tempDir.resolve("com/example/domain/Color.java"));
+        assertThat(actual).isEqualTo(expectedResource("Color.java"));
+    }
+
+    @Test
+    void generatesStatusEnumMatchesGoldenFile(@TempDir Path tempDir) throws IOException {
+        generator.generate(ontology, tempDir);
+        var actual = Files.readString(tempDir.resolve("com/example/domain/Status.java"));
+        assertThat(actual).isEqualTo(expectedResource("Status.java"));
+    }
+
+    private String expectedResource(String fileName) throws IOException {
+        try (var in = getClass().getResourceAsStream("/expected/" + fileName)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     @Nested
@@ -113,19 +134,16 @@ class JavaEnumGeneratorTest {
     class ComputeBaseIriTests {
 
         @Test
-        void computesHashNamespace() {
+        void computesHashNamespace() throws IOException {
             var parser = new OntologyParser();
-            ParsedOntology parsed;
             try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
-                parsed = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+                var parsed = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+                var status = parsed.enumerations().stream()
+                        .filter(e -> e.name().equals("Status"))
+                        .findFirst().orElseThrow();
+                assertThat(JavaEnumGenerator.computeBaseIri(status.members()))
+                        .isEqualTo("https://example.org/ontology#");
             }
-            var status = parsed.enumerations().stream()
-                    .filter(e -> e.name().equals("Status"))
-                    .findFirst().orElseThrow();
-            var baseIri = JavaEnumGenerator.computeBaseIri(status.members());
-            assertThat(baseIri).isEqualTo("https://example.org/ontology#");
         }
 
         @Test
@@ -163,6 +181,12 @@ class JavaEnumGeneratorTest {
         @Test
         void prefixesDigitLeadingNames() {
             assertThat(JavaEnumGenerator.toJavaConstantName("1st")).isEqualTo("_1ST");
+        }
+
+        @Test
+        void symbolsOnlyInputFallsBackToUnknown() {
+            // After regex processing "---" becomes "" (all non-alphanumeric → "_", then stripped)
+            assertThat(JavaEnumGenerator.toJavaConstantName("---")).isEqualTo("_UNKNOWN");
         }
     }
 }

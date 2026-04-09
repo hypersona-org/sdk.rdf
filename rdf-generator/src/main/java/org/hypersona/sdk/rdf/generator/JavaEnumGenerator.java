@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.logging.Logger;
 
 /**
  * Generates {@code @RdfEnum}-annotated Java enum classes from a {@link ParsedOntology}.
@@ -21,8 +20,6 @@ import java.util.logging.Logger;
  * {@code baseIri + constantName} convention.
  */
 public class JavaEnumGenerator {
-
-    private static final Logger LOG = Logger.getLogger(JavaEnumGenerator.class.getName());
 
     private static final String ANNOTATION_PACKAGE = "org.hypersona.sdk.rdf.proxy.annotations";
     private static final ClassName RDF_ENUM_ANNOTATION = ClassName.get(ANNOTATION_PACKAGE, "RdfEnum");
