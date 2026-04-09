@@ -1,7 +1,7 @@
 package com.example.domain;
 
-import org.hypersona.sdk.rdf.proxy.annotations.RdfEnum;
-import org.hypersona.sdk.rdf.proxy.annotations.RdfValue;
+import org.hypersona.sdk.rdf.annotation.RdfEnum;
+import org.hypersona.sdk.rdf.annotation.RdfValue;
 
 @RdfEnum("https://example.org/ontology#")
 public enum Status {

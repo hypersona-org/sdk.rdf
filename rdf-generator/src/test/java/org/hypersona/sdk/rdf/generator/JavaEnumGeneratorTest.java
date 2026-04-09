@@ -171,6 +171,13 @@ class JavaEnumGeneratorTest {
         }
 
         @Test
+        void returnsNamespaceForSingleMemberList() {
+            assertThat(JavaEnumGenerator.computeBaseIri(List.of(
+                    memberWithId("https://example.org/ontology#RED")
+            ))).isEqualTo("https://example.org/ontology#");
+        }
+
+        @Test
         void returnsEmptyStringForIriWithNoDelimiter() {
             assertThat(JavaEnumGenerator.computeBaseIri(List.of(
                     memberWithId("opaque")

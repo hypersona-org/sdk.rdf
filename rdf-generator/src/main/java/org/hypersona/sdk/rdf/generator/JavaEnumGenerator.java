@@ -21,9 +21,8 @@ import java.util.Locale;
  */
 public class JavaEnumGenerator {
 
-    private static final String ANNOTATION_PACKAGE = "org.hypersona.sdk.rdf.proxy.annotations";
-    private static final ClassName RDF_ENUM_ANNOTATION = ClassName.get(ANNOTATION_PACKAGE, "RdfEnum");
-    private static final ClassName RDF_VALUE_ANNOTATION = ClassName.get(ANNOTATION_PACKAGE, "RdfValue");
+    private static final ClassName RDF_ENUM_ANNOTATION = ClassName.get(JavaInterfaceGenerator.PACKAGE_NAME, "RdfEnum");
+    private static final ClassName RDF_VALUE_ANNOTATION = ClassName.get(JavaInterfaceGenerator.PACKAGE_NAME, "RdfValue");
 
     private final String packageName;
 
