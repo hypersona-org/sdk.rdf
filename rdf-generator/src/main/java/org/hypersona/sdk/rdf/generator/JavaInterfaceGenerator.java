@@ -8,6 +8,7 @@ import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
 
 import javax.lang.model.element.Modifier;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.*;
@@ -40,9 +41,21 @@ public class JavaInterfaceGenerator {
     );
 
     private final String packageName;
+    private final boolean generateSetters;
 
-    public JavaInterfaceGenerator(String packageName) {
+    public JavaInterfaceGenerator(String packageName, boolean generateSetters) {
         this.packageName = packageName;
+        this.generateSetters = generateSetters;
+    }
+
+    /**
+     * @deprecated use {@link #JavaInterfaceGenerator(String, boolean)} instead. This overload
+     * preserves source and binary compatibility with 2.1.x callers. Delegates with
+     * {@code generateSetters = false}.
+     */
+    @Deprecated(since = "2.2.0", forRemoval = false)
+    public JavaInterfaceGenerator(String packageName) {
+        this(packageName, false);
     }
 
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
@@ -113,6 +126,14 @@ public class JavaInterfaceGenerator {
                     interfaceBuilder.addMethod(generatePropertyMethod(prop, path, shapeIndex)));
         }
 
+        // Setter methods (only when generateSetters is enabled)
+        if (generateSetters) {
+            for (var prop : shape.properties()) {
+                prop.pathIri().ifPresent(path ->
+                        interfaceBuilder.addMethod(generateSetterMethod(prop, path, shapeIndex)));
+            }
+        }
+
         // void validate() — default no-op; callers may override for domain validation
         interfaceBuilder.addMethod(MethodSpec.methodBuilder("validate")
                 .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
@@ -147,13 +168,36 @@ public class JavaInterfaceGenerator {
         return method.build();
     }
 
+    private MethodSpec generateSetterMethod(HsdPropertyDef prop, String pathIri,
+                                             Map<String, HsdShape> shapeIndex) {
+        var baseType = resolveBaseType(prop, shapeIndex);
+        TypeName paramType;
+        if (prop.isMultiValued()) {
+            paramType = ParameterizedTypeName.get(ClassName.get(List.class), baseType.box());
+        } else if (!prop.isRequired()) {
+            paramType = baseType.box();
+        } else {
+            paramType = baseType;
+        }
+        var name = prop.name();
+        var setterName = "set" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return MethodSpec.methodBuilder(setterName)
+                .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                .addAnnotation(AnnotationSpec.builder(PREDICATE_ANNOTATION)
+                        .addMember("value", "$S", pathIri)
+                        .build())
+                .returns(void.class)
+                .addParameter(paramType, name)
+                .build();
+    }
+
     private TypeName resolveBaseType(HsdPropertyDef prop, Map<String, HsdShape> shapeIndex) {
         if (prop.isUri()) {
-            return TypeName.get(String.class);
+            return ClassName.get(URI.class);
         }
 
         if (prop.isEnumeration()) {
-            return TypeName.get(String.class);
+            return ClassName.get(URI.class);
         }
 
         if (prop.isNestedShape()) {

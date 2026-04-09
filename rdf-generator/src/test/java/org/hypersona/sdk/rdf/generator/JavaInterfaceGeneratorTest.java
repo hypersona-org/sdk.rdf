@@ -23,7 +23,7 @@ class JavaInterfaceGeneratorTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        generator = new JavaInterfaceGenerator(PACKAGE);
+        generator = new JavaInterfaceGenerator(PACKAGE, false);
         var parser = new OntologyParser();
         try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
             ontology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
@@ -48,6 +48,15 @@ class JavaInterfaceGeneratorTest {
     void generatesCorrectNumberOfFiles(@TempDir Path tempDir) throws IOException {
         var files = generator.generate(ontology, tempDir);
         assertThat(files).hasSize(2);
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void deprecatedSingleArgConstructorDefaultsToNoSetters(@TempDir Path tempDir) throws IOException {
+        var legacyGenerator = new JavaInterfaceGenerator(PACKAGE);
+        legacyGenerator.generate(ontology, tempDir);
+        var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+        assertThat(actual).isEqualTo(expectedResource("Person.java"));
     }
 
     @Nested
@@ -95,8 +104,65 @@ class JavaInterfaceGeneratorTest {
         }
     }
 
+    @Nested
+    class SetterGenerationTests {
+
+        private JavaInterfaceGenerator mutableGenerator;
+        private ParsedOntology extendedOntology;
+
+        @BeforeEach
+        void setUpMutable() throws IOException {
+            mutableGenerator = new JavaInterfaceGenerator(PACKAGE, true);
+            var parser = new OntologyParser();
+            try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
+                extendedOntology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+        }
+
+        @Test
+        void settersDisabledFlagProducesNoSetters(@TempDir Path tempDir) throws IOException {
+            generator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).isEqualTo(expectedResource("Person.java"));
+        }
+
+        @Test
+        void settersEnabledForPersonMatchesFixture(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Person.java"));
+            assertThat(actual).isEqualTo(expectedWithSetters("Person.java"));
+        }
+
+        @Test
+        void settersEnabledForAddressMatchesFixture(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(ontology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Address.java"));
+            assertThat(actual).isEqualTo(expectedWithSetters("Address.java"));
+        }
+
+        @Test
+        void settersEnabledForBaseEventMatchesFixture(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(extendedOntology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/BaseEvent.java"));
+            assertThat(actual).isEqualTo(expectedWithSetters("BaseEvent.java"));
+        }
+
+        @Test
+        void settersEnabledForMeetingMatchesFixtureAndDoesNotInheritSetters(@TempDir Path tempDir) throws IOException {
+            mutableGenerator.generate(extendedOntology, tempDir);
+            var actual = Files.readString(tempDir.resolve("com/example/domain/Meeting.java"));
+            assertThat(actual).isEqualTo(expectedWithSetters("Meeting.java"));
+        }
+    }
+
     private String expectedResource(String fileName) throws IOException {
         try (var in = getClass().getResourceAsStream("/expected/" + fileName)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private String expectedWithSetters(String fileName) throws IOException {
+        try (var in = getClass().getResourceAsStream("/expected/with-setters/" + fileName)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }

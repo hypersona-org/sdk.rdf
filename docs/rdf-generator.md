@@ -26,6 +26,7 @@ rdfGenerator {
     outputDir = layout.buildDirectory.dir("generated/sources/rdf")
     contextDir = layout.buildDirectory.dir("generated/resources/rdf")
     generateJsonLdContext = true
+    generateSetters = false          // opt in to emit setter methods alongside getters
     defaultPackage = "com.example.domain"
 }
 ```
@@ -41,12 +42,16 @@ Generated Java sources and JSON-LD context files appear in the build directory a
 ### Programmatic Usage
 
 ```java
-var generator = new RdfGenerator("com.example.domain", true);
+// Three-arg form (2.2.0+): package, generateJsonLdContexts, generateSetters
+var generator = new RdfGenerator("com.example.domain", true, false);
 DomainModel model = generator.generate(
     Path.of("src/main/ontology"),
     Path.of("build/generated/sources/rdf"),
     Path.of("build/generated/resources/rdf")
 );
+
+// Legacy two-arg form still works (@Deprecated since 2.2.0, delegates with generateSetters=false)
+var generator = new RdfGenerator("com.example.domain", true);
 ```
 
 ## The `hsd:` Vocabulary
@@ -107,6 +112,14 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `xsd:dateTime` | `OffsetDateTime` |
 | `xsd:boolean` | `Boolean` |
 
+### Non-Literal Property Types
+
+| Property flag | Java Type |
+|---------------|-----------|
+| `hsd:uri true` | `java.net.URI` |
+| `hsd:enumeration <Enum>` | `java.net.URI` (enum members are emitted as their IRIs) |
+| `hsd:nodeShape <Shape>` | Generated interface type (e.g. `Address`) |
+
 ### Cardinality to Return Type
 
 | minCount | maxCount | Generated Return Type |
@@ -114,6 +127,18 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | 0 | 1 | `Optional<T>` |
 | 1+ | 1 | `T` (required) |
 | any | >1 or -1 | `List<T>` |
+
+### Setter Generation
+
+When `generateSetters = true` (Gradle) or when constructing `RdfGenerator` with the third argument `true`, the generator emits a `void setXxx(...)` method alongside each getter, sharing the same `@Predicate` IRI:
+
+- Single-valued required properties → `void setXxx(T value)`
+- Single-valued optional properties → `void setXxx(T value)` (boxed if base type is primitive, accepting `null` to represent "unset")
+- Multi-valued properties → `void setXxx(List<T> values)`
+- `hsd:uri` and `hsd:enumeration` properties → `void setXxx(URI value)` (dispatches to `setResource` at runtime, producing RDF IRI references)
+- Inherited properties are **not** re-emitted as setters on child shapes
+
+The generated setters target the mutable proxy runtime (`RdfReader.asMutable(...)`). They throw on read-only proxies.
 
 ## Example
 
