@@ -10,18 +10,20 @@ import java.util.stream.Stream;
 
 /**
  * Facade that orchestrates the full generation pipeline:
- * parse ontology files → generate Java interfaces + JSON-LD contexts.
+ * parse ontology files → generate Java interfaces + enum classes + JSON-LD contexts.
  */
 public class RdfGenerator {
 
     private final OntologyParser parser;
     private final JavaInterfaceGenerator interfaceGenerator;
+    private final JavaEnumGenerator enumGenerator;
     private final JsonLdContextGenerator contextGenerator;
     private final boolean generateJsonLdContexts;
 
     public RdfGenerator(String packageName, boolean generateJsonLdContexts, boolean generateSetters) {
         this.parser = new OntologyParser();
         this.interfaceGenerator = new JavaInterfaceGenerator(packageName, generateSetters);
+        this.enumGenerator = new JavaEnumGenerator(packageName);
         this.contextGenerator = new JsonLdContextGenerator();
         this.generateJsonLdContexts = generateJsonLdContexts;
     }
@@ -40,6 +42,7 @@ public class RdfGenerator {
         var ontologyFiles = findOntologyFiles(sourceDir);
         var ontology = parser.parseAll(ontologyFiles);
 
+        enumGenerator.generate(ontology, outputDir);
         interfaceGenerator.generate(ontology, outputDir);
 
         if (generateJsonLdContexts) {

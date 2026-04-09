@@ -36,6 +36,9 @@ class RdfGeneratorTest {
         assertThat(outputDir.resolve("com/example/domain/Person.java")).exists();
         assertThat(outputDir.resolve("com/example/domain/Address.java")).exists();
 
+        // Java enum generated
+        assertThat(outputDir.resolve("com/example/domain/Status.java")).exists();
+
         // JSON-LD contexts generated
         assertThat(contextDir.resolve("Person.context.jsonld")).exists();
         assertThat(contextDir.resolve("Address.context.jsonld")).exists();

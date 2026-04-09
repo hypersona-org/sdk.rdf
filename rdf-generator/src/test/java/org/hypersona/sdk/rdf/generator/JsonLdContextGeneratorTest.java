@@ -116,12 +116,15 @@ class JsonLdContextGeneratorTest {
     }
 
     @Test
-    void enumerationPropertyMappedAsSimpleString() {
+    @SuppressWarnings("unchecked")
+    void enumerationPropertyMappedAsIdType() {
         var person = findShape("Person");
         var context = generator.buildContext(person);
 
-        // Status is an enumeration with pathIri — mapped as simple string, not @id
-        assertThat(context).containsEntry("status", "https://example.org/ontology#status");
+        // Status is an enumeration — members are IRIs, so @type: @id mapping is correct
+        var statusDef = (Map<String, String>) context.get("status");
+        assertThat(statusDef).containsEntry("@id", "https://example.org/ontology#status");
+        assertThat(statusDef).containsEntry("@type", "@id");
     }
 
     private HsdShape findShape(String name) {

@@ -1,0 +1,24 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+# Regular enum: member local names match UPPER_SNAKE_CASE constant names
+# -> no @RdfValue annotations needed
+ex:ColorEnum
+    a hsd:Enumeration ;
+    rdfs:label "Color" ;
+    hsd:member ex:RED, ex:GREEN, ex:BLUE .
+
+ex:RED   rdfs:label "red" .
+ex:GREEN rdfs:label "green" .
+ex:BLUE  rdfs:label "blue" .
+
+# Irregular enum: member local names do NOT match UPPER_SNAKE_CASE constant names
+# -> @RdfValue annotations required on each constant
+ex:IrregularStatusEnum
+    a hsd:Enumeration ;
+    rdfs:label "Status" ;
+    hsd:member ex:Active, ex:Inactive .
+
+ex:Active   rdfs:label "active" .
+ex:Inactive rdfs:label "inactive" .

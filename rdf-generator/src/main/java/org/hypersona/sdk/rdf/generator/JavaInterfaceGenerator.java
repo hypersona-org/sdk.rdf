@@ -1,6 +1,7 @@
 package org.hypersona.sdk.rdf.generator;
 
 import com.squareup.javapoet.*;
+import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
@@ -60,10 +61,11 @@ public class JavaInterfaceGenerator {
 
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
         var shapeIndex = ontology.shapesByIri();
+        var enumerationIndex = ontology.enumerationsByIri();
         var generatedFiles = new ArrayList<Path>();
 
         for (var shape : ontology.shapes()) {
-            var javaFile = generateInterface(shape, shapeIndex);
+            var javaFile = generateInterface(shape, shapeIndex, enumerationIndex);
             javaFile.writeTo(outputDir);
             generatedFiles.add(outputDir.resolve(
                     packageName.replace('.', '/') + "/" + shape.name() + ".java"));
@@ -72,7 +74,8 @@ public class JavaInterfaceGenerator {
         return generatedFiles;
     }
 
-    JavaFile generateInterface(HsdShape shape, Map<String, HsdShape> shapeIndex) {
+    JavaFile generateInterface(HsdShape shape, Map<String, HsdShape> shapeIndex,
+                                Map<String, HsdEnumeration> enumerationIndex) {
         var interfaceBuilder = TypeSpec.interfaceBuilder(shape.name())
                 .addModifiers(Modifier.PUBLIC)
                 .addAnnotation(RDF_ANNOTATION);
@@ -123,14 +126,14 @@ public class JavaInterfaceGenerator {
         // Property methods (skip properties without a predicate IRI)
         for (var prop : shape.properties()) {
             prop.pathIri().ifPresent(path ->
-                    interfaceBuilder.addMethod(generatePropertyMethod(prop, path, shapeIndex)));
+                    interfaceBuilder.addMethod(generatePropertyMethod(prop, path, shapeIndex, enumerationIndex)));
         }
 
         // Setter methods (only when generateSetters is enabled)
         if (generateSetters) {
             for (var prop : shape.properties()) {
                 prop.pathIri().ifPresent(path ->
-                        interfaceBuilder.addMethod(generateSetterMethod(prop, path, shapeIndex)));
+                        interfaceBuilder.addMethod(generateSetterMethod(prop, path, shapeIndex, enumerationIndex)));
             }
         }
 
@@ -146,14 +149,15 @@ public class JavaInterfaceGenerator {
     }
 
     private MethodSpec generatePropertyMethod(HsdPropertyDef prop, String pathIri,
-                                               Map<String, HsdShape> shapeIndex) {
+                                               Map<String, HsdShape> shapeIndex,
+                                               Map<String, HsdEnumeration> enumerationIndex) {
         var method = MethodSpec.methodBuilder(prop.name())
                 .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
                 .addAnnotation(AnnotationSpec.builder(PREDICATE_ANNOTATION)
                         .addMember("value", "$S", pathIri)
                         .build());
 
-        var baseType = resolveBaseType(prop, shapeIndex);
+        var baseType = resolveBaseType(prop, shapeIndex, enumerationIndex);
         TypeName returnType;
 
         if (prop.isMultiValued()) {
@@ -169,8 +173,9 @@ public class JavaInterfaceGenerator {
     }
 
     private MethodSpec generateSetterMethod(HsdPropertyDef prop, String pathIri,
-                                             Map<String, HsdShape> shapeIndex) {
-        var baseType = resolveBaseType(prop, shapeIndex);
+                                             Map<String, HsdShape> shapeIndex,
+                                             Map<String, HsdEnumeration> enumerationIndex) {
+        var baseType = resolveBaseType(prop, shapeIndex, enumerationIndex);
         TypeName paramType;
         if (prop.isMultiValued()) {
             paramType = ParameterizedTypeName.get(ClassName.get(List.class), baseType.box());
@@ -191,13 +196,21 @@ public class JavaInterfaceGenerator {
                 .build();
     }
 
-    private TypeName resolveBaseType(HsdPropertyDef prop, Map<String, HsdShape> shapeIndex) {
+    private TypeName resolveBaseType(HsdPropertyDef prop, Map<String, HsdShape> shapeIndex,
+                                      Map<String, HsdEnumeration> enumerationIndex) {
         if (prop.isUri()) {
             return ClassName.get(URI.class);
         }
 
         if (prop.isEnumeration()) {
-            return ClassName.get(URI.class);
+            var enumRef = prop.enumerationRef().orElse(null);
+            var enumeration = enumerationIndex.get(enumRef);
+            if (enumeration != null) {
+                return ClassName.get(packageName, enumeration.name());
+            }
+            LOG.warning("Enumeration ref '%s' not found in ontology — falling back to String"
+                    .formatted(enumRef));
+            return TypeName.get(String.class);
         }
 
         if (prop.isNestedShape()) {
