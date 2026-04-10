@@ -47,7 +47,7 @@ public class ResourceDocumentLoader implements DocumentLoader {
 	 * @param basePath           classpath directory prefix (e.g. {@code "contexts"})
 	 * @param uriToResourceName  map of URI string to resource filename relative to basePath
 	 */
-	public static ResourceDocumentLoader fromClasspath(String basePath, Map<String, String> uriToResourceName) {
+	public static ResourceDocumentLoader fromClasspath(String basePath, Map<URI, String> uriToResourceName) {
 		return fromClasspath(Thread.currentThread().getContextClassLoader(), basePath, uriToResourceName);
 	}
 
@@ -59,9 +59,8 @@ public class ResourceDocumentLoader implements DocumentLoader {
 	 * @param basePath           classpath directory prefix (e.g. {@code "contexts"})
 	 * @param uriToResourceName  map of URI string to resource filename relative to basePath
 	 */
-	public static ResourceDocumentLoader fromClasspath(ClassLoader classLoader, String basePath, Map<String, String> uriToResourceName) {
-		var uriMap = new HashMap<URI, String>();
-		uriToResourceName.forEach((uriStr, resource) -> uriMap.put(URI.create(uriStr), resource));
+	public static ResourceDocumentLoader fromClasspath(ClassLoader classLoader, String basePath, Map<URI, String> uriToResourceName) {
+      	var uriMap = new HashMap<>(uriToResourceName);
 		DocumentLoader failFast = (url, opts) -> {
 			throw new JsonLdError(
 				com.apicatalog.jsonld.JsonLdErrorCode.LOADING_DOCUMENT_FAILED,

@@ -82,7 +82,7 @@ class ResourceDocumentLoaderTest {
 		var loader = ResourceDocumentLoader.fromClasspath(
 				ResourceDocumentLoaderTest.class.getClassLoader(),
 				"/contexts",
-				Map.of("https://example.com/ctx", "test-context.jsonld"));
+				Map.of(URI.create("https://example.com/ctx"), "test-context.jsonld"));
 
 		var doc = loader.loadDocument(URI.create("https://example.com/ctx"), OPTIONS);
 		assertThat(doc).isNotNull();
@@ -92,7 +92,7 @@ class ResourceDocumentLoaderTest {
 	void fromClasspath_throwsJsonLdErrorForUnmappedUri() {
 		var loader = ResourceDocumentLoader.fromClasspath(
 				"/contexts",
-				Map.of("https://example.com/ctx", "test-context.jsonld"));
+				Map.of(URI.create("https://example.com/ctx"), "test-context.jsonld"));
 
 		assertThatThrownBy(() ->
 				loader.loadDocument(URI.create("https://unknown.example.com/other"), OPTIONS))
@@ -105,7 +105,7 @@ class ResourceDocumentLoaderTest {
 		var loader = ResourceDocumentLoader.fromClasspath(
 				ResourceDocumentLoaderTest.class.getClassLoader(),
 				"/contexts",
-				Map.of("https://example.com/ctx", "test-context.jsonld"));
+				Map.of(URI.create("https://example.com/ctx"), "test-context.jsonld"));
 
 		assertThat(loader.loadDocument(URI.create("https://example.com/ctx"), OPTIONS)).isNotNull();
 	}
@@ -120,7 +120,7 @@ class ResourceDocumentLoaderTest {
 		var loader = ResourceDocumentLoader.fromClasspath(
 				emptyLoader,
 				"/contexts",
-				Map.of("https://example.com/ctx", "test-context.jsonld"));
+				Map.of(URI.create("https://example.com/ctx"), "test-context.jsonld"));
 
 		assertThatThrownBy(() ->
 				loader.loadDocument(URI.create("https://example.com/ctx"), OPTIONS))
