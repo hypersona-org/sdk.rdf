@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.0.0](https://github.com/thundr-be/sdk.rdf/compare/v2.1.2...v3.0.0) (2026-04-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **generator:** hsd:enumeration-backed getters previously returned java.net.URI and now return the generated enum type. Consumers relying on the old URI type must migrate to the generated enum.
+* import statements must be updated from org.hypersona.sdk.rdf.proxy.annotations.* to org.hypersona.sdk.rdf.annotation.*
+
+### Features
+
+* **generator:** add generateSetters DSL flag ([#52](https://github.com/thundr-be/sdk.rdf/issues/52)) ([1ca7225](https://github.com/thundr-be/sdk.rdf/commit/1ca72251fde873c60472dcb0b7dd5106bd9b553d))
+* **generator:** emit @RdfEnum Java enums for hsd:Enumeration resources ([#57](https://github.com/thundr-be/sdk.rdf/issues/57)) ([e07347c](https://github.com/thundr-be/sdk.rdf/commit/e07347c9624d60b37b1cf9f97c930d613a07cac6))
+* SDK improvements — annotation package, ResourceDocumentLoader API, BOM, Quarkus CDI extension ([#53](https://github.com/thundr-be/sdk.rdf/issues/53)) ([6b0a338](https://github.com/thundr-be/sdk.rdf/commit/6b0a3380f72e0e46988a01c11aef01817a180aff))
+
+
+### Bug Fixes
+
+* **jsonld:** ResourceDocumentLoader uses caller's ClassLoader, not SDK's ([304dfb3](https://github.com/thundr-be/sdk.rdf/commit/304dfb3ec7ad159801ae96d2063bf4f1042c923e))
+
 ## [2.1.2](https://github.com/thundr-be/sdk.rdf/compare/v2.1.1...v2.1.2) (2026-04-08)
 
 
