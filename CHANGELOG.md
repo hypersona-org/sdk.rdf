@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/thundr-be/sdk.rdf/compare/v3.0.0...v3.0.1) (2026-04-10)
+
+
+### Bug Fixes
+
+* update signature of ResourceDocumentLoader.fromClasspath ([7d03648](https://github.com/thundr-be/sdk.rdf/commit/7d036489ce6217f2ac930396103334d323b8050c))
+
 ## [3.0.0](https://github.com/thundr-be/sdk.rdf/compare/v2.1.2...v3.0.0) (2026-04-10)
 
 
