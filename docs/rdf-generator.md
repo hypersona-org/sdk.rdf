@@ -66,7 +66,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 |-------|---------|
 | `hsd:Shape` | A domain object — generates one `@Rdf` Java interface |
 | `hsd:Property` | A property on a shape — generates one `@Predicate`-annotated method |
-| `hsd:Enumeration` | A closed set of named values (e.g., status codes) |
+| `hsd:Enumeration` | A closed set of named values (e.g., status codes) — generates one `@RdfEnum` Java enum |
 
 ### Shape Properties
 
@@ -100,6 +100,8 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:member` | Member value IRI — repeatable |
 | `hsd:name` / `rdfs:label` | Name for the enumeration and its members |
 
+The generator derives a base IRI from the common namespace prefix of all member IRIs and emits `@RdfEnum(baseIri)` on the generated enum class. Member IRIs that match `baseIri + CONSTANT_NAME` require no further annotation; those that don't receive `@RdfValue("<member IRI>")` on the constant.
+
 ## Type Mapping
 
 ### XSD Datatype to Java
@@ -117,7 +119,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | Property flag | Java Type |
 |---------------|-----------|
 | `hsd:uri true` | `java.net.URI` |
-| `hsd:enumeration <Enum>` | `java.net.URI` (enum members are emitted as their IRIs) |
+| `hsd:enumeration <Enum>` | Generated enum type (e.g. `Status`) — annotated with `@RdfEnum` |
 | `hsd:nodeShape <Shape>` | Generated interface type (e.g. `Address`) |
 
 ### Cardinality to Return Type
@@ -135,7 +137,8 @@ When `generateSetters = true` (Gradle) or when constructing `RdfGenerator` with 
 - Single-valued required properties → `void setXxx(T value)`
 - Single-valued optional properties → `void setXxx(T value)` (boxed if base type is primitive, accepting `null` to represent "unset")
 - Multi-valued properties → `void setXxx(List<T> values)`
-- `hsd:uri` and `hsd:enumeration` properties → `void setXxx(URI value)` (dispatches to `setResource` at runtime, producing RDF IRI references)
+- `hsd:uri` properties → `void setXxx(URI value)` (dispatches to `setResource` at runtime)
+- `hsd:enumeration` properties → `void setXxx(EnumType value)` (dispatches to `setResource` at runtime via `EnumRdfValueResolver`)
 - Inherited properties are **not** re-emitted as setters on child shapes
 
 The generated setters target the mutable proxy runtime (`RdfReader.asMutable(...)`). They throw on read-only proxies.
@@ -227,15 +230,17 @@ public interface Person {
 
 ```
 rdf-generator/                    Core generation logic (no Gradle dependency)
-├── OntologyParser                Reads RDF files → DomainModel
-├── JavaInterfaceGenerator        DomainModel → @Rdf Java interfaces (via JavaPoet)
-├── JsonLdContextGenerator        DomainModel → JSON-LD context documents
+├── OntologyParser                Reads RDF files → ParsedOntology
+├── JavaInterfaceGenerator        ParsedOntology → @Rdf Java interfaces (via JavaPoet)
+├── JavaEnumGenerator             ParsedOntology → @RdfEnum Java enum classes (via JavaPoet)
+├── JsonLdContextGenerator        ParsedOntology → JSON-LD context documents
 ├── RdfGenerator                  Facade orchestrating the full pipeline
-└── model/
-    ├── DomainModel               Holds shapes + enumerations
-    ├── ShapeDefinition           Shape IR (name, type IRI, properties, contexts)
-    ├── PropertyDefinition        Property IR (path, datatype, cardinality)
-    └── EnumerationDefinition     Enumeration IR (name, members)
+└── ontology/
+    ├── ParsedOntology            Holds shapes + enumerations with IRI-indexed lookup
+    ├── HsdShape                  Shape proxy (name, type IRI, properties, contexts)
+    ├── HsdPropertyDef            Property proxy (path, datatype, cardinality)
+    ├── HsdEnumeration            Enumeration proxy (name, members)
+    └── HsdMember                 Enumeration member proxy (name, IRI)
 
 rdf-generator-gradle/             Gradle plugin
 ├── RdfGeneratorPlugin            Registers extension + task

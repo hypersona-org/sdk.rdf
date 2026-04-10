@@ -31,7 +31,7 @@ public interface Person {
     Optional<Address> address();
 
     @Predicate("https://example.org/ontology#status")
-    URI status();
+    Status status();
 
     @Predicate("https://example.org/ontology#employer")
     Optional<URI> employer();
