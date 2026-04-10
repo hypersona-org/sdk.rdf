@@ -2,7 +2,6 @@ package com.example.domain;
 
 import java.lang.Boolean;
 import java.lang.String;
-import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.hypersona.sdk.rdf.annotation.Id;
@@ -28,7 +27,7 @@ public interface BaseEvent {
     Boolean active();
 
     @Predicate("https://example.org/ontology#priority")
-    Optional<URI> priority();
+    Optional<Priority> priority();
 
     default void validate() {
     }

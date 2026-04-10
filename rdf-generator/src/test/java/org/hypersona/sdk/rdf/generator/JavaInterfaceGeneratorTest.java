@@ -59,6 +59,18 @@ class JavaInterfaceGeneratorTest {
         assertThat(actual).isEqualTo(expectedResource("Person.java"));
     }
 
+    @Test
+    void fallsBackToUriForUnresolvableEnumRef(@TempDir Path tempDir) throws IOException {
+        var parser = new OntologyParser();
+        ParsedOntology unresolvableOntology;
+        try (var in = getClass().getResourceAsStream("/unresolvable-enum-ontology.ttl")) {
+            unresolvableOntology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+        }
+        generator.generate(unresolvableOntology, tempDir);
+        var content = Files.readString(tempDir.resolve("com/example/domain/Foo.java"), StandardCharsets.UTF_8);
+        assertThat(content).contains("URI type()");
+    }
+
     @Nested
     class ExtendedOntologyTests {
 

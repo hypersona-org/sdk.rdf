@@ -1,0 +1,18 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+# Shape with a property whose hsd:enumeration IRI does not match any hsd:Enumeration
+# in this ontology — exercises the fallback path in JavaInterfaceGenerator.resolveBaseType
+ex:FooShape
+    a hsd:Shape ;
+    rdfs:label "Foo" ;
+    hsd:property ex:FooShape_type .
+
+ex:FooShape_type
+    a hsd:Property ;
+    rdfs:label "type" ;
+    hsd:path ex:type ;
+    hsd:enumeration ex:NonExistentEnum ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
