@@ -25,21 +25,41 @@ public class ResourceDocumentLoader implements DocumentLoader {
 	private final String basePath;
 	private final Map<URI, String> staticResources;
 	private final DocumentLoader fallbackLoader;
+	private final ClassLoader classLoader;
 
 	ResourceDocumentLoader(String basePath, Map<URI, String> staticResources, DocumentLoader fallbackLoader) {
+		this(basePath, staticResources, fallbackLoader, Thread.currentThread().getContextClassLoader());
+	}
+
+	ResourceDocumentLoader(String basePath, Map<URI, String> staticResources, DocumentLoader fallbackLoader, ClassLoader classLoader) {
 		this.basePath = basePath;
 		this.staticResources = staticResources;
 		this.fallbackLoader = fallbackLoader;
+		this.classLoader = classLoader;
 	}
 
 	/**
 	 * Creates a loader that resolves URIs from classpath resources under {@code basePath}.
 	 * Throws {@link com.apicatalog.jsonld.JsonLdError} on unmapped URIs instead of NPE.
+	 * Uses {@link Thread#getContextClassLoader()} to locate resources, so resources on the
+	 * calling application's classpath are found correctly.
 	 *
 	 * @param basePath           classpath directory prefix (e.g. {@code "contexts"})
 	 * @param uriToResourceName  map of URI string to resource filename relative to basePath
 	 */
 	public static ResourceDocumentLoader fromClasspath(String basePath, Map<String, String> uriToResourceName) {
+		return fromClasspath(Thread.currentThread().getContextClassLoader(), basePath, uriToResourceName);
+	}
+
+	/**
+	 * Creates a loader that resolves URIs from classpath resources under {@code basePath},
+	 * using the given {@code classLoader} to locate resources.
+	 *
+	 * @param classLoader        the class loader to use for resource lookup
+	 * @param basePath           classpath directory prefix (e.g. {@code "contexts"})
+	 * @param uriToResourceName  map of URI string to resource filename relative to basePath
+	 */
+	public static ResourceDocumentLoader fromClasspath(ClassLoader classLoader, String basePath, Map<String, String> uriToResourceName) {
 		var uriMap = new HashMap<URI, String>();
 		uriToResourceName.forEach((uriStr, resource) -> uriMap.put(URI.create(uriStr), resource));
 		DocumentLoader failFast = (url, opts) -> {
@@ -47,7 +67,7 @@ public class ResourceDocumentLoader implements DocumentLoader {
 				com.apicatalog.jsonld.JsonLdErrorCode.LOADING_DOCUMENT_FAILED,
 				"No classpath resource mapped for URI: " + url);
 		};
-		return new ResourceDocumentLoader(basePath, uriMap, failFast);
+		return new ResourceDocumentLoader(basePath, uriMap, failFast, classLoader);
 	}
 
 	ResourceDocumentLoader addMapping(URI uri, String resourceFile) {
@@ -78,8 +98,10 @@ public class ResourceDocumentLoader implements DocumentLoader {
 	}
 
 	private Optional<Document> loadResource(String filename) {
-		return Optional.of(String.join("/", basePath, filename))
-				.map(getClass()::getResourceAsStream)
+		var path = String.join("/", basePath, filename);
+		// ClassLoader.getResourceAsStream does not accept a leading slash
+		var resourceName = path.startsWith("/") ? path.substring(1) : path;
+		return Optional.ofNullable(classLoader.getResourceAsStream(resourceName))
 				.map(wrapFunctionErrors(JsonDocument::of));
 	}
 	

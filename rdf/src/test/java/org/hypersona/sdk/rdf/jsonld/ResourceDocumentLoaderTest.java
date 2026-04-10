@@ -80,6 +80,7 @@ class ResourceDocumentLoaderTest {
 	@Test
 	void fromClasspath_loadsKnownUri() throws JsonLdError {
 		var loader = ResourceDocumentLoader.fromClasspath(
+				ResourceDocumentLoaderTest.class.getClassLoader(),
 				"/contexts",
 				Map.of("https://example.com/ctx", "test-context.jsonld"));
 
@@ -97,5 +98,32 @@ class ResourceDocumentLoaderTest {
 				loader.loadDocument(URI.create("https://unknown.example.com/other"), OPTIONS))
 				.isInstanceOf(JsonLdError.class)
 				.hasMessageContaining("No classpath resource mapped for URI");
+	}
+
+	@Test
+	void fromClasspath_withExplicitClassLoader_loadsResource() throws JsonLdError {
+		var loader = ResourceDocumentLoader.fromClasspath(
+				ResourceDocumentLoaderTest.class.getClassLoader(),
+				"/contexts",
+				Map.of("https://example.com/ctx", "test-context.jsonld"));
+
+		assertThat(loader.loadDocument(URI.create("https://example.com/ctx"), OPTIONS)).isNotNull();
+	}
+
+	@Test
+	void fromClasspath_withClassLoaderThatCannotSeeResource_throwsJsonLdError() {
+		// A ClassLoader with no parent that cannot see any resources
+		var emptyLoader = new ClassLoader(null) {
+			@Override
+			public java.io.InputStream getResourceAsStream(String name) { return null; }
+		};
+		var loader = ResourceDocumentLoader.fromClasspath(
+				emptyLoader,
+				"/contexts",
+				Map.of("https://example.com/ctx", "test-context.jsonld"));
+
+		assertThatThrownBy(() ->
+				loader.loadDocument(URI.create("https://example.com/ctx"), OPTIONS))
+				.isInstanceOf(JsonLdError.class);
 	}
 }
