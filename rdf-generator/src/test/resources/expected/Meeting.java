@@ -28,6 +28,6 @@ public interface Meeting extends BaseEvent {
     }
 
     default ValidationResult validationResult() {
-        return null;
+        return ValidationResult.valid();
     }
 }

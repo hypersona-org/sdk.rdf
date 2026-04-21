@@ -146,7 +146,7 @@ public class JavaInterfaceGenerator {
         interfaceBuilder.addMethod(MethodSpec.methodBuilder("validationResult")
                 .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
                 .returns(TypeName.get(ValidationResult.class))
-                .addStatement("return null")
+                .addStatement("return $T.valid()", ValidationResult.class)
                 .build());
 
         return JavaFile.builder(packageName, interfaceBuilder.build())

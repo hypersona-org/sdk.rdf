@@ -29,6 +29,6 @@ public interface Address {
     }
 
     default ValidationResult validationResult() {
-        return null;
+        return ValidationResult.valid();
     }
 }

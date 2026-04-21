@@ -59,6 +59,6 @@ public interface Person {
     }
 
     default ValidationResult validationResult() {
-        return null;
+        return ValidationResult.valid();
     }
 }

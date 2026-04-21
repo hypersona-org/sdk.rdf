@@ -46,6 +46,6 @@ public interface BaseEvent {
     }
 
     default ValidationResult validationResult() {
-        return null;
+        return ValidationResult.valid();
     }
 }
