@@ -311,6 +311,41 @@ class ValidationResultTest {
                 .isEqualTo(nonThrowingResult.errors().stream().map(ValidationError::kind).toList());
     }
 
+    @Nested
+    class DirectApi {
+
+        @Test
+        void invalidRejectsEmptyErrorList() {
+            assertThatThrownBy(() -> ValidationResult.invalid(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void mergeCombinesErrorsFromBothResults() {
+            var first = ValidationResult.invalid(List.of(
+                    new ValidationError("a", "missing a", ErrorKind.MISSING, null)));
+            var second = ValidationResult.invalid(List.of(
+                    new ValidationError("b", "missing b", ErrorKind.MISSING, null)));
+
+            var merged = first.merge(second);
+
+            assertThat(merged.isInvalid()).isTrue();
+            assertThat(merged.errors().stream().map(ValidationError::path).toList())
+                    .containsExactly("a", "b");
+        }
+
+        @Test
+        void mergeWithValidReturnsOriginalErrors() {
+            var invalid = ValidationResult.invalid(List.of(
+                    new ValidationError("a", "missing a", ErrorKind.MISSING, null)));
+
+            var merged = invalid.merge(ValidationResult.valid());
+
+            assertThat(merged.errors().stream().map(ValidationError::path).toList())
+                    .containsExactly("a");
+        }
+    }
+
     @Test
     void backCompatibility_interfaceWithOnlyValidate_stillWorks() {
         @Rdf

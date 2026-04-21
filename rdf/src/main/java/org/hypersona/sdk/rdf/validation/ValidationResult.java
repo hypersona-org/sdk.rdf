@@ -1,10 +1,15 @@
 package org.hypersona.sdk.rdf.validation;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public final class ValidationResult {
+public final class ValidationResult implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private static final ValidationResult VALID = new ValidationResult(List.of());
 
