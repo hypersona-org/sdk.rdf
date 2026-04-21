@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/thundr-be/sdk.rdf/compare/v3.0.1...v3.1.0) (2026-04-21)
+
+
+### Features
+
+* **validation:** ValidationResult data model for @Rdf proxy validation ([#64](https://github.com/thundr-be/sdk.rdf/issues/64)) ([70776a0](https://github.com/thundr-be/sdk.rdf/commit/70776a093ca5264a646118372b111fd6825e3323))
+
 ## [3.0.1](https://github.com/thundr-be/sdk.rdf/compare/v3.0.0...v3.0.1) (2026-04-10)
 
 
