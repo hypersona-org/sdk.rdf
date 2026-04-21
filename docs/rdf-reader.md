@@ -240,7 +240,9 @@ assertEquals(expected, actual);
 
 ### Proxy Validation
 
-Add a `void validate()` method to your proxy interface. When called, it checks for null values and type errors, throwing an `InvalidRdfProxyException` if invalid. Validation cascades into sub-node proxies that also declare a `validate()` method.
+Declare `void validate()` (throws `InvalidRdfProxyException` with an aggregated [`ValidationResult`](../rdf/src/main/java/org/hypersona/sdk/rdf/validation/ValidationResult.java)) or `ValidationResult validationResult()` (never throws) on your proxy interface. Both entry points run the same collector, report `MISSING` / `UNPARSEABLE` / `INVALID_SUBPROXY` errors per binding, and recurse automatically into nested `@Rdf` proxies and `List<@Rdf>` elements.
+
+See [validation.md](./validation.md) for the full API, error model, and examples.
 
 ## Transformations
 
