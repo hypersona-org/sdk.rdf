@@ -107,6 +107,7 @@ class JavaInterfaceGeneratorTest {
             assertThat(content).contains("@Rdf");
             assertThat(content).contains("String getId()");
             assertThat(content).contains("void validate()");
+            assertThat(content).contains("ValidationResult validationResult()");
         }
 
         @Test

@@ -1206,7 +1206,9 @@ class RdfProxyTest {
             }
 
             @Test
-            void validIfNestedReaderHasNoValidateMethod() {
+            void throwsIfNestedReaderHasUnparseableFieldEvenWithoutValidateMethod() {
+                // collectValidation now always recurses into @Rdf sub-proxies, regardless of
+                // whether the sub-interface declares validate() / validationResult().
                 var id = valueFactory.createBNode();
                 var subId = valueFactory.createBNode();
                 var model = modelBuilderWithId(id)
@@ -1219,7 +1221,7 @@ class RdfProxyTest {
 
                 var proxy = rdfProxy.as(ModelProxyWithSubModelProxyWithoutValidate.class);
 
-                assertDoesNotThrow(proxy::validate);
+                assertThrows(InvalidRdfProxyException.class, proxy::validate);
                 assertEquals(123, proxy.foo());
                 assertNotNull(proxy.sub());
             }

@@ -7,6 +7,7 @@ import org.hypersona.sdk.rdf.annotation.Id;
 import org.hypersona.sdk.rdf.annotation.Predicate;
 import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.hypersona.sdk.rdf.annotation.Type;
+import org.hypersona.sdk.rdf.validation.ValidationResult;
 
 @Rdf
 @Type("https://example.org/ontology#Meeting")
@@ -33,5 +34,9 @@ public interface Meeting extends BaseEvent {
     void setVenue(String venue);
 
     default void validate() {
+    }
+
+    default ValidationResult validationResult() {
+        return ValidationResult.valid();
     }
 }

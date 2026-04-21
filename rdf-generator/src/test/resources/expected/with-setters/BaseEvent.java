@@ -9,6 +9,7 @@ import org.hypersona.sdk.rdf.annotation.JsonLdContext;
 import org.hypersona.sdk.rdf.annotation.Predicate;
 import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.hypersona.sdk.rdf.annotation.Type;
+import org.hypersona.sdk.rdf.validation.ValidationResult;
 
 @Rdf
 @Type("https://example.org/ontology#Event")
@@ -42,5 +43,9 @@ public interface BaseEvent {
     void setPriority(Priority priority);
 
     default void validate() {
+    }
+
+    default ValidationResult validationResult() {
+        return ValidationResult.valid();
     }
 }
