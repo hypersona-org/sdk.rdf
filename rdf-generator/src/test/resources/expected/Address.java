@@ -5,6 +5,7 @@ import org.hypersona.sdk.rdf.annotation.Id;
 import org.hypersona.sdk.rdf.annotation.Predicate;
 import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.hypersona.sdk.rdf.annotation.Type;
+import org.hypersona.sdk.rdf.validation.ValidationResult;
 
 @Rdf
 @Type("https://example.org/ontology#Address")
@@ -19,5 +20,9 @@ public interface Address {
     String city();
 
     default void validate() {
+    }
+
+    default ValidationResult validationResult() {
+        return null;
     }
 }

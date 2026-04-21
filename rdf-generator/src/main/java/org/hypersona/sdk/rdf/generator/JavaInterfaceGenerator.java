@@ -6,6 +6,7 @@ import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
+import org.hypersona.sdk.rdf.validation.ValidationResult;
 
 import javax.lang.model.element.Modifier;
 import java.io.IOException;
@@ -137,10 +138,15 @@ public class JavaInterfaceGenerator {
             }
         }
 
-        // void validate() — default no-op; callers may override for domain validation
+        // Default bodies below are never executed — the proxy handler intercepts both methods by signature.
         interfaceBuilder.addMethod(MethodSpec.methodBuilder("validate")
                 .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
                 .returns(void.class)
+                .build());
+        interfaceBuilder.addMethod(MethodSpec.methodBuilder("validationResult")
+                .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
+                .returns(TypeName.get(ValidationResult.class))
+                .addStatement("return null")
                 .build());
 
         return JavaFile.builder(packageName, interfaceBuilder.build())
