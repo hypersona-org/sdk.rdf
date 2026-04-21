@@ -12,14 +12,16 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.AssertionsForClassTypes.catchThrowableOfType;
+
 
 class ValidationResultTest {
 
@@ -298,15 +300,15 @@ class ValidationResultTest {
 
         var nonThrowingResult = person.validationResult();
 
-        var exception = catchThrowableOfType(person::validate, InvalidRdfProxyException.class);
+        var exception = catchThrowableOfType(InvalidRdfProxyException.class, person::validate);
         assertThat(exception).isNotNull();
         var throwingResult = exception.getResult();
         // Both should agree on validity and the same set of error paths/kinds
         assertThat(throwingResult.isInvalid()).isTrue();
-        assertThat(throwingResult.errors().stream().map(e -> e.path()).toList())
-                .isEqualTo(nonThrowingResult.errors().stream().map(e -> e.path()).toList());
-        assertThat(throwingResult.errors().stream().map(e -> e.kind()).toList())
-                .isEqualTo(nonThrowingResult.errors().stream().map(e -> e.kind()).toList());
+        assertThat(throwingResult.errors().stream().map(ValidationError::path).toList())
+                .isEqualTo(nonThrowingResult.errors().stream().map(ValidationError::path).toList());
+        assertThat(throwingResult.errors().stream().map(ValidationError::kind).toList())
+                .isEqualTo(nonThrowingResult.errors().stream().map(ValidationError::kind).toList());
     }
 
     @Test
