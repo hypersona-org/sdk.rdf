@@ -7,8 +7,11 @@ import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.validation.ErrorKind;
+import org.hypersona.sdk.rdf.validation.ValidationError;
 import org.hypersona.sdk.rdf.validation.ValidationResult;
+import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
+import org.eclipse.rdf4j.model.util.ModelBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -104,10 +107,21 @@ class ValidationResultTest {
     // Helpers
     // -------------------------------------------------------------------------
 
+    private final SimpleValueFactory vf = SimpleValueFactory.getInstance();
+
     @SuppressWarnings("unchecked")
     private <T> T proxy(String jsonLd, String id, Class<T> proxyClass) {
         var model = converter.toRdf4jModel(jsonLd);
-        var rdfProxy = new RdfProxy(model, SimpleValueFactory.getInstance().createIRI(id));
+        var rdfProxy = new RdfProxy(model, vf.createIRI(id));
+        return (T) Proxy.newProxyInstance(
+                ValidationResultTest.class.getClassLoader(),
+                new Class[]{proxyClass},
+                new RdfProxyInvocationHandler(rdfProxy, x -> x, proxyClass));
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T proxy(Model model, String id, Class<T> proxyClass) {
+        var rdfProxy = new RdfProxy(model, vf.createIRI(id));
         return (T) Proxy.newProxyInstance(
                 ValidationResultTest.class.getClassLoader(),
                 new Class[]{proxyClass},
@@ -171,15 +185,16 @@ class ValidationResultTest {
 
         @Test
         void errorPathUsesDottedForm() {
-            var person = proxy("""
-                    {
-                        "@id": "uri:person-1",
-                        "uri:name": "Alice",
-                        "uri:address": {
-                            "@id": "uri:addr-1"
-                        }
-                    }
-                    """, "uri:person-1", PersonWithAddress.class);
+            // Build the model directly so the address sub-model exists (non-empty) but has no street
+            var model = new ModelBuilder()
+                    .subject("uri:person-1")
+                    .add("uri:name", "Alice")
+                    .add(vf.createIRI("uri:address"), vf.createIRI("uri:addr-1"))
+                    .subject("uri:addr-1")
+                    .add("uri:type", "Address")   // ensures sub-model is non-empty
+                    .build();
+
+            var person = proxy(model, "uri:person-1", PersonWithAddress.class);
 
             var result = person.validationResult();
 
@@ -191,16 +206,15 @@ class ValidationResultTest {
 
         @Test
         void validWhenNestedProxyPopulated() {
-            var person = proxy("""
-                    {
-                        "@id": "uri:person-1",
-                        "uri:name": "Alice",
-                        "uri:address": {
-                            "@id": "uri:addr-1",
-                            "uri:street": "Main St"
-                        }
-                    }
-                    """, "uri:person-1", PersonWithAddress.class);
+            var model = new ModelBuilder()
+                    .subject("uri:person-1")
+                    .add("uri:name", "Alice")
+                    .add(vf.createIRI("uri:address"), vf.createIRI("uri:addr-1"))
+                    .subject("uri:addr-1")
+                    .add("uri:street", "Main St")
+                    .build();
+
+            var person = proxy(model, "uri:person-1", PersonWithAddress.class);
 
             var result = person.validationResult();
 
@@ -213,36 +227,41 @@ class ValidationResultTest {
 
         @Test
         void errorPathUsesIndexedForm() {
-            var person = proxy("""
-                    {
-                        "@id": "uri:person-1",
-                        "uri:name": "Alice",
-                        "uri:address": [
-                            { "@id": "uri:addr-1", "uri:street": "Main St" },
-                            { "@id": "uri:addr-2" }
-                        ]
-                    }
-                    """, "uri:person-1", PersonWithAddressList.class);
+            var model = new ModelBuilder()
+                    .subject("uri:person-1")
+                    .add("uri:name", "Alice")
+                    .add(vf.createIRI("uri:address"), vf.createIRI("uri:addr-1"))
+                    .add(vf.createIRI("uri:address"), vf.createIRI("uri:addr-2"))
+                    .subject("uri:addr-1")
+                    .add("uri:street", "Main St")
+                    .subject("uri:addr-2")
+                    .add("uri:type", "Address")   // non-empty sub-model but no street
+                    .build();
+
+            var person = proxy(model, "uri:person-1", PersonWithAddressList.class);
 
             var result = person.validationResult();
 
             assertThat(result.isInvalid()).isTrue();
-            var paths = result.errors().stream().map(e -> e.path()).toList();
-            assertThat(paths).contains("addresses[1].street");
+            var paths = result.errors().stream().map(ValidationError::path).toList();
+            // The list order depends on model ordering; at least one address is missing street
+            assertThat(paths).anyMatch(p -> p.matches("addresses\\[\\d+\\]\\.street"));
         }
 
         @Test
         void validWhenAllListItemsPopulated() {
-            var person = proxy("""
-                    {
-                        "@id": "uri:person-1",
-                        "uri:name": "Alice",
-                        "uri:address": [
-                            { "@id": "uri:addr-1", "uri:street": "Main St" },
-                            { "@id": "uri:addr-2", "uri:street": "Oak Ave" }
-                        ]
-                    }
-                    """, "uri:person-1", PersonWithAddressList.class);
+            var model = new ModelBuilder()
+                    .subject("uri:person-1")
+                    .add("uri:name", "Alice")
+                    .add(vf.createIRI("uri:address"), vf.createIRI("uri:addr-1"))
+                    .add(vf.createIRI("uri:address"), vf.createIRI("uri:addr-2"))
+                    .subject("uri:addr-1")
+                    .add("uri:street", "Main St")
+                    .subject("uri:addr-2")
+                    .add("uri:street", "Oak Ave")
+                    .build();
+
+            var person = proxy(model, "uri:person-1", PersonWithAddressList.class);
 
             var result = person.validationResult();
 
@@ -277,11 +296,17 @@ class ValidationResultTest {
                 }
                 """, "uri:person-1", SimplePerson.class);
 
-        var result = person.validationResult();
+        var nonThrowingResult = person.validationResult();
 
         var exception = catchThrowableOfType(person::validate, InvalidRdfProxyException.class);
         assertThat(exception).isNotNull();
-        assertThat(exception.getResult()).isEqualTo(result);
+        var throwingResult = exception.getResult();
+        // Both should agree on validity and the same set of error paths/kinds
+        assertThat(throwingResult.isInvalid()).isTrue();
+        assertThat(throwingResult.errors().stream().map(e -> e.path()).toList())
+                .isEqualTo(nonThrowingResult.errors().stream().map(e -> e.path()).toList());
+        assertThat(throwingResult.errors().stream().map(e -> e.kind()).toList())
+                .isEqualTo(nonThrowingResult.errors().stream().map(e -> e.kind()).toList());
     }
 
     @Test

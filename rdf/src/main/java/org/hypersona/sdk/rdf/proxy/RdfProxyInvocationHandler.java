@@ -4,6 +4,9 @@ import org.hypersona.sdk.rdf.exceptions.InvalidRdfProxyException;
 import org.hypersona.sdk.rdf.annotation.Id;
 import org.hypersona.sdk.rdf.annotation.Predicate;
 import org.hypersona.sdk.rdf.annotation.Rdf;
+import org.hypersona.sdk.rdf.validation.ErrorKind;
+import org.hypersona.sdk.rdf.validation.ValidationError;
+import org.hypersona.sdk.rdf.validation.ValidationResult;
 import org.eclipse.rdf4j.model.Resource;
 
 import org.eclipse.rdf4j.model.IRI;
@@ -68,6 +71,9 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             validate(proxyInstance);
             return null;
         }
+        else if(isValidationResult(method)) {
+            return collectValidation(proxyInstance);
+        }
         else if(isRdfProxy(method)) {
             return getRdfProxy(method);
         }
@@ -111,6 +117,12 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     private boolean isValidate(Method method) {
         return method.getName().equals("validate") &&
                 method.getReturnType().equals(Void.TYPE) &&
+                method.getParameterCount() == 0;
+    }
+
+    private boolean isValidationResult(Method method) {
+        return method.getName().equals("validationResult") &&
+                method.getReturnType().equals(ValidationResult.class) &&
                 method.getParameterCount() == 0;
     }
 
@@ -187,57 +199,92 @@ class RdfProxyInvocationHandler implements InvocationHandler {
         }).toArray());
     }
 
-    private void validate(Object proxyInstance) throws IllegalAccessException {
-        for(var method : getDataBindingMethods()) {
+    private void validate(Object proxyInstance) {
+        var result = collectValidation(proxyInstance);
+        if (result.isInvalid()) {
+            throw new InvalidRdfProxyException(result);
+        }
+    }
+
+    private ValidationResult collectValidation(Object proxyInstance) {
+        var accumulated = ValidationResult.valid();
+        for (var method : getDataBindingMethods()) {
             Object value;
             try {
                 value = method.invoke(proxyInstance);
-            } catch(InvocationTargetException ex) {
-                throw new InvalidRdfProxyException("Value for binding '%s' could not be parsed".formatted(method.getName()), ex.getCause());
+            } catch (InvocationTargetException ex) {
+                var error = new ValidationError(
+                        bindingName(method),
+                        "Value could not be parsed",
+                        ErrorKind.UNPARSEABLE,
+                        ex.getCause());
+                accumulated = accumulated.merge(ValidationResult.invalid(List.of(error)));
+                continue;
+            } catch (IllegalAccessException ex) {
+                throw new IllegalStateException("Failed to invoke binding method " + method.getName(), ex);
             }
 
-            if(value == null) {
-                throw new InvalidRdfProxyException("Value for binding '%s' is null".formatted(method.getName()));
+            if (value == null) {
+                var error = new ValidationError(
+                        bindingName(method),
+                        "Value is missing",
+                        ErrorKind.MISSING,
+                        null);
+                accumulated = accumulated.merge(ValidationResult.invalid(List.of(error)));
             } else {
                 var returnType = method.getReturnType();
-                if(isProxy(returnType)) {
-                    validateSubproxy(value, returnType, method);
-                } else if(isProxyList(method)) {
+                if (isProxy(returnType)) {
+                    var subResult = collectValidationForSubproxy(value, returnType);
+                    accumulated = accumulated.merge(subResult.withPathPrefix(bindingName(method) + "."));
+                } else if (isProxyList(method)) {
                     var genericType = getGenericType(method);
-                    for(Object item : (List<?>) value) {
-                        validateSubproxy(item, genericType, method);
+                    var items = (List<?>) value;
+                    for (int i = 0; i < items.size(); i++) {
+                        var subResult = collectValidationForSubproxy(items.get(i), genericType);
+                        accumulated = accumulated.merge(subResult.withPathPrefix(bindingName(method) + "[" + i + "]."));
                     }
                 }
             }
         }
+        return accumulated;
     }
 
-    private void validateSubproxy(Object subproxy, Class<?> type, Method method) throws IllegalAccessException {
-        var validateMethod = getValidateMethod(type);
-        if(validateMethod.isPresent()) {
-            try {
-                validateMethod.get().invoke(subproxy);
-            } catch(InvocationTargetException ex) {
-                if(ex.getCause() instanceof InvalidRdfProxyException) {
-                    throw new InvalidRdfProxyException("Value for binding '%s' is an invalid sub-proxy (%s)".formatted(method.getName(), method.getReturnType().getName()), ex);
-                } else {
-                    throw new IllegalStateException("BUG: validate method threw some exception other than an InvalidRdfProxyException: %s".formatted(ex.getCause().getClass().getName()), ex);
-                }
+    private ValidationResult collectValidationForSubproxy(Object subproxy, Class<?> type) {
+        if (Proxy.isProxyClass(subproxy.getClass())) {
+            var handler = Proxy.getInvocationHandler(subproxy);
+            if (handler instanceof RdfProxyInvocationHandler rdfHandler) {
+                return rdfHandler.collectValidation(subproxy);
             }
         }
-    }
-
-    private Optional<Method> getValidateMethod(Class<?> type) {
+        // fallback: reflective path — prefer validationResult(), then validate()
         try {
-            var method = type.getMethod("validate");
-            if(isValidate(method)) {
-                return Optional.of(method);
-            } else {
-                return Optional.empty();
+            var resultMethod = type.getMethod("validationResult");
+            if (isValidationResult(resultMethod)) {
+                return (ValidationResult) resultMethod.invoke(subproxy);
             }
-        } catch (NoSuchMethodException e) {
-            return Optional.empty();
+        } catch (NoSuchMethodException ignored) {
+            // no validationResult() — try validate()
+        } catch (InvocationTargetException | IllegalAccessException ex) {
+            throw new IllegalStateException("Failed to call validationResult() on sub-proxy", ex);
         }
+        try {
+            var validateMethod = type.getMethod("validate");
+            if (isValidate(validateMethod)) {
+                validateMethod.invoke(subproxy);
+            }
+        } catch (InvocationTargetException ex) {
+            if (ex.getCause() instanceof InvalidRdfProxyException ipe) {
+                return ipe.getResult();
+            }
+            throw new IllegalStateException("BUG: validate method threw unexpected exception", ex);
+        } catch (NoSuchMethodException | IllegalAccessException ignored) {
+            // no validate() either — nothing to validate
+        }
+        return ValidationResult.valid();
+    }
+
+    private String bindingName(Method method) {
+        return method.getName();
     }
 
     private Object getRdfProxy(Method method) {
