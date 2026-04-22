@@ -48,7 +48,7 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 			return false;
 		}
 		// Only support application/json if config is enabled
-		if (mediaType != null && MediaType.APPLICATION_JSON.equals(mediaType.toString())) {
+		if (mediaType != null && MediaType.APPLICATION_JSON.equals(RdfMediaTypes.toMediaTypeString(mediaType))) {
 			return config.isJsonLdOverJson();
 		}
 		return true;

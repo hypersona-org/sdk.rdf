@@ -143,6 +143,23 @@ class RdfMessageBodyWriterTest {
 			assertThat(writerEnabled.isWriteable(proxy.getClass(), TestPerson.class,
 					new Annotation[0], MediaType.APPLICATION_JSON_TYPE)).isTrue();
 		}
+
+		@Test
+		void returnsTrueForRdfProxyWhenMediaTypeIsNull() {
+			var proxy = createTestProxy();
+			assertThat(writer.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], null)).isTrue();
+		}
+
+		@Test
+		void returnsTrueForApplicationJsonWithCharsetParamWhenConfigEnabled() {
+			var proxy = createTestProxy();
+			var writerEnabled = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
+					configWithJsonLdOverJson(true));
+			var jsonWithCharset = new MediaType("application", "json", "UTF-8");
+			assertThat(writerEnabled.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], jsonWithCharset)).isTrue();
+		}
 	}
 
 	@Nested
