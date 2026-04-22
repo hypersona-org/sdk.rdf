@@ -27,21 +27,31 @@ import java.util.Optional;
 @ApplicationScoped
 @Provider
 @Produces({RdfMediaTypes.TEXT_TURTLE, RdfMediaTypes.APPLICATION_N_QUADS,
-		RdfMediaTypes.APPLICATION_RDF_XML, RdfMediaTypes.APPLICATION_LD_JSON})
+		RdfMediaTypes.APPLICATION_RDF_XML, RdfMediaTypes.APPLICATION_LD_JSON, MediaType.APPLICATION_JSON})
 public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 
 	private final RdfBodyHandler bodyHandler;
 	private final Instance<JsonLdContextResolver> contextResolver;
+	private final RdfQuarkusConfig config;
 
 	@Inject
-	public RdfMessageBodyWriter(RdfBodyHandler bodyHandler, Instance<JsonLdContextResolver> contextResolver) {
+	public RdfMessageBodyWriter(RdfBodyHandler bodyHandler, Instance<JsonLdContextResolver> contextResolver,
+								RdfQuarkusConfig config) {
 		this.bodyHandler = bodyHandler;
 		this.contextResolver = contextResolver;
+		this.config = config;
 	}
 
 	@Override
 	public boolean isWriteable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
-		return findRdfInterface(type).isPresent();
+		if (!findRdfInterface(type).isPresent()) {
+			return false;
+		}
+		// Only support application/json if config is enabled
+		if (mediaType != null && MediaType.APPLICATION_JSON.equals(mediaType.toString())) {
+			return config.isJsonLdOverJson();
+		}
+		return true;
 	}
 
 	@Override
