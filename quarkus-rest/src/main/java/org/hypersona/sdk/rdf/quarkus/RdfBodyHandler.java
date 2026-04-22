@@ -50,7 +50,7 @@ public class RdfBodyHandler {
 	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
 						   String[] contextUris) {
 		var type = RdfMediaTypes.toMediaTypeString(mediaType);
-      if (type.equals(RdfMediaTypes.APPLICATION_LD_JSON)) {
+      if (type.equals(RdfMediaTypes.APPLICATION_LD_JSON) || type.equals(MediaType.APPLICATION_JSON)) {
         writeJsonLd(model, subject, output, contextUris);
       } else {
         var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
