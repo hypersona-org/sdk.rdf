@@ -28,38 +28,38 @@ public class RdfBodyHandler {
 
 	/**
 	 * Parses an input stream into an RDF4J Model based on the given media type.
+	 * Pass {@code isJsonLd=true} for any media type that should be treated as JSON-LD,
+	 * including vendor aliases and {@code application/json} when configured.
 	 */
-	public Model parseModel(InputStream input, MediaType mediaType) {
-		var type = RdfMediaTypes.toMediaTypeString(mediaType);
-		return switch (type) {
-			case RdfMediaTypes.APPLICATION_LD_JSON -> parseJsonLd(input);
-			default -> {
-				var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
-				try {
-					yield Rio.parse(input, rdfFormat);
-				} catch (Exception e) {
-					throw new RdfBodyException("Failed to parse RDF content as " + mediaType, e);
-				}
-			}
-		};
+	public Model parseModel(InputStream input, MediaType mediaType, boolean isJsonLd) {
+		if (isJsonLd) {
+			return parseJsonLd(input);
+		}
+		var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
+		try {
+			return Rio.parse(input, rdfFormat);
+		} catch (Exception e) {
+			throw new RdfBodyException("Failed to parse RDF content as " + mediaType, e);
+		}
 	}
 
 	/**
 	 * Writes an RDF4J Model to an output stream in the given media type format.
+	 * Pass {@code isJsonLd=true} for any media type that should be treated as JSON-LD,
+	 * including vendor aliases and {@code application/json} when configured.
 	 */
 	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
-						   String[] contextUris) {
-		var type = RdfMediaTypes.toMediaTypeString(mediaType);
-      if (type.equals(RdfMediaTypes.APPLICATION_LD_JSON) || type.equals(MediaType.APPLICATION_JSON)) {
-        writeJsonLd(model, subject, output, contextUris);
-      } else {
-        var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
-        try {
-          Rio.write(model, output, rdfFormat);
-        } catch (Exception e) {
-          throw new RdfBodyException("Failed to write RDF content as " + mediaType, e);
-        }
-      }
+						   String[] contextUris, boolean isJsonLd) {
+		if (isJsonLd) {
+			writeJsonLd(model, subject, output, contextUris);
+		} else {
+			var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
+			try {
+				Rio.write(model, output, rdfFormat);
+			} catch (Exception e) {
+				throw new RdfBodyException("Failed to write RDF content as " + mediaType, e);
+			}
+		}
 	}
 
 	private Model parseJsonLd(InputStream input) {

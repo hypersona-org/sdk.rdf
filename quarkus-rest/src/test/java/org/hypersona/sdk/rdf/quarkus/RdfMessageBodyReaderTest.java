@@ -10,11 +10,17 @@ import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import jakarta.ws.rs.core.MediaType;
+
 import java.io.ByteArrayInputStream;
 import java.lang.annotation.Annotation;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class RdfMessageBodyReaderTest {
 
@@ -35,7 +41,19 @@ class RdfMessageBodyReaderTest {
 			new RdfToJsonLdConverter(null)
 	);
 
-	private final RdfMessageBodyReader reader = new RdfMessageBodyReader(bodyHandler);
+	private static RdfQuarkusConfig defaultConfig() {
+		var config = mock(RdfQuarkusConfig.class);
+		when(config.jsonLdAliases()).thenReturn(Optional.empty());
+		return config;
+	}
+
+	private static RdfQuarkusConfig aliasConfig(String... aliases) {
+		var config = mock(RdfQuarkusConfig.class);
+		when(config.jsonLdAliases()).thenReturn(Optional.of(List.of(aliases)));
+		return config;
+	}
+
+	private final RdfMessageBodyReader reader = new RdfMessageBodyReader(bodyHandler, defaultConfig());
 
 	@Nested
 	class IsReadable {
@@ -56,6 +74,26 @@ class RdfMessageBodyReaderTest {
 		void returnsFalseForString() {
 			assertThat(reader.isReadable(String.class, String.class,
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE)).isFalse();
+		}
+
+		@Test
+		void returnsTrueForConfiguredAlias() {
+			var aliasReader = new RdfMessageBodyReader(bodyHandler, aliasConfig("application/lws+json"));
+			assertThat(aliasReader.isReadable(TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.valueOf("application/lws+json"))).isTrue();
+		}
+
+		@Test
+		void returnsFalseForUnknownTypeWithoutAlias() {
+			assertThat(reader.isReadable(TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.valueOf("application/lws+json"))).isFalse();
+		}
+
+		@Test
+		void returnsTrueForApplicationJsonWhenConfigured() {
+			var aliasReader = new RdfMessageBodyReader(bodyHandler, aliasConfig("application/json"));
+			assertThat(aliasReader.isReadable(TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.APPLICATION_JSON_TYPE)).isTrue();
 		}
 	}
 
@@ -116,6 +154,48 @@ class RdfMessageBodyReaderTest {
 			assertThat(result).isInstanceOf(TestPerson.class);
 			var person = (TestPerson) result;
 			assertThat(person.getName()).isEqualTo("Diana");
+		}
+
+		@Test
+		void readsLwsJsonAliasAsJsonLd() throws Exception {
+			var aliasReader = new RdfMessageBodyReader(bodyHandler, aliasConfig("application/lws+json"));
+			var jsonLd = """
+					{
+					  "@id": "urn:test:person1",
+					  "urn:test:name": "Eve"
+					}
+					""";
+			var input = new ByteArrayInputStream(jsonLd.getBytes(StandardCharsets.UTF_8));
+
+			var result = aliasReader.readFrom(
+					(Class) TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.valueOf("application/lws+json"),
+					new MultivaluedHashMap<>(), input
+			);
+
+			assertThat(result).isInstanceOf(TestPerson.class);
+			assertThat(((TestPerson) result).getName()).isEqualTo("Eve");
+		}
+
+		@Test
+		void readsApplicationJsonAliasAsJsonLd() throws Exception {
+			var aliasReader = new RdfMessageBodyReader(bodyHandler, aliasConfig("application/json"));
+			var jsonLd = """
+					{
+					  "@id": "urn:test:person1",
+					  "urn:test:name": "Frank"
+					}
+					""";
+			var input = new ByteArrayInputStream(jsonLd.getBytes(StandardCharsets.UTF_8));
+
+			var result = aliasReader.readFrom(
+					(Class) TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.APPLICATION_JSON_TYPE,
+					new MultivaluedHashMap<>(), input
+			);
+
+			assertThat(result).isInstanceOf(TestPerson.class);
+			assertThat(((TestPerson) result).getName()).isEqualTo("Frank");
 		}
 
 		@Test

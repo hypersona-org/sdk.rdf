@@ -80,7 +80,7 @@ class RdfBodyHandlerTest {
 			var turtle = "<urn:test:subject1> <urn:test:name> \"Alice\" .\n";
 			var input = new ByteArrayInputStream(turtle.getBytes(StandardCharsets.UTF_8));
 
-			var model = handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE);
+			var model = handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE, false);
 
 			assertContainsTestTriple(model);
 		}
@@ -89,7 +89,7 @@ class RdfBodyHandlerTest {
 		void parsesEmptyTurtle() {
 			var input = new ByteArrayInputStream(new byte[0]);
 
-			var model = handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE);
+			var model = handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE, false);
 
 			assertThat(model).isNotNull();
 			assertThat(model).isEmpty();
@@ -100,7 +100,7 @@ class RdfBodyHandlerTest {
 			var malformed = "this is not valid turtle {{{";
 			var input = new ByteArrayInputStream(malformed.getBytes(StandardCharsets.UTF_8));
 
-			assertThatThrownBy(() -> handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE))
+			assertThatThrownBy(() -> handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE, false))
 					.isInstanceOf(RdfBodyException.class)
 					.hasMessageContaining("Failed to parse RDF content as")
 					.hasCauseInstanceOf(Exception.class);
@@ -115,7 +115,7 @@ class RdfBodyHandlerTest {
 			var model = createTestModel();
 			var output = new ByteArrayOutputStream();
 
-			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.TEXT_TURTLE_TYPE, null);
+			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.TEXT_TURTLE_TYPE, null, false);
 
 			var parsed = parseRdf(output.toByteArray(), RDFFormat.TURTLE);
 			assertContainsTestTriple(parsed);
@@ -130,7 +130,7 @@ class RdfBodyHandlerTest {
 			var nquads = "<urn:test:subject1> <urn:test:name> \"Alice\" .\n";
 			var input = new ByteArrayInputStream(nquads.getBytes(StandardCharsets.UTF_8));
 
-			var model = handler.parseModel(input, RdfMediaTypes.APPLICATION_N_QUADS_TYPE);
+			var model = handler.parseModel(input, RdfMediaTypes.APPLICATION_N_QUADS_TYPE, false);
 
 			assertContainsTestTriple(model);
 		}
@@ -144,7 +144,7 @@ class RdfBodyHandlerTest {
 			var model = createTestModel();
 			var output = new ByteArrayOutputStream();
 
-			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_N_QUADS_TYPE, null);
+			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_N_QUADS_TYPE, null, false);
 
 			var parsed = parseRdf(output.toByteArray(), RDFFormat.NQUADS);
 			assertContainsTestTriple(parsed);
@@ -166,7 +166,7 @@ class RdfBodyHandlerTest {
 					""";
 			var input = new ByteArrayInputStream(rdfXml.getBytes(StandardCharsets.UTF_8));
 
-			var model = handler.parseModel(input, RdfMediaTypes.APPLICATION_RDF_XML_TYPE);
+			var model = handler.parseModel(input, RdfMediaTypes.APPLICATION_RDF_XML_TYPE, false);
 
 			assertContainsTestTriple(model);
 		}
@@ -180,7 +180,7 @@ class RdfBodyHandlerTest {
 			var model = createTestModel();
 			var output = new ByteArrayOutputStream();
 
-			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_RDF_XML_TYPE, null);
+			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_RDF_XML_TYPE, null, false);
 
 			var parsed = parseRdf(output.toByteArray(), RDFFormat.RDFXML);
 			assertContainsTestTriple(parsed);
@@ -200,7 +200,7 @@ class RdfBodyHandlerTest {
 					""";
 			var input = new ByteArrayInputStream(jsonLd.getBytes(StandardCharsets.UTF_8));
 
-			var model = handler.parseModel(input, RdfMediaTypes.APPLICATION_LD_JSON_TYPE);
+			var model = handler.parseModel(input, RdfMediaTypes.APPLICATION_LD_JSON_TYPE, true);
 
 			assertContainsTestTriple(model);
 		}
@@ -210,7 +210,7 @@ class RdfBodyHandlerTest {
 			var malformed = "not valid json at all {{{";
 			var input = new ByteArrayInputStream(malformed.getBytes(StandardCharsets.UTF_8));
 
-			assertThatThrownBy(() -> handler.parseModel(input, RdfMediaTypes.APPLICATION_LD_JSON_TYPE))
+			assertThatThrownBy(() -> handler.parseModel(input, RdfMediaTypes.APPLICATION_LD_JSON_TYPE, true))
 					.isInstanceOf(RdfBodyException.class)
 					.hasMessageContaining("Failed to parse JSON-LD content");
 		}
@@ -228,7 +228,7 @@ class RdfBodyHandlerTest {
 			var model = createTestModel();
 			var output = new ByteArrayOutputStream();
 
-			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_LD_JSON_TYPE, null);
+			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_LD_JSON_TYPE, null, true);
 
 			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(EXPECTED_EXPANDED);
 		}
@@ -239,7 +239,7 @@ class RdfBodyHandlerTest {
 			var output = new ByteArrayOutputStream();
 
 			handler.writeModel(model, VF.createIRI(SUBJECT), output, RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
-					new String[0]);
+					new String[0], true);
 
 			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(EXPECTED_EXPANDED);
 		}
@@ -249,7 +249,7 @@ class RdfBodyHandlerTest {
 			var model = createTestModel();
 			var output = new ByteArrayOutputStream();
 
-			handler.writeModel(model, VF.createIRI(SUBJECT), output, MediaType.APPLICATION_JSON_TYPE, null);
+			handler.writeModel(model, VF.createIRI(SUBJECT), output, MediaType.APPLICATION_JSON_TYPE, null, true);
 
 			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(EXPECTED_EXPANDED);
 		}
@@ -265,7 +265,7 @@ class RdfBodyHandlerTest {
 
 			// A null OutputStream causes Rio.write to throw, which gets wrapped
 			assertThatThrownBy(() -> handler.writeModel(model, VF.createIRI(SUBJECT), null,
-					RdfMediaTypes.TEXT_TURTLE_TYPE, null))
+					RdfMediaTypes.TEXT_TURTLE_TYPE, null, false))
 					.isInstanceOf(RdfBodyException.class)
 					.hasMessageContaining("Failed to write RDF content as");
 		}
@@ -287,7 +287,7 @@ class RdfBodyHandlerTest {
 			var output = new ByteArrayOutputStream();
 
 			assertThatThrownBy(() -> failingHandler.writeModel(model, VF.createIRI(SUBJECT), output,
-					RdfMediaTypes.APPLICATION_LD_JSON_TYPE, null))
+					RdfMediaTypes.APPLICATION_LD_JSON_TYPE, null, true))
 					.isInstanceOf(RdfBodyException.class)
 					.hasMessageContaining("Failed to write JSON-LD content")
 					.hasCauseInstanceOf(RuntimeException.class);
@@ -377,7 +377,7 @@ class RdfBodyHandlerTest {
 		void throwsForUnsupportedType() {
 			var input = new ByteArrayInputStream(new byte[0]);
 
-			assertThatThrownBy(() -> handler.parseModel(input, MediaType.APPLICATION_JSON_TYPE))
+			assertThatThrownBy(() -> handler.parseModel(input, MediaType.APPLICATION_JSON_TYPE, false))
 					.isInstanceOf(IllegalArgumentException.class);
 		}
 	}

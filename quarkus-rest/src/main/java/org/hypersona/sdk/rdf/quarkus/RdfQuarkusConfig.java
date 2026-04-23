@@ -1,22 +1,13 @@
 package org.hypersona.sdk.rdf.quarkus;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import lombok.Getter;
-import org.eclipse.microprofile.config.ConfigProvider;
+import io.smallrye.config.ConfigMapping;
 
-/**
- * Quarkus configuration for RDF REST integration.
- */
-@Getter
-@ApplicationScoped
-public class RdfQuarkusConfig {
+import java.util.List;
+import java.util.Optional;
 
-	private static final String JSON_LD_OVER_JSON_PROP = "quarkus.rdf.json-ld-over-json";
-	private final boolean jsonLdOverJson;
+@ConfigMapping(prefix = "quarkus.rdf")
+public interface RdfQuarkusConfig {
 
-	public RdfQuarkusConfig() {
-		this.jsonLdOverJson = ConfigProvider.getConfig()
-				.getOptionalValue(JSON_LD_OVER_JSON_PROP, Boolean.class)
-				.orElse(false);
-	}
+    /** Additional media types that should be serialised/deserialised as JSON-LD (e.g. {@code application/lws+json}). */
+    Optional<List<String>> jsonLdAliases();
 }

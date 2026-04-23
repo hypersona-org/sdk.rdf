@@ -20,14 +20,10 @@ import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.Optional;
 
-/**
- * JAX-RS MessageBodyWriter that serializes @Rdf proxy instances into
- * RDF content (Turtle, NQuads, RDF/XML, JSON-LD).
- */
 @ApplicationScoped
 @Provider
 @Produces({RdfMediaTypes.TEXT_TURTLE, RdfMediaTypes.APPLICATION_N_QUADS,
-		RdfMediaTypes.APPLICATION_RDF_XML, RdfMediaTypes.APPLICATION_LD_JSON, MediaType.APPLICATION_JSON})
+		RdfMediaTypes.APPLICATION_RDF_XML, RdfMediaTypes.APPLICATION_LD_JSON, "*/*"})
 public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 
 	private final RdfBodyHandler bodyHandler;
@@ -44,14 +40,7 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 
 	@Override
 	public boolean isWriteable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
-		if (!findRdfInterface(type).isPresent()) {
-			return false;
-		}
-		// Only support application/json if config is enabled
-		if (mediaType != null && MediaType.APPLICATION_JSON.equals(RdfMediaTypes.toMediaTypeString(mediaType))) {
-			return config.isJsonLdOverJson();
-		}
-		return true;
+		return findRdfInterface(type).isPresent() && isHandledMediaType(mediaType);
 	}
 
 	@Override
@@ -64,15 +53,34 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 		var rdfProxy = extractProxy(entity);
 		var contextUris = resolveContextUris(rdfInterface);
 
-		bodyHandler.writeModel(rdfProxy.getModel(), rdfProxy.getIdResource(), entityStream, mediaType, contextUris);
+		bodyHandler.writeModel(rdfProxy.getModel(), rdfProxy.getIdResource(), entityStream, mediaType, contextUris,
+				isJsonLdMediaType(mediaType));
+	}
+
+	private boolean isHandledMediaType(MediaType mediaType) {
+		if (mediaType == null || mediaType.isWildcardType() || mediaType.isWildcardSubtype()) {
+			return true;
+		}
+		return isJsonLdMediaType(mediaType) || RdfMediaTypes.KNOWN_TYPES.contains(RdfMediaTypes.toMediaTypeString(mediaType));
+	}
+
+	private boolean isJsonLdMediaType(MediaType mediaType) {
+		if (mediaType == null) {
+			return false;
+		}
+		var type = RdfMediaTypes.toMediaTypeString(mediaType);
+		if (RdfMediaTypes.APPLICATION_LD_JSON.equals(type)) {
+			return true;
+		}
+		return config.jsonLdAliases()
+				.map(aliases -> aliases.contains(type))
+				.orElse(false);
 	}
 
 	private RdfProxy extractProxy(Object entity) {
-		// Try RdfProxyAware first (public contract)
 		if (entity instanceof RdfProxyAware aware) {
 			return aware.getProxy();
 		}
-		// Fall back to extracting from proxy invocation handler
 		return RdfProxy.fromProxy(entity)
 				.orElseThrow(() -> new IllegalStateException(
 						"Cannot extract RdfProxy from entity. Ensure the @Rdf interface extends RdfProxyAware or is a proxy created by RdfProxy.as()"));
