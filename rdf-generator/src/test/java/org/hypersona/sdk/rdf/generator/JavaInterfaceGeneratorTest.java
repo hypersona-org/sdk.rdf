@@ -7,10 +7,13 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.tools.JavaCompiler;
+import javax.tools.ToolProvider;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -165,6 +168,108 @@ class JavaInterfaceGeneratorTest {
             mutableGenerator.generate(extendedOntology, tempDir);
             var actual = Files.readString(tempDir.resolve("com/example/domain/Meeting.java"));
             assertThat(actual).isEqualTo(expectedWithSetters("Meeting.java"));
+        }
+    }
+
+    @Nested
+    class Unions {
+
+        private ParsedOntology unionOntology;
+
+        @BeforeEach
+        void setUpUnion() throws IOException {
+            var parser = new OntologyParser();
+            try (var in = getClass().getResourceAsStream("/union-ontology.ttl")) {
+                unionOntology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+        }
+
+        @Test
+        void enclosingShapePropertyTypedAsSyntheticUnion(@TempDir Path tempDir) throws IOException {
+            generator.generate(unionOntology, tempDir);
+            var content = Files.readString(tempDir.resolve("com/example/domain/Collection.java"));
+
+            assertThat(content).contains("List<CollectionItemsValue> items()");
+            assertThat(content).contains("Optional<CollectionPrimaryValue> primary()");
+        }
+
+        @Test
+        void memberShapesAreNonSealedAndImplementSyntheticUnions(@TempDir Path tempDir) throws IOException {
+            generator.generate(unionOntology, tempDir);
+            var container = Files.readString(tempDir.resolve("com/example/domain/Container.java"));
+            var dataResource = Files.readString(tempDir.resolve("com/example/domain/DataResource.java"));
+
+            assertThat(container)
+                    .contains("public non-sealed interface Container")
+                    .contains("extends CollectionItemsValue, CollectionPrimaryValue");
+            assertThat(dataResource)
+                    .contains("public non-sealed interface DataResource")
+                    .contains("extends CollectionItemsValue, CollectionPrimaryValue");
+        }
+
+        @Test
+        void syntheticUnionEmittedAsSealedWithPermits(@TempDir Path tempDir) throws IOException {
+            generator.generate(unionOntology, tempDir);
+            var itemsUnion = Files.readString(tempDir.resolve("com/example/domain/CollectionItemsValue.java"));
+
+            assertThat(itemsUnion).isEqualTo("""
+                    package com.example.domain;
+
+                    import org.hypersona.sdk.rdf.annotation.Rdf;
+
+                    @Rdf
+                    public sealed interface CollectionItemsValue permits Container, DataResource {
+                    }
+                    """);
+        }
+
+        @Test
+        void settersOnUnionPropertiesUseSyntheticUnionType(@TempDir Path tempDir) throws IOException {
+            new JavaInterfaceGenerator(PACKAGE, true).generate(unionOntology, tempDir);
+            var content = Files.readString(tempDir.resolve("com/example/domain/Collection.java"));
+
+            assertThat(content).contains("void setItems(List<CollectionItemsValue> items)");
+            assertThat(content).contains("void setPrimary(CollectionPrimaryValue primary)");
+        }
+
+        @Test
+        void generatedFileListIncludesSyntheticUnions(@TempDir Path tempDir) throws IOException {
+            var files = generator.generate(unionOntology, tempDir);
+
+            assertThat(files)
+                    .map(Path::getFileName)
+                    .map(Path::toString)
+                    .contains(
+                            "Collection.java",
+                            "Container.java",
+                            "DataResource.java",
+                            "CollectionItemsValue.java",
+                            "CollectionPrimaryValue.java");
+        }
+
+        @Test
+        void generatedSourcesFormAValidSealedHierarchy(@TempDir Path tempDir) throws IOException {
+            generator.generate(unionOntology, tempDir);
+
+            var compiler = ToolProvider.getSystemJavaCompiler();
+            assertThat(compiler).as("JDK compiler must be available").isNotNull();
+
+            var classesDir = tempDir.resolve("classes");
+            Files.createDirectories(classesDir);
+
+            try (var walk = Files.walk(tempDir.resolve("com/example/domain"))) {
+                var sources = walk.filter(p -> p.toString().endsWith(".java"))
+                        .map(Path::toString)
+                        .toArray(String[]::new);
+
+                var args = Stream.concat(
+                        Stream.of("-d", classesDir.toString(), "--release", "21"),
+                        Stream.of(sources)
+                ).toArray(String[]::new);
+
+                int exitCode = compiler.run(null, null, System.err, args);
+                assertThat(exitCode).as("generated sources must compile cleanly").isEqualTo(0);
+            }
         }
     }
 

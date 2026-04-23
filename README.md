@@ -238,11 +238,12 @@ sdk.rdf/
 │   ├── build.gradle.kts
 │   └── src/
 │       ├── main/java/org/hypersona/sdk/rdf/
-│       │   ├── reader/           # RdfProxy, Quad, Query, proxy annotations
-│       │   │   └── annotations/  # @Rdf, @Id, @Predicate, @Type, @RdfProxy, @JsonLdContext
+│       │   ├── proxy/            # RdfProxy, MutableRdfProxy, Quad, Query, UnionResolver
+│       │   ├── annotation/       # @Rdf, @Id, @Predicate, @Type, @RdfProxy, @JsonLdContext, @RdfEnum, @RdfValue
 │       │   ├── builder/          # RdfBuilder, AbstractRdfBuilder, Literal
 │       │   ├── jsonld/           # JSON-LD converters, document loaders, framing
 │       │   ├── context/          # RDF context URI constants
+│       │   ├── validation/       # ValidationResult and validation collectors
 │       │   ├── utils/            # RdfUtils, ReaderUtils
 │       │   └── exceptions/       # InvalidRdfProxyException, JsonLdException, etc.
 │       └── test/java/            # Unit and integration tests
@@ -260,10 +261,12 @@ sdk.rdf/
 ├── rdf-generator/                # Code generation core
 │   └── src/main/java/.../generator/
 │       ├── RdfGenerator.java               # Facade: parse → generate
-│       ├── OntologyParser.java             # RDF files → DomainModel
-│       ├── JavaInterfaceGenerator.java     # DomainModel → Java interfaces
-│       ├── JsonLdContextGenerator.java     # DomainModel → JSON-LD contexts
-│       └── model/                          # IR: DomainModel, ShapeDefinition, etc.
+│       ├── OntologyParser.java             # RDF files → ParsedOntology
+│       ├── JavaInterfaceGenerator.java     # ParsedOntology → @Rdf Java interfaces (incl. sealed unions)
+│       ├── JavaEnumGenerator.java          # ParsedOntology → @RdfEnum Java enums
+│       ├── JsonLdContextGenerator.java     # ParsedOntology → JSON-LD contexts
+│       ├── UnionPlan.java                  # Synthetic sealed-union computation for hsd:oneOf
+│       └── ontology/                       # HsdShape, HsdPropertyDef, HsdEnumeration, HsdMember, ParsedOntology
 ├── rdf-generator-gradle/         # Gradle plugin
 │   └── src/main/java/.../gradle/
 │       ├── RdfGeneratorPlugin.java         # Plugin registration

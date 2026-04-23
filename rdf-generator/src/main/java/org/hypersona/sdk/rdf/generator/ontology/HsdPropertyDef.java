@@ -5,6 +5,7 @@ import org.hypersona.sdk.rdf.annotation.Predicate;
 import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.hypersona.sdk.rdf.annotation.Type;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -28,6 +29,9 @@ public interface HsdPropertyDef extends HsdNamed {
 
     @Predicate(HsdVocabulary.URI)
     Optional<String> uri();
+
+    @Predicate(HsdVocabulary.ONE_OF)
+    List<String> oneOfRefs();
 
     @Predicate(HsdVocabulary.MIN_COUNT)
     Optional<Integer> minCount();
@@ -57,5 +61,9 @@ public interface HsdPropertyDef extends HsdNamed {
 
     default boolean isUri() {
         return Boolean.parseBoolean(uri().orElse("false"));
+    }
+
+    default boolean isUnion() {
+        return !oneOfRefs().isEmpty();
     }
 }

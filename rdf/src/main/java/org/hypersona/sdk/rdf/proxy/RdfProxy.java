@@ -296,10 +296,12 @@ public class RdfProxy implements ModelWithId {
 	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 * @see DynamicResolver
 	 */
+	@SuppressWarnings("unchecked")
 	public <T> T asMutable(Class<T> cl, DynamicResolver resolver) {
-		validateType(cl, resolver);
+		var concrete = (Class<T>) resolveIfUnion(cl, resolver);
+		validateType(concrete, resolver);
 		var mutableProxy = new MutableRdfProxy(model, idResource);
-		return mutableProxy.createInstance(cl, resolver);
+		return mutableProxy.createInstance(concrete, resolver);
 	}
 
 	/**
@@ -312,10 +314,12 @@ public class RdfProxy implements ModelWithId {
 	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 * @see DynamicResolver
 	 */
+    @SuppressWarnings("unchecked")
     public <T> T as(Class<T> cl, DynamicResolver resolver) {
-	    validateType(cl, resolver);
+	    var concrete = (Class<T>) resolveIfUnion(cl, resolver);
+	    validateType(concrete, resolver);
 
-	    return createInstance(cl, resolver);
+	    return createInstance(concrete, resolver);
 	}
 
 	/**
@@ -342,7 +346,12 @@ public class RdfProxy implements ModelWithId {
 	 * @see org.hypersona.sdk.rdf.annotation.Rdf
 	 * @see DynamicResolver
 	 */
+	@SuppressWarnings("unchecked")
 	public <T> Optional<T> asOptional(Class<T> cl, DynamicResolver resolver) {
+		if (UnionResolver.isUnion(cl)) {
+			return UnionResolver.tryResolve(cl, this, resolver)
+					.map(concrete -> createInstance((Class<T>) concrete, resolver));
+		}
 		if(satisfiesTypeAnnotation(cl, resolver)) {
 			return Optional.of(createInstance(cl, resolver));
 		} else {
@@ -369,6 +378,13 @@ public class RdfProxy implements ModelWithId {
 		return (T) Proxy.newProxyInstance(cl.getClassLoader(),
 				new Class[] { cl },
 				new RdfProxyInvocationHandler(this, resolver, cl));
+	}
+
+	private <T> Class<?> resolveIfUnion(Class<T> cl, DynamicResolver resolver) {
+		if (UnionResolver.isUnion(cl)) {
+			return UnionResolver.resolve(cl, this, resolver);
+		}
+		return cl;
 	}
 
 	private <T> boolean satisfiesTypeAnnotation(Class<T> cl, DynamicResolver resolver) {

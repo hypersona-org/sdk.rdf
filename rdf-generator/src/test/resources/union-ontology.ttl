@@ -1,0 +1,53 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+ex:CollectionShape
+    a hsd:Shape ;
+    rdfs:label "Collection" ;
+    hsd:targetClass ex:Collection ;
+    hsd:property ex:CollectionShape_items, ex:CollectionShape_primary .
+
+ex:CollectionShape_items
+    a hsd:Property ;
+    rdfs:label "items" ;
+    hsd:path ex:items ;
+    hsd:oneOf ex:ContainerShape, ex:DataResourceShape ;
+    hsd:maxCount -1 .
+
+ex:CollectionShape_primary
+    a hsd:Property ;
+    rdfs:label "primary" ;
+    hsd:path ex:primary ;
+    hsd:oneOf ex:ContainerShape, ex:DataResourceShape ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+ex:ContainerShape
+    a hsd:Shape ;
+    rdfs:label "Container" ;
+    hsd:targetClass ex:Container ;
+    hsd:property ex:ContainerShape_label .
+
+ex:ContainerShape_label
+    a hsd:Property ;
+    rdfs:label "label" ;
+    hsd:path ex:label ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:DataResourceShape
+    a hsd:Shape ;
+    rdfs:label "DataResource" ;
+    hsd:targetClass ex:DataResource ;
+    hsd:property ex:DataResourceShape_size .
+
+ex:DataResourceShape_size
+    a hsd:Property ;
+    rdfs:label "size" ;
+    hsd:path ex:size ;
+    hsd:datatype xsd:integer ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .

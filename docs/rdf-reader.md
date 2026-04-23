@@ -44,14 +44,14 @@ The most powerful feature of `RdfProxy` is the ability to bind RDF data to typed
 
 | Annotation | Target | Description |
 |------------|--------|-------------|
-| [`@Rdf`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Rdf.java) | Interface | Marks an interface as an RDF proxy |
-| [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Id.java) | Method | Returns the IRI identifier of the active node |
-| [`@Predicate`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Predicate.java) | Method | Specifies the predicate IRI to query the model |
-| [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/Type.java) | Interface | Validates that the RDF contains a specific type |
-| [`@RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/RdfProxy.java) | Method | Returns the underlying `RdfProxy` of the active node |
-| [`@JsonLdContext`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/JsonLdContext.java) | Interface | Specifies JSON-LD context URI(s) for serialization (used by the Quarkus REST module) |
-| [`@RdfEnum`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/RdfEnum.java) | Enum type | Declares a base IRI namespace; each constant maps to `baseIri + constantName` |
-| [`@RdfValue`](../rdf/src/main/java/org/hypersona/sdk/rdf/proxy/annotations/RdfValue.java) | Enum constant | Overrides the IRI for a single enum constant |
+| [`@Rdf`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Rdf.java) | Interface | Marks an interface as an RDF proxy |
+| [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Id.java) | Method | Returns the IRI identifier of the active node |
+| [`@Predicate`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Predicate.java) | Method | Specifies the predicate IRI to query the model |
+| [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Type.java) | Interface | Validates that the RDF contains a specific type |
+| [`@RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/RdfProxy.java) | Method | Returns the underlying `RdfProxy` of the active node |
+| [`@JsonLdContext`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/JsonLdContext.java) | Interface | Specifies JSON-LD context URI(s) for serialization (used by the Quarkus REST module) |
+| [`@RdfEnum`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/RdfEnum.java) | Enum type | Declares a base IRI namespace; each constant maps to `baseIri + constantName` |
+| [`@RdfValue`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/RdfValue.java) | Enum constant | Overrides the IRI for a single enum constant |
 
 ### Supported Return Types
 
@@ -74,6 +74,8 @@ Methods annotated with `@Predicate` can return:
 | `List<RdfProxy>` | Multiple sub-node proxies |
 | `@Rdf` interface | Proxy of a sub-node |
 | `List<@Rdf interface>` | List of sub-node proxies |
+| `@Rdf sealed interface` | Polymorphic proxy dispatched to one of the `permits` members (see [Sealed-Interface Unions](#sealed-interface-unions)) |
+| `List<@Rdf sealed interface>` | Multiple polymorphic values, each dispatched independently |
 | `@RdfEnum` enum | Enum constant resolved from an RDF IRI |
 | `List<@RdfEnum enum>` | Multiple enum constants resolved from RDF IRIs |
 | `Optional<T>` | Optional wrapper (non-list types only) |
@@ -227,6 +229,42 @@ Model updated = mutable.getProxy().getModel();
 ```java
 var mutable = rdfProxy.asMutable(Person.class, myResolver);
 ```
+
+### Sealed-Interface Unions
+
+A Java `sealed interface` annotated with `@Rdf` acts as a polymorphic union. Each `permits` member must itself be `@Rdf`-annotated and carry a distinct `@Type`:
+
+```java
+@Rdf
+sealed interface Item permits Document, Image {}
+
+@Rdf @Type("urn:ex:Document")
+non-sealed interface Document extends Item {
+    @Id String getId();
+    @Predicate("urn:ex:title") String getTitle();
+}
+
+@Rdf @Type("urn:ex:Image")
+non-sealed interface Image extends Item {
+    @Id String getId();
+    @Predicate("urn:ex:caption") String getCaption();
+}
+```
+
+A property typed as the sealed interface (`List<Item>`, `Item`, `Optional<Item>`) dispatches at read time based on each value's `rdf:type` triples:
+
+```java
+@Predicate("urn:ex:items") List<Item> getItems();
+```
+
+- **Single unambiguous match** → the proxy returns an instance of the matching permit.
+- **Multiple matches reduced by Java subtype specificity** → the most specific permit wins.
+- **Missing or unknown `rdf:type`** → fail-fast (an `Optional<Item>` getter returns empty; a `List<Item>` getter skips the offending value via the same `tryResolve` path).
+- **Truly ambiguous match across unrelated permits** → throws.
+
+On writes, setters for union-typed properties reject any value that isn't an instance of the declared union type — a runtime guard against type erasure on `List<UnionType>` via raw-list casts.
+
+The RDF generator emits synthetic sealed unions automatically for properties declaring `hsd:oneOf` — see [rdf-generator.md → Polymorphic Properties](./rdf-generator.md#polymorphic-properties-hsdoneof).
 
 ### Proxy Equivalence
 

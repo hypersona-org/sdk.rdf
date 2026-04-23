@@ -268,6 +268,44 @@ class OntologyParserTest {
     }
 
     @Nested
+    class Unions {
+
+        private ParsedOntology parseUnionOntology() throws IOException {
+            try (var in = getClass().getResourceAsStream("/union-ontology.ttl")) {
+                return parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+        }
+
+        @Test
+        void parsesOneOfRefs() throws IOException {
+            var prop = findProperty(parseUnionOntology(), "Collection", "items");
+
+            assertThat(prop.oneOfRefs()).containsExactlyInAnyOrder(
+                    "https://example.org/ontology#ContainerShape",
+                    "https://example.org/ontology#DataResourceShape");
+            assertThat(prop.isUnion()).isTrue();
+            assertThat(prop.isMultiValued()).isTrue();
+        }
+
+        @Test
+        void parsesSingleValuedUnionProperty() throws IOException {
+            var prop = findProperty(parseUnionOntology(), "Collection", "primary");
+
+            assertThat(prop.isUnion()).isTrue();
+            assertThat(prop.isMultiValued()).isFalse();
+            assertThat(prop.isRequired()).isFalse();
+        }
+
+        @Test
+        void nonUnionPropertyReportsEmptyOneOfRefs() throws IOException {
+            var prop = findProperty(parseSampleOntology(), "Person", "name");
+
+            assertThat(prop.oneOfRefs()).isEmpty();
+            assertThat(prop.isUnion()).isFalse();
+        }
+    }
+
+    @Nested
     class NameFallback {
 
         @Test

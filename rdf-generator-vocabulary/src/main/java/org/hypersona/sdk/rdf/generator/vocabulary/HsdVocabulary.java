@@ -64,6 +64,13 @@ public final class HsdVocabulary {
     /** Marker: property holds an external URI reference (not embedded). */
     public static final String URI = NAMESPACE + "uri";
 
+    /**
+     * Declares a property as a polymorphic union: a repeatable reference to each
+     * permitted member shape. Mutually exclusive with {@link #NODE_SHAPE}; if both
+     * are present, {@code hsd:oneOf} takes precedence.
+     */
+    public static final String ONE_OF = NAMESPACE + "oneOf";
+
     /** Minimum cardinality (0 = optional, 1+ = required). */
     public static final String MIN_COUNT = NAMESPACE + "minCount";
 
