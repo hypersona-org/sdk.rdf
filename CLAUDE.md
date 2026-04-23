@@ -74,7 +74,8 @@ JAX-RS integration for using `@Rdf` proxies as request/response body types:
 - **RdfMessageBodyReader** — deserializes RDF content (Turtle, NQuads, RDF/XML, JSON-LD) into `@Rdf` proxy instances
 - **RdfMessageBodyWriter** — serializes `@Rdf` proxies into RDF content; uses `@JsonLdContext` annotation for JSON-LD context, overridable via `JsonLdContextResolver` CDI bean
 - **RdfBodyHandler** — core parsing/writing utility dispatching to RDF4J Rio or `JsonLdConverter`/`RdfToJsonLdConverter`; also resolves root subjects from parsed models using `@Type` annotation
-- **RdfMediaTypes** — media type constants: `TEXT_TURTLE`, `APPLICATION_N_QUADS`, `APPLICATION_RDF_XML`, `APPLICATION_LD_JSON`
+- **RdfMediaTypes** — media type constants: `TEXT_TURTLE`, `APPLICATION_N_QUADS`, `APPLICATION_RDF_XML`, `APPLICATION_LD_JSON`; `KNOWN_TYPES` set for all four
+- **RdfQuarkusConfig** — `@ConfigMapping(prefix = "quarkus.rdf")` with `jsonLdAliases()` (`Optional<List<String>>`); extra media types treated as JSON-LD (e.g. `application/lws+json`)
 - **JsonLdContextResolver** — CDI interface to override `@JsonLdContext` annotation at runtime
 
 ### Generator vocabulary module (`rdf-generator-vocabulary/`)

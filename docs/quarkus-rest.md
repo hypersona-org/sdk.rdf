@@ -11,6 +11,8 @@ The [`quarkus-rest`](../quarkus-rest/) module provides JAX-RS `MessageBodyReader
 | `application/n-quads` | NQuads | [`RdfMediaTypes.APPLICATION_N_QUADS`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) |
 | `application/rdf+xml` | RDF/XML | [`RdfMediaTypes.APPLICATION_RDF_XML`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) |
 
+Additional media types can be treated as JSON-LD via configuration — see [JSON-LD Media Type Aliases](#json-ld-media-type-aliases) below.
+
 ## Usage
 
 ### Define an `@Rdf` Proxy Interface
@@ -106,6 +108,25 @@ When deserializing, the reader must determine which subject in the parsed model 
 
 When serializing to JSON-LD, the output is automatically framed using `RdfToJsonLdConverter`. The converter creates a JSON-LD frame based on the root subject and the context URIs (from `@JsonLdContext` or the CDI resolver), producing a compact, human-readable JSON-LD document rather than raw expanded form.
 
+## JSON-LD Media Type Aliases
+
+Some APIs use vendor media types (e.g. `application/lws+json`, `application/json`) that carry JSON-LD content but do not advertise `application/ld+json`. Configure aliases in `application.properties` so the reader and writer treat them as JSON-LD:
+
+```properties
+quarkus.rdf.json-ld-aliases=application/lws+json,application/json
+```
+
+When a client sends `Content-Type: application/lws+json` the body is parsed as JSON-LD. When a client sends `Accept: application/lws+json` the response is serialised as JSON-LD and the `Content-Type` header on the wire reflects the negotiated type — the endpoint does not need a `byte[]` workaround.
+
+To make an endpoint default to a vendor type without the client specifying `Accept`, declare it explicitly on the resource method:
+
+```java
+@GET
+@Path("/{id}")
+@Produces("application/lws+json")
+public Person get(@PathParam("id") String id) { ... }
+```
+
 ## JSON-LD Context Configuration
 
 ### Via Annotation (Default)
@@ -146,5 +167,6 @@ Returning `null` from the resolver falls back to the annotation. This allows sel
 | [`RdfMessageBodyWriter`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyWriter.java) | JAX-RS `MessageBodyWriter` — serializes `@Rdf` proxies into RDF content |
 | [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) | Core utility for format-agnostic RDF parsing and writing |
 | [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants, `MediaType` instances, and format conversion for all supported RDF formats |
+| [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `quarkus.rdf.json-ld-aliases` |
 | [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) | CDI interface for overriding `@JsonLdContext` annotation at runtime |
 | [`RdfBodyException`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyException.java) | Runtime exception thrown when RDF parsing or writing fails |
