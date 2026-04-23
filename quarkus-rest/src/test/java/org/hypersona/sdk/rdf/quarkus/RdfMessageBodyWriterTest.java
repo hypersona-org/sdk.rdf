@@ -3,6 +3,7 @@ package org.hypersona.sdk.rdf.quarkus;
 import jakarta.enterprise.inject.Instance;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import org.hypersona.sdk.rdf.ContextUris;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
@@ -27,6 +28,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.StringReader;
 import java.lang.annotation.Annotation;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,7 +70,19 @@ class RdfMessageBodyWriterTest {
 		return noResolver;
 	}
 
-	private final RdfMessageBodyWriter writer = new RdfMessageBodyWriter(bodyHandler, noResolverInstance());
+	private static RdfQuarkusConfig defaultConfig() {
+		var config = mock(RdfQuarkusConfig.class);
+		when(config.jsonLdAliases()).thenReturn(Optional.empty());
+		return config;
+	}
+
+	private static RdfQuarkusConfig aliasConfig(String... aliases) {
+		var config = mock(RdfQuarkusConfig.class);
+		when(config.jsonLdAliases()).thenReturn(Optional.of(java.util.List.of(aliases)));
+		return config;
+	}
+
+	private final RdfMessageBodyWriter writer = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), defaultConfig());
 
 	private static Model parseRdf(byte[] data, RDFFormat format) {
 		try {
@@ -118,6 +132,31 @@ class RdfMessageBodyWriterTest {
 		void returnsFalseForPlainInterface() {
 			assertThat(writer.isWriteable(NotRdfType.class, NotRdfType.class,
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE)).isFalse();
+		}
+
+		@Test
+		void returnsTrueForConfiguredAlias() {
+			var aliasWriter = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
+					aliasConfig("application/lws+json"));
+			var proxy = createTestProxy();
+			assertThat(aliasWriter.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], MediaType.valueOf("application/lws+json"))).isTrue();
+		}
+
+		@Test
+		void returnsFalseForUnknownTypeWithoutAlias() {
+			var proxy = createTestProxy();
+			assertThat(writer.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], MediaType.valueOf("application/lws+json"))).isFalse();
+		}
+
+		@Test
+		void returnsTrueForApplicationJsonWhenConfigured() {
+			var aliasWriter = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
+					aliasConfig("application/json"));
+			var proxy = createTestProxy();
+			assertThat(aliasWriter.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], MediaType.APPLICATION_JSON_TYPE)).isTrue();
 		}
 	}
 
@@ -171,6 +210,40 @@ class RdfMessageBodyWriterTest {
 					.hasSize(1)
 					.hasSubject(SUBJECT)
 					.hasObjectLiteral("Alice");
+		}
+
+		@Test
+		void writesJsonLdForLwsJsonAlias() throws Exception {
+			var aliasWriter = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
+					aliasConfig("application/lws+json"));
+			var proxy = createTestProxy();
+			var output = new ByteArrayOutputStream();
+
+			aliasWriter.writeTo(proxy, TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.valueOf("application/lws+json"),
+					new MultivaluedHashMap<>(), output);
+
+			var expected = parseJson("""
+					{"@id":"urn:test:person1","urn:test:name":"Alice"}
+					""");
+			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(expected);
+		}
+
+		@Test
+		void writesJsonLdForApplicationJsonAlias() throws Exception {
+			var aliasWriter = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
+					aliasConfig("application/json"));
+			var proxy = createTestProxy();
+			var output = new ByteArrayOutputStream();
+
+			aliasWriter.writeTo(proxy, TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.APPLICATION_JSON_TYPE,
+					new MultivaluedHashMap<>(), output);
+
+			var expected = parseJson("""
+					{"@id":"urn:test:person1","urn:test:name":"Alice"}
+					""");
+			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(expected);
 		}
 
 		@Test
@@ -233,7 +306,7 @@ class RdfMessageBodyWriterTest {
 
 		@Test
 		void annotationContextFramesJsonLdWithShortKeys() throws Exception {
-			var writerWithContext = new RdfMessageBodyWriter(contextAwareHandler, noResolverInstance());
+			var writerWithContext = new RdfMessageBodyWriter(contextAwareHandler, noResolverInstance(), defaultConfig());
 			var proxy = createSchemaOrgProxy();
 
 			var json = writeAsJsonLd(writerWithContext, proxy, SchemaOrgPerson.class);
@@ -248,7 +321,7 @@ class RdfMessageBodyWriterTest {
 			Instance<JsonLdContextResolver> resolverInstance = mock(Instance.class);
 			when(resolverInstance.isUnsatisfied()).thenReturn(false);
 			when(resolverInstance.get()).thenReturn(mockResolver);
-			var writerWithResolver = new RdfMessageBodyWriter(contextAwareHandler, resolverInstance);
+			var writerWithResolver = new RdfMessageBodyWriter(contextAwareHandler, resolverInstance, defaultConfig());
 			var proxy = createSchemaOrgProxy();
 
 			var json = writeAsJsonLd(writerWithResolver, proxy, SchemaOrgPerson.class);
@@ -263,7 +336,7 @@ class RdfMessageBodyWriterTest {
 			Instance<JsonLdContextResolver> nullResolverInstance = mock(Instance.class);
 			when(nullResolverInstance.isUnsatisfied()).thenReturn(false);
 			when(nullResolverInstance.get()).thenReturn(nullReturningResolver);
-			var writerWithNullResolver = new RdfMessageBodyWriter(contextAwareHandler, nullResolverInstance);
+			var writerWithNullResolver = new RdfMessageBodyWriter(contextAwareHandler, nullResolverInstance, defaultConfig());
 			var proxy = createSchemaOrgProxy();
 
 			var json = writeAsJsonLd(writerWithNullResolver, proxy, SchemaOrgPerson.class);
@@ -273,7 +346,7 @@ class RdfMessageBodyWriterTest {
 
 		@Test
 		void noContextWritesExpandedJsonLd() throws Exception {
-			var writerNoContext = new RdfMessageBodyWriter(contextAwareHandler, noResolverInstance());
+			var writerNoContext = new RdfMessageBodyWriter(contextAwareHandler, noResolverInstance(), defaultConfig());
 			var proxy = createTestProxy();
 
 			var json = writeAsJsonLd(writerNoContext, proxy, TestPerson.class);
