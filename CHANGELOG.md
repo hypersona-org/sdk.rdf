@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/thundr-be/sdk.rdf/compare/v3.2.0...v3.3.0) (2026-04-23)
+
+
+### Features
+
+* **quarkus-rest:** JSON-LD media type aliases via quarkus.rdf.json-ld-aliases config ([#70](https://github.com/thundr-be/sdk.rdf/issues/70)) ([57de726](https://github.com/thundr-be/sdk.rdf/commit/57de726f5ca0d8ca8c1bd6cddabf1c3c736613e6))
+
 ## [3.2.0](https://github.com/thundr-be/sdk.rdf/compare/v3.1.0...v3.2.0) (2026-04-22)
 
 
