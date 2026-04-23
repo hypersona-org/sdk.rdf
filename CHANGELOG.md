@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.1](https://github.com/thundr-be/sdk.rdf/compare/v3.3.0...v3.3.1) (2026-04-23)
+
+
+### Bug Fixes
+
+* **quarkus-rest:** register RdfQuarkusConfig via SmallRyeConfigBuilderCustomizer ([b715961](https://github.com/thundr-be/sdk.rdf/commit/b7159617fa0a9a26fc2705ef602a78848779c3df))
+
 ## [3.3.0](https://github.com/thundr-be/sdk.rdf/compare/v3.2.0...v3.3.0) (2026-04-23)
 
 
