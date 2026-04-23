@@ -58,13 +58,16 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 	}
 
 	private boolean isHandledMediaType(MediaType mediaType) {
-		if (mediaType.isWildcardType() || mediaType.isWildcardSubtype()) {
+		if (mediaType == null || mediaType.isWildcardType() || mediaType.isWildcardSubtype()) {
 			return true;
 		}
 		return isJsonLdMediaType(mediaType) || RdfMediaTypes.KNOWN_TYPES.contains(RdfMediaTypes.toMediaTypeString(mediaType));
 	}
 
 	private boolean isJsonLdMediaType(MediaType mediaType) {
+		if (mediaType == null) {
+			return false;
+		}
 		var type = RdfMediaTypes.toMediaTypeString(mediaType);
 		if (RdfMediaTypes.APPLICATION_LD_JSON.equals(type)) {
 			return true;

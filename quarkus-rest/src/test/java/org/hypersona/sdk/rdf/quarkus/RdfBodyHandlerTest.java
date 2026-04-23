@@ -243,6 +243,16 @@ class RdfBodyHandlerTest {
 
 			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(EXPECTED_EXPANDED);
 		}
+
+		@Test
+		void writesJsonLdForApplicationJsonMediaType() {
+			var model = createTestModel();
+			var output = new ByteArrayOutputStream();
+
+			handler.writeModel(model, VF.createIRI(SUBJECT), output, MediaType.APPLICATION_JSON_TYPE, null, true);
+
+			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(EXPECTED_EXPANDED);
+		}
 	}
 
 	@Nested

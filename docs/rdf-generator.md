@@ -192,6 +192,7 @@ package com.example.domain;
 import java.util.List;
 import java.util.Optional;
 import org.hypersona.sdk.rdf.annotation.*;
+import org.hypersona.sdk.rdf.validation.ValidationResult;
 
 @Rdf
 @Type("https://example.org/ontology#Person")
@@ -210,9 +211,16 @@ public interface Person {
   @Predicate("https://example.org/ontology#email")
   List<String> emails();
 
-  void validate();
+  default void validate() {
+  }
+
+  default ValidationResult validationResult() {
+    return ValidationResult.valid();
+  }
 }
 ```
+
+Both `validate()` and `validationResult()` are intercepted at runtime by the proxy handler — the default bodies are never executed. See [validation.md](./validation.md) for the full validation model.
 
 ### Generated JSON-LD Context (`Person.context.jsonld`)
 

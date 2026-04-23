@@ -134,7 +134,6 @@ class RdfMessageBodyWriterTest {
 					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE)).isFalse();
 		}
 
-		@Test
 		void returnsTrueForConfiguredAlias() {
 			var aliasWriter = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
 					aliasConfig("application/lws+json"));
@@ -157,6 +156,30 @@ class RdfMessageBodyWriterTest {
 			var proxy = createTestProxy();
 			assertThat(aliasWriter.isWriteable(proxy.getClass(), TestPerson.class,
 					new Annotation[0], MediaType.APPLICATION_JSON_TYPE)).isTrue();
+		}
+
+		@Test
+		void returnsFalseForApplicationJsonWithoutAlias() {
+			var proxy = createTestProxy();
+			assertThat(writer.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], MediaType.APPLICATION_JSON_TYPE)).isFalse();
+		}
+
+		@Test
+		void returnsTrueForRdfProxyWhenMediaTypeIsNull() {
+			var proxy = createTestProxy();
+			assertThat(writer.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], null)).isTrue();
+		}
+
+		@Test
+		void returnsTrueForApplicationJsonWithCharsetParamWhenAliasConfigured() {
+			var aliasWriter = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
+					aliasConfig("application/json"));
+			var proxy = createTestProxy();
+			var jsonWithCharset = new MediaType("application", "json", "UTF-8");
+			assertThat(aliasWriter.isWriteable(proxy.getClass(), TestPerson.class,
+					new Annotation[0], jsonWithCharset)).isTrue();
 		}
 	}
 
@@ -253,6 +276,23 @@ class RdfMessageBodyWriterTest {
 
 			writer.writeTo(proxy, TestPerson.class, TestPerson.class,
 					new Annotation[0], RdfMediaTypes.APPLICATION_LD_JSON_TYPE,
+					new MultivaluedHashMap<>(), output);
+
+			var expected = parseJson("""
+					{"@id":"urn:test:person1","urn:test:name":"Alice"}
+					""");
+			assertThat(parseJson(output.toString(StandardCharsets.UTF_8))).isEqualTo(expected);
+		}
+
+		@Test
+		void writesProxyAsJsonLdForApplicationJsonAlias() throws Exception {
+			var proxy = createTestProxy();
+			var output = new ByteArrayOutputStream();
+			var aliasWriter = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(),
+					aliasConfig("application/json"));
+
+			aliasWriter.writeTo(proxy, TestPerson.class, TestPerson.class,
+					new Annotation[0], MediaType.APPLICATION_JSON_TYPE,
 					new MultivaluedHashMap<>(), output);
 
 			var expected = parseJson("""

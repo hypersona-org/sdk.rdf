@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/thundr-be/sdk.rdf/compare/v3.1.0...v3.2.0) (2026-04-22)
+
+
+### Features
+
+* **quarkus-rest:** add optional application/json to return JSON-LD ([#68](https://github.com/thundr-be/sdk.rdf/issues/68)) ([003251a](https://github.com/thundr-be/sdk.rdf/commit/003251ac6952f0d712e18cb186fbdc124aab1b50))
+
 ## [3.1.0](https://github.com/thundr-be/sdk.rdf/compare/v3.0.1...v3.1.0) (2026-04-21)
 
 
