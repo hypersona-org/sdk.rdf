@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.2](https://github.com/thundr-be/sdk.rdf/compare/v3.3.1...v3.3.2) (2026-04-23)
+
+
+### Bug Fixes
+
+* **quarkus-rest:** ship Jandex index so @ConfigMapping is discovered at build time ([32987f8](https://github.com/thundr-be/sdk.rdf/commit/32987f83f156e5db09c483a6ddcbeb1e90938927))
+
 ## [3.3.1](https://github.com/thundr-be/sdk.rdf/compare/v3.3.0...v3.3.1) (2026-04-23)
 
 
