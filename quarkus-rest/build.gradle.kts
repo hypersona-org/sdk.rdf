@@ -2,6 +2,7 @@ plugins {
     java
     jacoco
     `maven-publish`
+    id("org.kordamp.gradle.jandex") version "2.3.0"
 }
 
 dependencies {
