@@ -44,16 +44,27 @@ CI runs on Java 25 (Temurin), but the compiler toolchain targets Java 21.
 
 Source root: `rdf/src/main/java/org/hypersona/sdk/rdf/`
 
-#### Reader (`reader/`)
+#### Proxy (`proxy/`)
 Annotation-driven proxy binding using `java.lang.reflect.Proxy`. Interfaces annotated with `@Rdf` are bound to RDF models at runtime:
-- **RdfReader** — main entry point: `as(Class<T>)` for read-only proxies, `asMutable(Class<T>)` for mutable proxies (works on cloned model, original never modified), `asOptional()` for type-validated optional access, `fromProxy()` to extract RdfReader from a proxy instance
-- **RdfReaderInvocationHandler** — maps proxy method calls to RDF operations via `GETTERS`/`LIST_GETTERS` dispatch maps
-- **MutableRdfReader** — extends RdfReader with `setLiteral()`, `setResource()`, `mergeModel()`
-- **Annotations**: `@Rdf`, `@Id`, `@Predicate(iri)`, `@Type(iri)`, `@Reader`, `@JsonLdContext(uris)`, `@RdfEnum(baseIri)`, `@RdfValue(iri)`
+- **RdfProxy** — main entry point: `as(Class<T>)` for read-only proxies, `asMutable(Class<T>)` for mutable proxies (works on cloned model, original never modified), `asOptional()` for type-validated optional access, `fromProxy()` to extract RdfProxy from a proxy instance, `create(Class<T>, ...)` to build a fresh mutable proxy
+- **RdfProxyInvocationHandler** — maps proxy method calls to RDF operations via `GETTERS`/`LIST_GETTERS` dispatch maps
+- **MutableRdfProxy** — extends RdfProxy with `setLiteral()`, `setResource()`, `mergeModel()`
+- **UnionResolver** — dispatches polymorphic reads/writes for sealed `@Rdf` unions (see "Sealed-interface unions" below)
+- **Annotations**: `@Rdf`, `@Id`, `@Predicate(iri)`, `@Type(iri)`, `@RdfProxy`, `@JsonLdContext(uris)`, `@RdfEnum(baseIri)`, `@RdfValue(iri)`
 - **Enum support**: enums annotated with `@RdfEnum` map constants to RDF IRIs by appending the constant name to a base namespace; individual constants can use `@RdfValue` to override. Resolved by `EnumRdfValueResolver` (bidirectional mapping with caching)
 - **IRI/URI return types**: proxy getter methods annotated with `@Predicate` can return `IRI` (RDF4J) or `java.net.URI` directly, as well as `List<IRI>` and `List<URI>`
 - **InvocationHandlerUtils** — extracted utility for typed value extraction from RDF quads: `getString`, `getInt`, `getIri`, `getUri`, `getEnum`, and their list variants
 - Setter methods on `@Rdf` interfaces use the same `@Predicate` annotation, `void` return, one parameter
+
+##### Sealed-interface unions
+A sealed interface annotated with `@Rdf` whose permits each carry a distinct `@Type` acts as a polymorphic union. At read time, `UnionResolver` inspects the subject's `rdf:type` triples and selects the unique matching permit; ambiguous matches are reduced via Java subtype specificity, and truly ambiguous or missing/unknown types fail fast (`tryResolve` returns empty for missing/unknown, still throws for malformed permits or unrelated ambiguity). On write, the setter guard (`validateUnionMember`) rejects any value that isn't an instance of the declared union type — a defence against type erasure on `List<UnionType>`.
+
+Example (hand-authored):
+```java
+@Rdf sealed interface Item permits Document, Image {}
+@Rdf @Type("urn:ex:Document") non-sealed interface Document extends Item { ... }
+@Rdf @Type("urn:ex:Image")    non-sealed interface Image    extends Item { ... }
+```
 
 #### Builder (`builder/`)
 Fluent API for constructing RDF graphs:
@@ -90,15 +101,16 @@ Source root: `rdf-generator/src/main/java/org/hypersona/sdk/rdf/generator/`
 
 Code generation pipeline that reads RDF ontology files and produces Java interfaces and JSON-LD contexts:
 - **RdfGenerator** — orchestration facade: parses ontology, runs `JavaInterfaceGenerator` and `JsonLdContextGenerator`, returns all generated file paths
-- **OntologyParser** — reads `.ttl`/`.nq`/`.jsonld` files via RDF4J Rio, uses `RdfReader` to bind `hsd:Shape` and `hsd:Enumeration` resources into proxy objects, returns `ParsedOntology`
-- **JavaInterfaceGenerator** — uses JavaPoet to emit `@Rdf`-annotated interfaces from `HsdShape` proxies; handles XSD type mapping, cardinality (`T`/`Optional<T>`/`List<T>`), shape inheritance, enum references, and `@JsonLdContext` annotations
-- **JsonLdContextGenerator** — generates `.context.jsonld` files mapping property names to IRIs; nested shapes and URI properties use `@id`/`@type` mappings
+- **OntologyParser** — reads `.ttl`/`.nq`/`.jsonld` files via RDF4J Rio, uses `RdfProxy` to bind `hsd:Shape` and `hsd:Enumeration` resources into proxy objects, returns `ParsedOntology`
+- **JavaInterfaceGenerator** — uses JavaPoet to emit `@Rdf`-annotated interfaces from `HsdShape` proxies; handles XSD type mapping, cardinality (`T`/`Optional<T>`/`List<T>`), shape inheritance, enum references, and `@JsonLdContext` annotations. For properties declaring `hsd:oneOf`, it emits a synthetic sealed union (named `<Shape><Property>Value`, e.g. `CollectionItemsValue`) via raw-source templating (JavaPoet 1.13 cannot emit `sealed`/`permits`/`non-sealed`) and patches each permit interface to `non-sealed` via regex post-processing
+- **UnionPlan** — package-private helper computing the set of synthetic unions across an ontology and the membership of each shape
+- **JsonLdContextGenerator** — generates `.context.jsonld` files mapping property names to IRIs; nested shapes, URI, enum, and union properties use `@id`/`@type: @id` mappings. Synthetic unions are never emitted as their own context (they have no predicates of their own)
 
 #### Ontology model (`ontology/`)
 `@Rdf` proxy interfaces for reading `hsd:` ontology resources:
 - **HsdNamed** — common base with name resolution: `hsd:name` → `rdfs:label` → IRI local-name fallback
 - **HsdShape** — shape with properties, target class, inheritance (`hsd:extends`), JSON-LD contexts
-- **HsdPropertyDef** — property with path IRI, datatype, cardinality (`minCount`/`maxCount`), URI/enumeration/nested-shape flags
+- **HsdPropertyDef** — property with path IRI, datatype, cardinality (`minCount`/`maxCount`), URI/enumeration/nested-shape/union flags (`isUnion()` reflects `hsd:oneOf`)
 - **HsdEnumeration** — enumeration with members and base IRI
 - **HsdMember** — enumeration member
 - **ParsedOntology** — immutable record containing lists of shapes and enumerations with IRI-indexed lookup

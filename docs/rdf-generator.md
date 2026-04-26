@@ -1,6 +1,6 @@
 # RDF Generator
 
-Code generation pipeline that reads domain ontology files (Turtle, NQuads, JSON-LD) and produces `@Rdf`-annotated Java interfaces and JSON-LD context documents. Business analysts define domain objects in a custom RDF vocabulary (`hsd:`), and the generator turns them into type-safe Java interfaces compatible with the `RdfReader` proxy runtime.
+Code generation pipeline that reads domain ontology files (Turtle, NQuads, JSON-LD) and produces `@Rdf`-annotated Java interfaces and JSON-LD context documents. Business analysts define domain objects in a custom RDF vocabulary (`hsd:`), and the generator turns them into type-safe Java interfaces compatible with the `RdfProxy` runtime.
 
 ## Modules
 
@@ -44,7 +44,7 @@ Generated Java sources and JSON-LD context files appear in the build directory a
 ```java
 // Three-arg form (2.2.0+): package, generateJsonLdContexts, generateSetters
 var generator = new RdfGenerator("com.example.domain", true, false);
-DomainModel model = generator.generate(
+ParsedOntology ontology = generator.generate(
     Path.of("src/main/ontology"),
     Path.of("build/generated/sources/rdf"),
     Path.of("build/generated/resources/rdf")
@@ -88,6 +88,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:nodeShape` | Reference to another `hsd:Shape` (nested object) |
 | `hsd:enumeration` | Reference to an `hsd:Enumeration` |
 | `hsd:uri` | Marks the property as an external URI reference |
+| `hsd:oneOf` | List of shape IRIs forming a polymorphic range — generates a sealed interface (see [Polymorphic Properties](#polymorphic-properties-hsdoneof)) |
 | `hsd:minCount` | Minimum cardinality (0 = optional, 1+ = required) |
 | `hsd:maxCount` | Maximum cardinality (1 = single, -1 = unbounded) |
 | `hsd:name` | Explicit accessor name override |
@@ -121,6 +122,7 @@ The generator derives a base IRI from the common namespace prefix of all member 
 | `hsd:uri true` | `java.net.URI` |
 | `hsd:enumeration <Enum>` | Generated enum type (e.g. `Status`) — annotated with `@RdfEnum` |
 | `hsd:nodeShape <Shape>` | Generated interface type (e.g. `Address`) |
+| `hsd:oneOf (<ShapeA> <ShapeB> ...)` | Generated synthetic sealed interface (e.g. `CollectionItemsValue`) permitting each referenced shape |
 
 ### Cardinality to Return Type
 
@@ -141,7 +143,49 @@ When `generateSetters = true` (Gradle) or when constructing `RdfGenerator` with 
 - `hsd:enumeration` properties → `void setXxx(EnumType value)` (dispatches to `setResource` at runtime via `EnumRdfValueResolver`)
 - Inherited properties are **not** re-emitted as setters on child shapes
 
-The generated setters target the mutable proxy runtime (`RdfReader.asMutable(...)`). They throw on read-only proxies.
+The generated setters target the mutable proxy runtime (`RdfProxy.asMutable(...)`). They throw on read-only proxies.
+
+## Polymorphic Properties (`hsd:oneOf`)
+
+A property can declare a polymorphic range by listing multiple shape IRIs under `hsd:oneOf`. The generator emits a synthetic Java `sealed interface` whose `permits` clause lists each referenced shape, and types the property as that union.
+
+### Naming
+
+The synthetic union is named `<Shape><Property>Value` — for `ex:CollectionShape_items` on `ex:CollectionShape`, the generated interface is `CollectionItemsValue`.
+
+### Ontology
+
+```turtle
+ex:CollectionShape_items
+    a hsd:Property ;
+    rdfs:label "items" ;
+    hsd:path ex:items ;
+    hsd:oneOf ( ex:ContainerShape ex:DataResourceShape ) ;
+    hsd:maxCount -1 .
+```
+
+### Generated Output
+
+```java
+// CollectionItemsValue.java — synthetic sealed union
+@Rdf
+public sealed interface CollectionItemsValue permits Container, DataResource {
+}
+
+// Container.java — each permitted shape becomes non-sealed and implements the union
+@Rdf @Type("https://example.org/ontology#Container")
+public non-sealed interface Container extends CollectionItemsValue { ... }
+
+// Collection.java — property is typed as the union
+@Predicate("https://example.org/ontology#items")
+List<CollectionItemsValue> items();
+```
+
+The synthetic union has no predicates of its own, so it does **not** get its own `.context.jsonld`. In the enclosing shape's context, the union property is mapped with `@type: @id` (same as nested shapes / URI / enum properties).
+
+### Runtime Dispatch
+
+At runtime, the `UnionResolver` in the core `rdf/` module inspects each value's `rdf:type` triples and selects the matching permit. See [CLAUDE.md → Sealed-interface unions](../CLAUDE.md#sealed-interface-unions) for the dispatch algorithm.
 
 ## Example
 
@@ -239,14 +283,15 @@ Both `validate()` and `validationResult()` are intercepted at runtime by the pro
 ```
 rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── OntologyParser                Reads RDF files → ParsedOntology
-├── JavaInterfaceGenerator        ParsedOntology → @Rdf Java interfaces (via JavaPoet)
+├── JavaInterfaceGenerator        ParsedOntology → @Rdf Java interfaces (via JavaPoet + raw-source templating for sealed unions)
 ├── JavaEnumGenerator             ParsedOntology → @RdfEnum Java enum classes (via JavaPoet)
 ├── JsonLdContextGenerator        ParsedOntology → JSON-LD context documents
+├── UnionPlan                     Computes synthetic sealed unions for hsd:oneOf properties
 ├── RdfGenerator                  Facade orchestrating the full pipeline
 └── ontology/
     ├── ParsedOntology            Holds shapes + enumerations with IRI-indexed lookup
     ├── HsdShape                  Shape proxy (name, type IRI, properties, contexts)
-    ├── HsdPropertyDef            Property proxy (path, datatype, cardinality)
+    ├── HsdPropertyDef            Property proxy (path, datatype, cardinality, isUnion/hsd:oneOf members)
     ├── HsdEnumeration            Enumeration proxy (name, members)
     └── HsdMember                 Enumeration member proxy (name, IRI)
 
@@ -264,5 +309,5 @@ rdf-generator-vocabulary/         Vocabulary constants
 1. **Custom vocabulary over SHACL** — simpler for business analysts; the full vocabulary fits on a single page.
 2. **JavaPoet for code generation** — type-safe source generation, clean formatted output.
 3. **Core logic separate from Gradle** — reusable for future CLI tools or other build systems.
-4. **Generated interfaces are fully compatible** with the existing `RdfReader` proxy runtime — no runtime changes needed.
+4. **Generated interfaces are fully compatible** with the existing `RdfProxy` runtime — no runtime changes needed.
 5. **JSON-LD contexts generated alongside interfaces** — the ontology is the single source of truth for both the Java API and JSON-LD serialization.

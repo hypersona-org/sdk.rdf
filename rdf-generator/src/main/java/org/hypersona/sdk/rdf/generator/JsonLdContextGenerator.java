@@ -44,7 +44,7 @@ public class JsonLdContextGenerator {
 
         for (var prop : shape.properties()) {
             prop.pathIri().ifPresent(path -> {
-                if (prop.isNestedShape() || prop.isUri() || prop.isEnumeration()) {
+                if (prop.isNestedShape() || prop.isUri() || prop.isEnumeration() || prop.isUnion()) {
                     var propDef = new LinkedHashMap<String, String>();
                     propDef.put("@id", path);
                     propDef.put("@type", "@id");

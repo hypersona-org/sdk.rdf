@@ -1,6 +1,6 @@
 package org.hypersona.sdk.rdf.generator;
 
-import com.squareup.javapoet.*;
+import com.palantir.javapoet.*;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdMember;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
@@ -36,7 +36,7 @@ public class JavaEnumGenerator {
             var javaFile = generateEnum(enumeration);
             javaFile.writeTo(outputDir);
             generatedFiles.add(outputDir.resolve(
-                    packageName.replace('.', '/') + "/" + enumeration.name() + ".java"));
+                    Path.of(packageName.replace('.', '/'), enumeration.name() + ".java")));
         }
         return generatedFiles;
     }

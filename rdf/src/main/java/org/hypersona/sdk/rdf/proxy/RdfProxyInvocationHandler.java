@@ -277,6 +277,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
         } else if (paramType.isAssignableFrom(List.class)) {
             setListValue(mutableProxy, subject, predicateIri, (List<?>) value, method);
         } else if (isProxy(paramType)) {
+            validateUnionMember(paramType, value);
             setProxyValue(mutableProxy, subject, predicateIri, value);
         } else if (value instanceof IRI iriValue) {
             mutableProxy.setResource(subject, predicateIri, iriValue);
@@ -302,6 +303,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
         for (Object item : values) {
             if (item == null) continue;
             if (isProxy(genericType)) {
+                validateUnionMember(genericType, item);
                 var handler = getProxyHandler(item);
                 if (handler != null) {
                     var nested = handler.getProxyInstance();
@@ -324,6 +326,14 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             var nestedProxy = handler.getProxyInstance();
             mutableProxy.setResource(subject, predicateIri, nestedProxy.getIdResource());
             mutableProxy.mergeModel(nestedProxy.getModel());
+        }
+    }
+
+    private static void validateUnionMember(Class<?> declaredType, Object value) {
+        if (UnionResolver.isUnion(declaredType) && !declaredType.isInstance(value)) {
+            throw new IllegalArgumentException(
+                    "Value of type %s is not a permitted subtype of sealed union %s".formatted(
+                            value.getClass().getName(), declaredType.getName()));
         }
     }
 
@@ -417,13 +427,13 @@ class RdfProxyInvocationHandler implements InvocationHandler {
                             .object(id)
                             .graphRef(true)
                             .build())
-                    .map(r -> r.as(proxyType))
+                    .map(r -> r.as(proxyType, resolver))
                     .toList();
         }
         return InvocationHandlerUtils.getListIds(proxy, predicate)
                                      .stream()
                                      .map(proxy::subModelReaderById)
-                                     .map(r -> r.as(proxyType))
+                                     .map(r -> r.as(proxyType, resolver))
                                      .toList();
     }
 

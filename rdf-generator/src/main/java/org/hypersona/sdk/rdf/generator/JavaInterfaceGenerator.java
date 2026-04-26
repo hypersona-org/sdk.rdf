@@ -1,6 +1,6 @@
 package org.hypersona.sdk.rdf.generator;
 
-import com.squareup.javapoet.*;
+import com.palantir.javapoet.*;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
@@ -14,6 +14,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -63,23 +64,34 @@ public class JavaInterfaceGenerator {
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
         var shapeIndex = ontology.shapesByIri();
         var enumerationIndex = ontology.enumerationsByIri();
+        var unionPlan = UnionPlan.build(ontology, shapeIndex);
         var generatedFiles = new ArrayList<Path>();
 
         for (var shape : ontology.shapes()) {
-            var javaFile = generateInterface(shape, shapeIndex, enumerationIndex);
+            var javaFile = generateInterface(shape, shapeIndex, enumerationIndex, unionPlan);
             javaFile.writeTo(outputDir);
-            generatedFiles.add(outputDir.resolve(
-                    packageName.replace('.', '/') + "/" + shape.name() + ".java"));
+            var path = outputDir.resolve(Path.of(packageName.replace('.', '/'), shape.name() + ".java"));
+            generatedFiles.add(path);
+        }
+
+        for (var union : unionPlan.unions()) {
+            var unionPath = writeSyntheticUnion(union, outputDir);
+            generatedFiles.add(unionPath);
         }
 
         return generatedFiles;
     }
 
     JavaFile generateInterface(HsdShape shape, Map<String, HsdShape> shapeIndex,
-                                Map<String, HsdEnumeration> enumerationIndex) {
+                                Map<String, HsdEnumeration> enumerationIndex,
+                                UnionPlan unionPlan) {
         var interfaceBuilder = TypeSpec.interfaceBuilder(shape.name())
                 .addModifiers(Modifier.PUBLIC)
                 .addAnnotation(RDF_ANNOTATION);
+
+        if (unionPlan.isMember(shape.getId())) {
+            interfaceBuilder.addModifiers(Modifier.NON_SEALED);
+        }
 
         // @Type annotation
         shape.targetClass().ifPresent(tc ->
@@ -112,10 +124,16 @@ public class JavaInterfaceGenerator {
                 interfaceBuilder.addSuperinterface(
                         ClassName.get(packageName, parentShape.name()));
             } else {
-                LOG.warning("Shape '%s' extends unknown shape IRI '%s' — extends clause skipped"
-                        .formatted(shape.name(), parentIri));
+                LOG.log(Level.WARNING,
+                        "Shape ''{0}'' extends unknown shape IRI ''{1}'' — extends clause skipped",
+                        new Object[]{shape.name(), parentIri});
             }
         });
+
+        // Synthetic union superinterfaces (when this shape is a permitted member)
+        for (var unionName : unionPlan.unionsFor(shape.getId())) {
+            interfaceBuilder.addSuperinterface(ClassName.get(packageName, unionName));
+        }
 
         // @Id String getId()
         interfaceBuilder.addMethod(MethodSpec.methodBuilder("getId")
@@ -127,14 +145,14 @@ public class JavaInterfaceGenerator {
         // Property methods (skip properties without a predicate IRI)
         for (var prop : shape.properties()) {
             prop.pathIri().ifPresent(path ->
-                    interfaceBuilder.addMethod(generatePropertyMethod(prop, path, shapeIndex, enumerationIndex)));
+                    interfaceBuilder.addMethod(generatePropertyMethod(shape, prop, path, shapeIndex, enumerationIndex, unionPlan)));
         }
 
         // Setter methods (only when generateSetters is enabled)
         if (generateSetters) {
             for (var prop : shape.properties()) {
                 prop.pathIri().ifPresent(path ->
-                        interfaceBuilder.addMethod(generateSetterMethod(prop, path, shapeIndex, enumerationIndex)));
+                        interfaceBuilder.addMethod(generateSetterMethod(shape, prop, path, shapeIndex, enumerationIndex, unionPlan)));
             }
         }
 
@@ -154,16 +172,17 @@ public class JavaInterfaceGenerator {
                 .build();
     }
 
-    private MethodSpec generatePropertyMethod(HsdPropertyDef prop, String pathIri,
+    private MethodSpec generatePropertyMethod(HsdShape shape, HsdPropertyDef prop, String pathIri,
                                                Map<String, HsdShape> shapeIndex,
-                                               Map<String, HsdEnumeration> enumerationIndex) {
+                                               Map<String, HsdEnumeration> enumerationIndex,
+                                               UnionPlan unionPlan) {
         var method = MethodSpec.methodBuilder(prop.name())
                 .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
                 .addAnnotation(AnnotationSpec.builder(PREDICATE_ANNOTATION)
                         .addMember("value", "$S", pathIri)
                         .build());
 
-        var baseType = resolveBaseType(prop, shapeIndex, enumerationIndex);
+        var baseType = resolveBaseType(shape, prop, shapeIndex, enumerationIndex, unionPlan);
         TypeName returnType;
 
         if (prop.isMultiValued()) {
@@ -178,10 +197,11 @@ public class JavaInterfaceGenerator {
         return method.build();
     }
 
-    private MethodSpec generateSetterMethod(HsdPropertyDef prop, String pathIri,
+    private MethodSpec generateSetterMethod(HsdShape shape, HsdPropertyDef prop, String pathIri,
                                              Map<String, HsdShape> shapeIndex,
-                                             Map<String, HsdEnumeration> enumerationIndex) {
-        var baseType = resolveBaseType(prop, shapeIndex, enumerationIndex);
+                                             Map<String, HsdEnumeration> enumerationIndex,
+                                             UnionPlan unionPlan) {
+        var baseType = resolveBaseType(shape, prop, shapeIndex, enumerationIndex, unionPlan);
         TypeName paramType;
         if (prop.isMultiValued()) {
             paramType = ParameterizedTypeName.get(ClassName.get(List.class), baseType.box());
@@ -202,8 +222,21 @@ public class JavaInterfaceGenerator {
                 .build();
     }
 
-    private TypeName resolveBaseType(HsdPropertyDef prop, Map<String, HsdShape> shapeIndex,
-                                      Map<String, HsdEnumeration> enumerationIndex) {
+    private TypeName resolveBaseType(HsdShape shape, HsdPropertyDef prop,
+                                      Map<String, HsdShape> shapeIndex,
+                                      Map<String, HsdEnumeration> enumerationIndex,
+                                      UnionPlan unionPlan) {
+        if (prop.isUnion()) {
+            var unionName = unionPlan.unionNameFor(shape, prop);
+            if (unionName != null) {
+                return ClassName.get(packageName, unionName);
+            }
+            LOG.log(Level.WARNING,
+                    "Union property ''{0}'' on shape ''{1}'' resolved no members — falling back to String",
+                    new Object[]{prop.name(), shape.name()});
+            return TypeName.get(String.class);
+        }
+
         if (prop.isUri()) {
             return ClassName.get(URI.class);
         }
@@ -214,8 +247,9 @@ public class JavaInterfaceGenerator {
             if (enumeration != null) {
                 return ClassName.get(packageName, enumeration.name());
             }
-            LOG.warning("Enumeration ref '%s' not found in ontology — falling back to URI"
-                    .formatted(enumRef));
+            LOG.log(Level.WARNING,
+                    "Enumeration ref ''{0}'' not found in ontology — falling back to URI",
+                    new Object[]{enumRef});
             return ClassName.get(URI.class);
         }
 
@@ -232,5 +266,22 @@ public class JavaInterfaceGenerator {
         }
 
         return TypeName.get(String.class);
+    }
+
+    private Path writeSyntheticUnion(UnionPlan.Union union, Path outputDir) throws IOException {
+        var interfaceBuilder = TypeSpec.interfaceBuilder(union.name())
+                .addModifiers(Modifier.PUBLIC, Modifier.SEALED)
+                .addAnnotation(RDF_ANNOTATION);
+
+        for (var member : union.memberSimpleNames()) {
+            interfaceBuilder.addPermittedSubclass(ClassName.get(packageName, member));
+        }
+
+        var javaFile = JavaFile.builder(packageName, interfaceBuilder.build())
+                .indent("    ")
+                .build();
+        javaFile.writeTo(outputDir);
+
+        return outputDir.resolve(Path.of(packageName.replace('.', '/'), union.name() + ".java"));
     }
 }

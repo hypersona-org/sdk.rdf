@@ -127,6 +127,49 @@ class JsonLdContextGeneratorTest {
         assertThat(statusDef).containsEntry("@type", "@id");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void unionPropertyMappedAsIdType() throws IOException {
+        var parser = new OntologyParser();
+        ParsedOntology unionOntology;
+        try (var in = getClass().getResourceAsStream("/union-ontology.ttl")) {
+            unionOntology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+        }
+
+        var collection = unionOntology.shapes().stream()
+                .filter(s -> s.name().equals("Collection"))
+                .findFirst()
+                .orElseThrow();
+        var context = generator.buildContext(collection);
+
+        var itemsDef = (Map<String, String>) context.get("items");
+        assertThat(itemsDef)
+                .containsEntry("@id", "https://example.org/ontology#items")
+                .containsEntry("@type", "@id");
+
+        var primaryDef = (Map<String, String>) context.get("primary");
+        assertThat(primaryDef)
+                .containsEntry("@id", "https://example.org/ontology#primary")
+                .containsEntry("@type", "@id");
+    }
+
+    @Test
+    void doesNotGenerateContextForSyntheticUnions(@TempDir Path tempDir) throws IOException {
+        var parser = new OntologyParser();
+        ParsedOntology unionOntology;
+        try (var in = getClass().getResourceAsStream("/union-ontology.ttl")) {
+            unionOntology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+        }
+
+        generator.generate(unionOntology, tempDir);
+
+        assertThat(tempDir.resolve("Collection.context.jsonld")).exists();
+        assertThat(tempDir.resolve("Container.context.jsonld")).exists();
+        assertThat(tempDir.resolve("DataResource.context.jsonld")).exists();
+        assertThat(tempDir.resolve("CollectionItemsValue.context.jsonld")).doesNotExist();
+        assertThat(tempDir.resolve("CollectionPrimaryValue.context.jsonld")).doesNotExist();
+    }
+
     private HsdShape findShape(String name) {
         return ontology.shapes().stream()
                 .filter(s -> s.name().equals(name))
