@@ -143,12 +143,14 @@ class JsonLdContextGeneratorTest {
         var context = generator.buildContext(collection);
 
         var itemsDef = (Map<String, String>) context.get("items");
-        assertThat(itemsDef).containsEntry("@id", "https://example.org/ontology#items");
-        assertThat(itemsDef).containsEntry("@type", "@id");
+        assertThat(itemsDef)
+                .containsEntry("@id", "https://example.org/ontology#items")
+                .containsEntry("@type", "@id");
 
         var primaryDef = (Map<String, String>) context.get("primary");
-        assertThat(primaryDef).containsEntry("@id", "https://example.org/ontology#primary");
-        assertThat(primaryDef).containsEntry("@type", "@id");
+        assertThat(primaryDef)
+                .containsEntry("@id", "https://example.org/ontology#primary")
+                .containsEntry("@type", "@id");
     }
 
     @Test

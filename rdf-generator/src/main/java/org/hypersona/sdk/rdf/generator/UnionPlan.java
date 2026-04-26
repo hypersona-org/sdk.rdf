@@ -42,23 +42,47 @@ final class UnionPlan {
 
         for (var shape : ontology.shapes()) {
             for (var prop : shape.properties()) {
-                if (!prop.isUnion()) continue;
-                var unionName = shape.name() + capitalize(prop.name()) + "Value";
-                var memberSimpleNames = new ArrayList<String>();
-                for (var memberIri : prop.oneOfRefs()) {
-                    var memberShape = shapeIndex.get(memberIri);
-                    if (memberShape == null) continue;
-                    memberSimpleNames.add(memberShape.name());
-                    memberships.computeIfAbsent(memberIri, k -> new ArrayList<>()).add(unionName);
-                }
-                if (memberSimpleNames.isEmpty()) continue;
-                unions.add(new Union(unionName, List.copyOf(memberSimpleNames)));
-                prop.pathIri().ifPresent(path ->
-                        unionNameByProperty.put(new PropertyKey(shape.getId(), path), unionName));
+                buildUnionForProperty(shape, prop, shapeIndex, unions, memberships, unionNameByProperty);
             }
         }
 
         return new UnionPlan(unions, memberships, unionNameByProperty);
+    }
+
+    private static void buildUnionForProperty(HsdShape shape, HsdPropertyDef prop,
+                                               Map<String, HsdShape> shapeIndex,
+                                               List<Union> unions,
+                                               Map<String, List<String>> memberships,
+                                               Map<PropertyKey, String> unionNameByProperty) {
+        if (!prop.isUnion()) {
+            return;
+        }
+
+        var unionName = shape.name() + capitalize(prop.name()) + "Value";
+        var memberSimpleNames = resolveMembers(prop, unionName, shapeIndex, memberships);
+
+        if (memberSimpleNames.isEmpty()) {
+            return;
+        }
+
+        unions.add(new Union(unionName, memberSimpleNames));
+        prop.pathIri().ifPresent(path ->
+                unionNameByProperty.put(new PropertyKey(shape.getId(), path), unionName));
+    }
+
+    private static List<String> resolveMembers(HsdPropertyDef prop, String unionName,
+                                                Map<String, HsdShape> shapeIndex,
+                                                Map<String, List<String>> memberships) {
+        var memberSimpleNames = new ArrayList<String>();
+        for (var memberIri : prop.oneOfRefs()) {
+            var memberShape = shapeIndex.get(memberIri);
+            if (memberShape == null) {
+                continue;
+            }
+            memberSimpleNames.add(memberShape.name());
+            memberships.computeIfAbsent(memberIri, k -> new ArrayList<>()).add(unionName);
+        }
+        return List.copyOf(memberSimpleNames);
     }
 
     List<Union> unions() {

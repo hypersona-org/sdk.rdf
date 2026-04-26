@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -189,8 +188,9 @@ class JavaInterfaceGeneratorTest {
             generator.generate(unionOntology, tempDir);
             var content = Files.readString(tempDir.resolve("com/example/domain/Collection.java"));
 
-            assertThat(content).contains("List<CollectionItemsValue> items()");
-            assertThat(content).contains("Optional<CollectionPrimaryValue> primary()");
+            assertThat(content)
+                    .contains("List<CollectionItemsValue> items()")
+                    .contains("Optional<CollectionPrimaryValue> primary()");
         }
 
         @Test
@@ -228,8 +228,9 @@ class JavaInterfaceGeneratorTest {
             new JavaInterfaceGenerator(PACKAGE, true).generate(unionOntology, tempDir);
             var content = Files.readString(tempDir.resolve("com/example/domain/Collection.java"));
 
-            assertThat(content).contains("void setItems(List<CollectionItemsValue> items)");
-            assertThat(content).contains("void setPrimary(CollectionPrimaryValue primary)");
+            assertThat(content)
+                    .contains("void setItems(List<CollectionItemsValue> items)")
+                    .contains("void setPrimary(CollectionPrimaryValue primary)");
         }
 
         @Test
@@ -268,7 +269,7 @@ class JavaInterfaceGeneratorTest {
                 ).toArray(String[]::new);
 
                 int exitCode = compiler.run(null, null, System.err, args);
-                assertThat(exitCode).as("generated sources must compile cleanly").isEqualTo(0);
+                assertThat(exitCode).as("generated sources must compile cleanly").isZero();
             }
         }
     }

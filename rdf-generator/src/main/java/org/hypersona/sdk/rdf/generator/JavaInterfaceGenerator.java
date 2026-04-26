@@ -1,6 +1,6 @@
 package org.hypersona.sdk.rdf.generator;
 
-import com.squareup.javapoet.*;
+import com.palantir.javapoet.*;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
@@ -11,11 +11,10 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 import javax.lang.model.element.Modifier;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -71,10 +70,7 @@ public class JavaInterfaceGenerator {
         for (var shape : ontology.shapes()) {
             var javaFile = generateInterface(shape, shapeIndex, enumerationIndex, unionPlan);
             javaFile.writeTo(outputDir);
-            var path = outputDir.resolve(packageName.replace('.', '/') + "/" + shape.name() + ".java");
-            if (unionPlan.isMember(shape.getId())) {
-                patchNonSealed(path, shape.name());
-            }
+            var path = outputDir.resolve(Path.of(packageName.replace('.', '/'), shape.name() + ".java"));
             generatedFiles.add(path);
         }
 
@@ -92,6 +88,10 @@ public class JavaInterfaceGenerator {
         var interfaceBuilder = TypeSpec.interfaceBuilder(shape.name())
                 .addModifiers(Modifier.PUBLIC)
                 .addAnnotation(RDF_ANNOTATION);
+
+        if (unionPlan.isMember(shape.getId())) {
+            interfaceBuilder.addModifiers(Modifier.NON_SEALED);
+        }
 
         // @Type annotation
         shape.targetClass().ifPresent(tc ->
@@ -124,8 +124,9 @@ public class JavaInterfaceGenerator {
                 interfaceBuilder.addSuperinterface(
                         ClassName.get(packageName, parentShape.name()));
             } else {
-                LOG.warning("Shape '%s' extends unknown shape IRI '%s' — extends clause skipped"
-                        .formatted(shape.name(), parentIri));
+                LOG.log(Level.WARNING,
+                        "Shape ''{0}'' extends unknown shape IRI ''{1}'' — extends clause skipped",
+                        new Object[]{shape.name(), parentIri});
             }
         });
 
@@ -230,8 +231,9 @@ public class JavaInterfaceGenerator {
             if (unionName != null) {
                 return ClassName.get(packageName, unionName);
             }
-            LOG.warning("Union property '%s' on shape '%s' resolved no members — falling back to String"
-                    .formatted(prop.name(), shape.name()));
+            LOG.log(Level.WARNING,
+                    "Union property ''{0}'' on shape ''{1}'' resolved no members — falling back to String",
+                    new Object[]{prop.name(), shape.name()});
             return TypeName.get(String.class);
         }
 
@@ -245,8 +247,9 @@ public class JavaInterfaceGenerator {
             if (enumeration != null) {
                 return ClassName.get(packageName, enumeration.name());
             }
-            LOG.warning("Enumeration ref '%s' not found in ontology — falling back to URI"
-                    .formatted(enumRef));
+            LOG.log(Level.WARNING,
+                    "Enumeration ref ''{0}'' not found in ontology — falling back to URI",
+                    new Object[]{enumRef});
             return ClassName.get(URI.class);
         }
 
@@ -265,39 +268,20 @@ public class JavaInterfaceGenerator {
         return TypeName.get(String.class);
     }
 
-    /**
-     * JavaPoet 1.13 does not emit {@code non-sealed}, so we patch the source after
-     * writing: replace {@code public interface <Name>} with {@code public non-sealed interface <Name>}.
-     */
-    private static void patchNonSealed(Path file, String typeName) throws IOException {
-        var source = Files.readString(file, StandardCharsets.UTF_8);
-        var needle = "public interface " + typeName;
-        var replacement = "public non-sealed interface " + typeName;
-        var patched = source.replace(needle, replacement);
-        Files.writeString(file, patched, StandardCharsets.UTF_8);
-    }
-
-    /**
-     * Emits a synthetic sealed {@code @Rdf} interface as raw source (JavaPoet 1.13 cannot
-     * emit {@code sealed} / {@code permits} clauses).
-     */
     private Path writeSyntheticUnion(UnionPlan.Union union, Path outputDir) throws IOException {
-        var dir = outputDir.resolve(packageName.replace('.', '/'));
-        Files.createDirectories(dir);
-        var file = dir.resolve(union.name() + ".java");
+        var interfaceBuilder = TypeSpec.interfaceBuilder(union.name())
+                .addModifiers(Modifier.PUBLIC, Modifier.SEALED)
+                .addAnnotation(RDF_ANNOTATION);
 
-        var permits = String.join(", ", union.memberSimpleNames());
-        var source = """
-                package %s;
+        for (var member : union.memberSimpleNames()) {
+            interfaceBuilder.addPermittedSubclass(ClassName.get(packageName, member));
+        }
 
-                import org.hypersona.sdk.rdf.annotation.Rdf;
+        var javaFile = JavaFile.builder(packageName, interfaceBuilder.build())
+                .indent("    ")
+                .build();
+        javaFile.writeTo(outputDir);
 
-                @Rdf
-                public sealed interface %s permits %s {
-                }
-                """.formatted(packageName, union.name(), permits);
-
-        Files.writeString(file, source, StandardCharsets.UTF_8);
-        return file;
+        return outputDir.resolve(Path.of(packageName.replace('.', '/'), union.name() + ".java"));
     }
 }

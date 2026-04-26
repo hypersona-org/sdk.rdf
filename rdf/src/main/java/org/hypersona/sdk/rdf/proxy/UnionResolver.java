@@ -3,7 +3,6 @@ package org.hypersona.sdk.rdf.proxy;
 import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.hypersona.sdk.rdf.annotation.Type;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,49 +55,40 @@ final class UnionResolver {
      * (missing {@code @Type} on a permit, ambiguous match between unrelated permits).
      */
     static Optional<Class<?>> tryResolve(Class<?> sealedType, RdfProxy proxy, DynamicResolver resolver) {
-        var idx = index(sealedType);
         var actualTypes = proxy.getType();
         if (actualTypes.isEmpty()) {
             return Optional.empty();
         }
+        var matches = findMatches(index(sealedType), actualTypes, resolver);
+        return narrow(sealedType, proxy, matches);
+    }
 
-        var matches = new ArrayList<Class<?>>();
-        for (var entry : idx.byTypeIri.entrySet()) {
-            var iri = resolver.resolve(entry.getKey());
-            if (actualTypes.contains(iri)) {
-                matches.add(entry.getValue());
-            }
-        }
+    private static List<Class<?>> findMatches(PermitIndex idx, List<String> actualTypes, DynamicResolver resolver) {
+        return idx.byTypeIri.entrySet().stream()
+                .filter(e -> actualTypes.contains(resolver.resolve(e.getKey())))
+                .map(Map.Entry::getValue)
+                .toList();
+    }
 
+    private static Optional<Class<?>> narrow(Class<?> sealedType, RdfProxy proxy, List<Class<?>> matches) {
         if (matches.isEmpty()) {
             return Optional.empty();
         }
         if (matches.size() == 1) {
             return Optional.of(matches.get(0));
         }
-        var specific = mostSpecific(matches);
-        if (specific != null) {
-            return Optional.of(specific);
-        }
-        throw new IllegalStateException(
-                "Cannot resolve union %s for subject %s: rdf:type %s matches multiple unrelated permits %s".formatted(
-                        sealedType.getName(), proxy.getIdResource(), actualTypes, matches));
+        return mostSpecific(matches)
+                .or(() -> {
+                    throw new IllegalStateException(
+                            "Cannot resolve union %s for subject %s: rdf:type %s matches multiple unrelated permits %s".formatted(
+                                    sealedType.getName(), proxy.getIdResource(), proxy.getType(), matches));
+                });
     }
 
-    private static Class<?> mostSpecific(List<Class<?>> matches) {
-        for (var candidate : matches) {
-            var isMostSpecific = true;
-            for (var other : matches) {
-                if (!other.isAssignableFrom(candidate)) {
-                    isMostSpecific = false;
-                    break;
-                }
-            }
-            if (isMostSpecific) {
-                return candidate;
-            }
-        }
-        return null;
+    private static Optional<Class<?>> mostSpecific(List<Class<?>> matches) {
+        return matches.stream()
+                .filter(c -> matches.stream().allMatch(o -> o.isAssignableFrom(c)))
+                .findFirst();
     }
 
     private static PermitIndex index(Class<?> sealedType) {

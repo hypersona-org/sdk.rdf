@@ -99,9 +99,10 @@ class RdfUnionRoundTripTest {
         var roundTrip = (Collection) result;
         var items = roundTrip.getItems();
 
-        assertThat(items).hasSize(2);
-        assertThat(items).anyMatch(Document.class::isInstance);
-        assertThat(items).anyMatch(Image.class::isInstance);
+        assertThat(items)
+                .hasSize(2)
+                .anyMatch(Document.class::isInstance)
+                .anyMatch(Image.class::isInstance);
 
         var doc = items.stream().filter(Document.class::isInstance)
                 .map(Document.class::cast).findFirst().orElseThrow();
@@ -129,9 +130,10 @@ class RdfUnionRoundTripTest {
 
         assertThat(result).isInstanceOf(Collection.class);
         var items = ((Collection) result).getItems();
-        assertThat(items).hasSize(2);
-        assertThat(items).anyMatch(Document.class::isInstance);
-        assertThat(items).anyMatch(Image.class::isInstance);
+        assertThat(items)
+                .hasSize(2)
+                .anyMatch(Document.class::isInstance)
+                .anyMatch(Image.class::isInstance);
 
         var doc = items.stream().filter(Document.class::isInstance)
                 .map(Document.class::cast).findFirst().orElseThrow();

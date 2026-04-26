@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.proxy;
 
+import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.LinkedHashModel;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.hypersona.sdk.rdf.annotation.Id;
@@ -14,6 +15,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hypersona.sdk.rdf.context.Rdf.TYPE;
 
 class RdfProxyUnionDispatchTest {
 
@@ -59,13 +61,13 @@ class RdfProxyUnionDispatchTest {
 
     private static final SimpleValueFactory VF = SimpleValueFactory.getInstance();
 
-    private static org.eclipse.rdf4j.model.Model collectionModel() {
+    private static Model collectionModel() {
         var model = new LinkedHashModel();
         var col = VF.createIRI("urn:ex:col");
         var a   = VF.createIRI("urn:ex:a");
         var b   = VF.createIRI("urn:ex:b");
         var c   = VF.createIRI("urn:ex:c");
-        var rdfType = VF.createIRI(org.hypersona.sdk.rdf.context.Rdf.TYPE);
+        var rdfType = VF.createIRI(TYPE);
 
         model.add(col, VF.createIRI(P_ITEMS),   a);
         model.add(col, VF.createIRI(P_ITEMS),   b);
@@ -128,7 +130,7 @@ class RdfProxyUnionDispatchTest {
             var col = VF.createIRI("urn:ex:col");
             var p   = VF.createIRI("urn:ex:p");
             model.add(col, VF.createIRI(P_PRIMARY), p);
-            model.add(p, VF.createIRI(org.hypersona.sdk.rdf.context.Rdf.TYPE), VF.createIRI("urn:ex:Unknown"));
+            model.add(p, VF.createIRI(TYPE), VF.createIRI("urn:ex:Unknown"));
 
             var proxy = new RdfProxy(model, col);
             var collection = proxy.as(Collection.class);
@@ -140,7 +142,7 @@ class RdfProxyUnionDispatchTest {
         void directAsOnUnionResolvesToConcretePermit() {
             var model = new LinkedHashModel();
             var s = VF.createIRI("urn:ex:s");
-            model.add(s, VF.createIRI(org.hypersona.sdk.rdf.context.Rdf.TYPE), VF.createIRI(IMG_TYPE));
+            model.add(s, VF.createIRI(TYPE), VF.createIRI(IMG_TYPE));
             model.add(s, VF.createIRI(P_CAPTION), VF.createLiteral("hi"));
 
             var item = new RdfProxy(model, s).as(Item.class);
@@ -153,7 +155,7 @@ class RdfProxyUnionDispatchTest {
         void directAsOnUnionThrowsWhenNoTypeMatches() {
             var model = new LinkedHashModel();
             var s = VF.createIRI("urn:ex:s");
-            model.add(s, VF.createIRI(org.hypersona.sdk.rdf.context.Rdf.TYPE), VF.createIRI("urn:ex:Unknown"));
+            model.add(s, VF.createIRI(TYPE), VF.createIRI("urn:ex:Unknown"));
 
             var rdfProxy = new RdfProxy(model, s);
 
