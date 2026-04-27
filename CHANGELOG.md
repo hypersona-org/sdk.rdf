@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.0](https://github.com/thundr-be/sdk.rdf/compare/v3.4.0...v3.5.0) (2026-04-27)
+
+
+### Features
+
+* **generator:** hoist @Id getId() to sealed union interface ([#80](https://github.com/thundr-be/sdk.rdf/issues/80)) ([86f4f51](https://github.com/thundr-be/sdk.rdf/commit/86f4f5115d5c813bf828f206087439443ede85ba))
+
 ## [3.4.0](https://github.com/thundr-be/sdk.rdf/compare/v3.3.2...v3.4.0) (2026-04-27)
 
 
