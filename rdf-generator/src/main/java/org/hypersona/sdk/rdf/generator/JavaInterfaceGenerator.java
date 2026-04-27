@@ -135,12 +135,14 @@ public class JavaInterfaceGenerator {
             interfaceBuilder.addSuperinterface(ClassName.get(packageName, unionName));
         }
 
-        // @Id String getId()
-        interfaceBuilder.addMethod(MethodSpec.methodBuilder("getId")
-                .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
-                .addAnnotation(ID_ANNOTATION)
-                .returns(String.class)
-                .build());
+        // @Id String getId() — union members inherit this from the sealed interface
+        if (!unionPlan.isMember(shape.getId())) {
+            interfaceBuilder.addMethod(MethodSpec.methodBuilder("getId")
+                    .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                    .addAnnotation(ID_ANNOTATION)
+                    .returns(String.class)
+                    .build());
+        }
 
         // Property methods (skip properties without a predicate IRI)
         for (var prop : shape.properties()) {
@@ -276,6 +278,12 @@ public class JavaInterfaceGenerator {
         for (var member : union.memberSimpleNames()) {
             interfaceBuilder.addPermittedSubclass(ClassName.get(packageName, member));
         }
+
+        interfaceBuilder.addMethod(MethodSpec.methodBuilder("getId")
+                .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                .addAnnotation(ID_ANNOTATION)
+                .returns(String.class)
+                .build());
 
         var javaFile = JavaFile.builder(packageName, interfaceBuilder.build())
                 .indent("    ")
