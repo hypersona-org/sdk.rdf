@@ -201,10 +201,12 @@ class JavaInterfaceGeneratorTest {
 
             assertThat(container)
                     .contains("public non-sealed interface Container")
-                    .contains("extends CollectionItemsValue, CollectionPrimaryValue");
+                    .contains("extends CollectionItemsValue, CollectionPrimaryValue")
+                    .doesNotContain("@Id");
             assertThat(dataResource)
                     .contains("public non-sealed interface DataResource")
-                    .contains("extends CollectionItemsValue, CollectionPrimaryValue");
+                    .contains("extends CollectionItemsValue, CollectionPrimaryValue")
+                    .doesNotContain("@Id");
         }
 
         @Test
@@ -215,10 +217,14 @@ class JavaInterfaceGeneratorTest {
             assertThat(itemsUnion).isEqualTo("""
                     package com.example.domain;
 
+                    import java.lang.String;
+                    import org.hypersona.sdk.rdf.annotation.Id;
                     import org.hypersona.sdk.rdf.annotation.Rdf;
 
                     @Rdf
                     public sealed interface CollectionItemsValue permits Container, DataResource {
+                        @Id
+                        String getId();
                     }
                     """);
         }
