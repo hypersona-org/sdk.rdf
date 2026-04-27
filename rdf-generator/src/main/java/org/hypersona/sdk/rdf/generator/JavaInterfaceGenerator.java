@@ -39,8 +39,17 @@ public class JavaInterfaceGenerator {
             HsdVocabulary.XSD_STRING, TypeName.get(String.class),
             HsdVocabulary.XSD_INTEGER, TypeName.get(Integer.class),
             HsdVocabulary.XSD_INT, TypeName.get(int.class),
+            HsdVocabulary.XSD_NON_NEGATIVE_INTEGER, TypeName.get(Integer.class),
             HsdVocabulary.XSD_DATE_TIME, TypeName.get(OffsetDateTime.class),
             HsdVocabulary.XSD_BOOLEAN, TypeName.get(Boolean.class)
+    );
+
+    /**
+     * XSD types whose Java representation is shared with another XSD type, requiring an explicit
+     * {@code datatype} on {@code @Predicate} to preserve round-trip fidelity when serializing.
+     */
+    private static final Set<String> XSD_NEEDS_EXPLICIT_DATATYPE = Set.of(
+            HsdVocabulary.XSD_NON_NEGATIVE_INTEGER
     );
 
     private final String packageName;
@@ -178,11 +187,15 @@ public class JavaInterfaceGenerator {
                                                Map<String, HsdShape> shapeIndex,
                                                Map<String, HsdEnumeration> enumerationIndex,
                                                UnionPlan unionPlan) {
+        var predicateAnnotation = AnnotationSpec.builder(PREDICATE_ANNOTATION)
+                .addMember("value", "$S", pathIri);
+        prop.datatype()
+                .filter(XSD_NEEDS_EXPLICIT_DATATYPE::contains)
+                .ifPresent(dt -> predicateAnnotation.addMember("datatype", "$S", dt));
+
         var method = MethodSpec.methodBuilder(prop.name())
                 .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
-                .addAnnotation(AnnotationSpec.builder(PREDICATE_ANNOTATION)
-                        .addMember("value", "$S", pathIri)
-                        .build());
+                .addAnnotation(predicateAnnotation.build());
 
         var baseType = resolveBaseType(shape, prop, shapeIndex, enumerationIndex, unionPlan);
         TypeName returnType;
@@ -214,11 +227,14 @@ public class JavaInterfaceGenerator {
         }
         var name = prop.name();
         var setterName = "set" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        var setterAnnotation = AnnotationSpec.builder(PREDICATE_ANNOTATION)
+                .addMember("value", "$S", pathIri);
+        prop.datatype()
+                .filter(XSD_NEEDS_EXPLICIT_DATATYPE::contains)
+                .ifPresent(dt -> setterAnnotation.addMember("datatype", "$S", dt));
         return MethodSpec.methodBuilder(setterName)
                 .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
-                .addAnnotation(AnnotationSpec.builder(PREDICATE_ANNOTATION)
-                        .addMember("value", "$S", pathIri)
-                        .build())
+                .addAnnotation(setterAnnotation.build())
                 .returns(void.class)
                 .addParameter(paramType, name)
                 .build();

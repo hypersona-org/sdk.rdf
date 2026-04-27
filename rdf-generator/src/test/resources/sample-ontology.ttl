@@ -18,7 +18,8 @@ ex:PersonShape
     hsd:targetClass ex:Person ;
     hsd:jsonLdContext <https://example.org/contexts/person.jsonld> ;
     hsd:property ex:PersonShape_name, ex:PersonShape_age, ex:PersonShape_email,
-                 ex:PersonShape_address, ex:PersonShape_status, ex:PersonShape_employer .
+                 ex:PersonShape_address, ex:PersonShape_status, ex:PersonShape_employer,
+                 ex:PersonShape_score .
 
 ex:PersonShape_name
     a hsd:Property ;
@@ -87,4 +88,12 @@ ex:AddressShape_city
     hsd:path ex:city ;
     hsd:datatype xsd:string ;
     hsd:minCount 1 ;
+    hsd:maxCount 1 .
+
+ex:PersonShape_score
+    a hsd:Property ;
+    rdfs:label "score" ;
+    hsd:path ex:score ;
+    hsd:datatype xsd:nonNegativeInteger ;
+    hsd:minCount 0 ;
     hsd:maxCount 1 .

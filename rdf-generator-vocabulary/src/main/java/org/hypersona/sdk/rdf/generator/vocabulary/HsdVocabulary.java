@@ -93,6 +93,7 @@ public final class HsdVocabulary {
     public static final String XSD_STRING = XSD_NAMESPACE + "string";
     public static final String XSD_INTEGER = XSD_NAMESPACE + "integer";
     public static final String XSD_INT = XSD_NAMESPACE + "int";
+    public static final String XSD_NON_NEGATIVE_INTEGER = XSD_NAMESPACE + "nonNegativeInteger";
     public static final String XSD_DATE_TIME = XSD_NAMESPACE + "dateTime";
     public static final String XSD_BOOLEAN = XSD_NAMESPACE + "boolean";
 }

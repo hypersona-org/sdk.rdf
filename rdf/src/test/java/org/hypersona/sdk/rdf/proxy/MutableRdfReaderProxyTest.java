@@ -92,6 +92,15 @@ class MutableRdfProxyProxyTest {
         @Predicate("uri:score") void setScores(List<String> scores);
     }
 
+    @Rdf
+    public interface PersonWithCount extends RdfProxyAware {
+        @Id String getId();
+        @Predicate(value = "uri:count", datatype = "http://www.w3.org/2001/XMLSchema#nonNegativeInteger")
+        Integer getCount();
+        @Predicate(value = "uri:count", datatype = "http://www.w3.org/2001/XMLSchema#nonNegativeInteger")
+        void setCount(Integer count);
+    }
+
     @Nested
     class ScalarSetters {
 
@@ -154,6 +163,39 @@ class MutableRdfProxyProxyTest {
             person.setName("Alice");
 
             assertThat(person.getName(), is(equalTo("Alice")));
+        }
+    }
+
+    @Nested
+    class DatatypeOverride {
+
+        @Test
+        void setterStampsExplicitDatatypeOnLiteral() {
+            var rdfProxy = proxyFor("""
+                    { "@id": "uri:person-1" }
+                    """, "uri:person-1");
+
+            var person = rdfProxy.asMutable(PersonWithCount.class);
+            person.setCount(5);
+
+            var vf = SimpleValueFactory.getInstance();
+            assertThatModel(person.getProxy().getModel()).containsTriple(
+                    vf.createIRI("uri:person-1"),
+                    vf.createIRI("uri:count"),
+                    vf.createLiteral("5", vf.createIRI("http://www.w3.org/2001/XMLSchema#nonNegativeInteger"))
+            );
+        }
+
+        @Test
+        void setterWithDatatypeOverrideRoundTrips() {
+            var rdfProxy = proxyFor("""
+                    { "@id": "uri:person-1" }
+                    """, "uri:person-1");
+
+            var person = rdfProxy.asMutable(PersonWithCount.class);
+            person.setCount(42);
+
+            assertThat(person.getCount(), is(equalTo(42)));
         }
     }
 

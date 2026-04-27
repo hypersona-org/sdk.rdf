@@ -21,4 +21,12 @@ public @interface Predicate {
      */
     boolean graph() default false;
 
+    /**
+     * XSD datatype IRI to use when serializing this property as an RDF literal.
+     * When non-empty, overrides the datatype that would otherwise be inferred from the Java type.
+     * Use this when the ontology type cannot be round-tripped through the Java type alone
+     * (e.g. {@code xsd:nonNegativeInteger} vs {@code xsd:integer}, both represented as {@code Integer}).
+     */
+    String datatype() default "";
+
 }
