@@ -43,9 +43,13 @@ public class MutableRdfProxy extends RdfProxy {
      * Setting a null value removes the statement entirely.
      */
     void setLiteral(Resource subject, IRI predicate, Object value) {
+        setLiteral(subject, predicate, value, "");
+    }
+
+    void setLiteral(Resource subject, IRI predicate, Object value, String datatypeOverride) {
         removeInContext(subject, predicate);
         if (value != null) {
-            Value rdfValue = toRdfValue(value);
+            Value rdfValue = toRdfValue(value, datatypeOverride);
             if (graphContext != null) {
                 getModel().add(subject, predicate, rdfValue, graphContext);
             } else {
@@ -76,11 +80,15 @@ public class MutableRdfProxy extends RdfProxy {
      * Setting null or empty list removes all statements for that predicate.
      */
     void setLiterals(Resource subject, IRI predicate, List<?> values) {
+        setLiterals(subject, predicate, values, "");
+    }
+
+    void setLiterals(Resource subject, IRI predicate, List<?> values, String datatypeOverride) {
         removeInContext(subject, predicate);
         if (values != null) {
             for (Object value : values) {
                 if (value != null) {
-                    Value rdfValue = toRdfValue(value);
+                    Value rdfValue = toRdfValue(value, datatypeOverride);
                     if (graphContext != null) {
                         getModel().add(subject, predicate, rdfValue, graphContext);
                     } else {
@@ -115,15 +123,18 @@ public class MutableRdfProxy extends RdfProxy {
         }
     }
 
-    private Value toRdfValue(Object value) {
-      return switch (value) {
-        case String s -> VF.createLiteral(s);
-        case Boolean b -> VF.createLiteral(b);
-        case Integer i -> VF.createLiteral(i);
-        case OffsetDateTime odt -> VF.createLiteral(odt);
-        case Value v -> v;
-        default -> VF.createLiteral(value.toString());
-      };
+    private Value toRdfValue(Object value, String datatypeOverride) {
+        if (!datatypeOverride.isEmpty()) {
+            return VF.createLiteral(value.toString(), VF.createIRI(datatypeOverride));
+        }
+        return switch (value) {
+            case String s -> VF.createLiteral(s);
+            case Boolean b -> VF.createLiteral(b);
+            case Integer i -> VF.createLiteral(i);
+            case OffsetDateTime odt -> VF.createLiteral(odt);
+            case Value v -> v;
+            default -> VF.createLiteral(value.toString());
+        };
     }
 
     private static Model cloneModel(Model model) {

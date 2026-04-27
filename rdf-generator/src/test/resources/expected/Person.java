@@ -37,6 +37,12 @@ public interface Person {
     @Predicate("https://example.org/ontology#employer")
     Optional<URI> employer();
 
+    @Predicate(
+            value = "https://example.org/ontology#score",
+            datatype = "http://www.w3.org/2001/XMLSchema#nonNegativeInteger"
+    )
+    Optional<Integer> score();
+
     default void validate() {
     }
 

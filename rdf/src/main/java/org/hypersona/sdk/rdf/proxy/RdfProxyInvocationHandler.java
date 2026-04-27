@@ -271,11 +271,12 @@ class RdfProxyInvocationHandler implements InvocationHandler {
         var predicateIri = SimpleValueFactory.getInstance().createIRI(predicate);
         var subject = proxy.getIdResource();
         var paramType = method.getParameterTypes()[0];
+        var datatypeOverride = method.getAnnotation(Predicate.class).datatype();
 
         if (value == null) {
             mutableProxy.setLiteral(subject, predicateIri, null);
         } else if (paramType.isAssignableFrom(List.class)) {
-            setListValue(mutableProxy, subject, predicateIri, (List<?>) value, method);
+            setListValue(mutableProxy, subject, predicateIri, (List<?>) value, method, datatypeOverride);
         } else if (isProxy(paramType)) {
             validateUnionMember(paramType, value);
             setProxyValue(mutableProxy, subject, predicateIri, value);
@@ -286,14 +287,14 @@ class RdfProxyInvocationHandler implements InvocationHandler {
         } else if (value instanceof Enum<?> enumValue && EnumRdfValueResolver.isRdfEnum(paramType)) {
             mutableProxy.setResource(subject, predicateIri, EnumRdfValueResolver.toIri(enumValue));
         } else {
-            mutableProxy.setLiteral(subject, predicateIri, value);
+            mutableProxy.setLiteral(subject, predicateIri, value, datatypeOverride);
         }
     }
 
-    private void setListValue(MutableRdfProxy mutableProxy, Resource subject, IRI predicateIri, List<?> values, Method method) {
+    private void setListValue(MutableRdfProxy mutableProxy, Resource subject, IRI predicateIri, List<?> values, Method method, String datatypeOverride) {
         var genericType = getGenericParameterType(method);
         if (genericType == null || isLiteral(genericType)) {
-            mutableProxy.setLiterals(subject, predicateIri, values);
+            mutableProxy.setLiterals(subject, predicateIri, values, datatypeOverride);
             return;
         }
 

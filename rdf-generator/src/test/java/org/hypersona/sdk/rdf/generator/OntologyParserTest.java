@@ -50,7 +50,7 @@ class OntologyParserTest {
 
             assertThat(person.targetClass()).hasValue("https://example.org/ontology#Person");
             assertThat(person.jsonLdContexts()).containsExactly("https://example.org/contexts/person.jsonld");
-            assertThat(person.properties()).hasSize(6);
+            assertThat(person.properties()).hasSize(7);
         }
 
         @Test
