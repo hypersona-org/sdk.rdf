@@ -7,6 +7,10 @@ import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import java.util.stream.Stream;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -65,16 +69,26 @@ class JsonSchemaGeneratorTest {
                 .containsEntry("additionalProperties", false);
     }
 
-    @Test
+    static Stream<Arguments> personScalarPropertyCases() {
+        return Stream.of(
+                Arguments.of("name", Map.of("type", "string")),
+                Arguments.of("employer", Map.of("type", "string", "format", "uri")),
+                Arguments.of("score", Map.of("type", "integer", "minimum", 0))
+        );
+    }
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @MethodSource("personScalarPropertyCases")
     @SuppressWarnings("unchecked")
-    void plainStringPropertyMapsToTypeString() {
+    void plainScalarPropertiesMapToExpectedSchema(String propertyName,
+                                                  Map<String, Object> expectedEntries) {
         var person = findShape(sample, "Person");
         var schema = generator.buildShapeSchema(person, sample.shapesByIri(),
                 sample.enumerationsByIri(), unionPlan(sample), JsonSchemaGenerator.Variant.PLAIN);
 
         var props = (Map<String, Object>) schema.get("properties");
-        assertThat((Map<String, Object>) props.get("name"))
-                .containsEntry("type", "string");
+        assertThat((Map<String, Object>) props.get(propertyName))
+                .containsAllEntriesOf(expectedEntries);
     }
 
     @Test
@@ -124,32 +138,6 @@ class JsonSchemaGeneratorTest {
         var props = (Map<String, Object>) schema.get("properties");
         assertThat((Map<String, Object>) props.get("status"))
                 .containsEntry("$ref", "Status.schema.json");
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void uriPropertyMapsToStringWithUriFormat() {
-        var person = findShape(sample, "Person");
-        var schema = generator.buildShapeSchema(person, sample.shapesByIri(),
-                sample.enumerationsByIri(), unionPlan(sample), JsonSchemaGenerator.Variant.PLAIN);
-
-        var props = (Map<String, Object>) schema.get("properties");
-        assertThat((Map<String, Object>) props.get("employer"))
-                .containsEntry("type", "string")
-                .containsEntry("format", "uri");
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void nonNegativeIntegerLiteralEmitsMinimumZero() {
-        var person = findShape(sample, "Person");
-        var schema = generator.buildShapeSchema(person, sample.shapesByIri(),
-                sample.enumerationsByIri(), unionPlan(sample), JsonSchemaGenerator.Variant.PLAIN);
-
-        var props = (Map<String, Object>) schema.get("properties");
-        assertThat((Map<String, Object>) props.get("score"))
-                .containsEntry("type", "integer")
-                .containsEntry("minimum", 0);
     }
 
     @Test
@@ -209,7 +197,9 @@ class JsonSchemaGeneratorTest {
                 .containsEntry("format", "uri");
         @SuppressWarnings("unchecked")
         var values = (List<String>) schema.get("enum");
-        assertThat(values).allSatisfy(v -> assertThat(v).startsWith("https://example.org/ontology#"));
+        assertThat(values)
+                .isNotEmpty()
+                .allSatisfy(v -> assertThat(v).startsWith("https://example.org/ontology#"));
     }
 
     @Test
@@ -252,10 +242,11 @@ class JsonSchemaGeneratorTest {
 
         @SuppressWarnings("unchecked")
         var props = (Map<String, Object>) schema.get("properties");
-        // Inherited from BaseEvent
-        assertThat(props).containsKeys("title", "startedAt", "active", "priority");
-        // Own
-        assertThat(props).containsKeys("organizer", "attendees");
+        assertThat(props)
+                // Inherited from BaseEvent
+                .containsKeys("title", "startedAt", "active", "priority")
+                // Own
+                .containsKeys("organizer", "attendees");
 
         @SuppressWarnings("unchecked")
         var required = (List<String>) schema.get("required");
@@ -362,7 +353,7 @@ class JsonSchemaGeneratorTest {
         // we just want to confirm @type isn't in it.
         @SuppressWarnings("unchecked")
         var required = (List<String>) schema.get("required");
-        assertThat(required).isNotNull().doesNotContain("@type");
+        assertThat(required).contains("type").doesNotContain("@type");
     }
 
     @Test

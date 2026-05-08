@@ -40,6 +40,12 @@ public class JsonSchemaGenerator {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static final String SCHEMA_URI = "https://json-schema.org/draft/2020-12/schema";
+    private static final String SCHEMA_FILE_SUFFIX = ".schema.json";
+    private static final String KEY_SCHEMA = "$schema";
+    private static final String KEY_TITLE = "title";
+    private static final String KEY_FORMAT = "format";
+    private static final String KEY_TYPE_JSON_LD = "@type";
+    private static final String TYPE_STRING = "string";
 
     enum Variant {
         PLAIN("plain"),
@@ -64,15 +70,15 @@ public class JsonSchemaGenerator {
 
             for (var shape : ontology.shapes()) {
                 var doc = buildShapeSchema(shape, shapeIndex, enumerationIndex, unionPlan, variant);
-                generated.add(write(variantDir, shape.name() + ".schema.json", doc));
+                generated.add(write(variantDir, shape.name() + SCHEMA_FILE_SUFFIX, doc));
             }
             for (var enumeration : ontology.enumerations()) {
                 var doc = buildEnumSchema(enumeration, variant);
-                generated.add(write(variantDir, enumeration.name() + ".schema.json", doc));
+                generated.add(write(variantDir, enumeration.name() + SCHEMA_FILE_SUFFIX, doc));
             }
             for (var union : unionPlan.unions()) {
                 var doc = buildUnionSchema(union);
-                generated.add(write(variantDir, union.name() + ".schema.json", doc));
+                generated.add(write(variantDir, union.name() + SCHEMA_FILE_SUFFIX, doc));
             }
         }
 
@@ -85,9 +91,9 @@ public class JsonSchemaGenerator {
                                          UnionPlan unionPlan,
                                          Variant variant) {
         var schema = new LinkedHashMap<String, Object>();
-        schema.put("$schema", SCHEMA_URI);
+        schema.put(KEY_SCHEMA, SCHEMA_URI);
         shape.targetClass().ifPresent(tc -> schema.put("$id", tc));
-        schema.put("title", shape.name());
+        schema.put(KEY_TITLE, shape.name());
         schema.put("type", "object");
 
         var properties = new LinkedHashMap<String, Object>();
@@ -111,19 +117,19 @@ public class JsonSchemaGenerator {
     private void addJsonLdFramingProperties(HsdShape shape,
                                             Map<String, Object> properties,
                                             List<String> required) {
-        properties.put("@context", Map.of("type", "string"));
-        properties.put("@id", Map.of("type", "string", "format", "uri"));
+        properties.put("@context", Map.of("type", TYPE_STRING));
+        properties.put("@id", Map.of("type", TYPE_STRING, KEY_FORMAT, "uri"));
 
         var typeSchema = new LinkedHashMap<String, Object>();
         var targetClass = shape.targetClass().orElse(null);
         if (targetClass != null) {
             typeSchema.put("const", targetClass);
-            properties.put("@type", typeSchema);
-            required.add("@type");
+            properties.put(KEY_TYPE_JSON_LD, typeSchema);
+            required.add(KEY_TYPE_JSON_LD);
         } else {
-            typeSchema.put("type", "string");
-            typeSchema.put("format", "uri");
-            properties.put("@type", typeSchema);
+            typeSchema.put("type", TYPE_STRING);
+            typeSchema.put(KEY_FORMAT, "uri");
+            properties.put(KEY_TYPE_JSON_LD, typeSchema);
         }
     }
 
@@ -191,13 +197,13 @@ public class JsonSchemaGenerator {
                         new Object[]{prop.name(), shape.name()});
                 return literalSchema(null);
             }
-            return refOrIri(unionName + ".schema.json", variant);
+            return refOrIri(unionName + SCHEMA_FILE_SUFFIX, variant);
         }
 
         if (prop.isUri()) {
             var s = new LinkedHashMap<String, Object>();
-            s.put("type", "string");
-            s.put("format", "uri");
+            s.put("type", TYPE_STRING);
+            s.put(KEY_FORMAT, "uri");
             return s;
         }
 
@@ -209,11 +215,11 @@ public class JsonSchemaGenerator {
                         "Enumeration ref ''{0}'' not found — falling back to uri string",
                         new Object[]{enumRef.orElse("<absent>")});
                 var fallback = new LinkedHashMap<String, Object>();
-                fallback.put("type", "string");
-                fallback.put("format", "uri");
+                fallback.put("type", TYPE_STRING);
+                fallback.put(KEY_FORMAT, "uri");
                 return fallback;
             }
-            return ref(enumeration.name() + ".schema.json");
+            return ref(enumeration.name() + SCHEMA_FILE_SUFFIX);
         }
 
         if (prop.isNestedShape()) {
@@ -221,7 +227,7 @@ public class JsonSchemaGenerator {
             if (refShape == null) {
                 return literalSchema(null);
             }
-            return refOrIri(refShape.name() + ".schema.json", variant);
+            return refOrIri(refShape.name() + SCHEMA_FILE_SUFFIX, variant);
         }
 
         if (prop.isLiteral()) {
@@ -246,8 +252,8 @@ public class JsonSchemaGenerator {
             return ref(target);
         }
         var iri = new LinkedHashMap<String, Object>();
-        iri.put("type", "string");
-        iri.put("format", "uri");
+        iri.put("type", TYPE_STRING);
+        iri.put(KEY_FORMAT, "uri");
         var oneOf = new LinkedHashMap<String, Object>();
         oneOf.put("oneOf", List.of(iri, ref(target)));
         return oneOf;
@@ -256,11 +262,11 @@ public class JsonSchemaGenerator {
     private Map<String, Object> literalSchema(String datatypeIri) {
         var s = new LinkedHashMap<String, Object>();
         if (datatypeIri == null) {
-            s.put("type", "string");
+            s.put("type", TYPE_STRING);
             return s;
         }
         switch (datatypeIri) {
-            case HsdVocabulary.XSD_STRING -> s.put("type", "string");
+            case HsdVocabulary.XSD_STRING -> s.put("type", TYPE_STRING);
             case HsdVocabulary.XSD_INTEGER, HsdVocabulary.XSD_INT -> s.put("type", "integer");
             case HsdVocabulary.XSD_NON_NEGATIVE_INTEGER -> {
                 s.put("type", "integer");
@@ -268,22 +274,22 @@ public class JsonSchemaGenerator {
             }
             case HsdVocabulary.XSD_BOOLEAN -> s.put("type", "boolean");
             case HsdVocabulary.XSD_DATE_TIME -> {
-                s.put("type", "string");
-                s.put("format", "date-time");
+                s.put("type", TYPE_STRING);
+                s.put(KEY_FORMAT, "date-time");
             }
-            default -> s.put("type", "string");
+            default -> s.put("type", TYPE_STRING);
         }
         return s;
     }
 
     Map<String, Object> buildEnumSchema(HsdEnumeration enumeration, Variant variant) {
         var schema = new LinkedHashMap<String, Object>();
-        schema.put("$schema", SCHEMA_URI);
+        schema.put(KEY_SCHEMA, SCHEMA_URI);
         schema.put("$id", enumeration.getId());
-        schema.put("title", enumeration.name());
-        schema.put("type", "string");
+        schema.put(KEY_TITLE, enumeration.name());
+        schema.put("type", TYPE_STRING);
         if (variant == Variant.JSON_LD) {
-            schema.put("format", "uri");
+            schema.put(KEY_FORMAT, "uri");
         }
         var values = new ArrayList<String>();
         for (var member : enumeration.members()) {
@@ -295,11 +301,11 @@ public class JsonSchemaGenerator {
 
     Map<String, Object> buildUnionSchema(UnionPlan.Union union) {
         var schema = new LinkedHashMap<String, Object>();
-        schema.put("$schema", SCHEMA_URI);
-        schema.put("title", union.name());
+        schema.put(KEY_SCHEMA, SCHEMA_URI);
+        schema.put(KEY_TITLE, union.name());
         var oneOf = new ArrayList<Map<String, Object>>();
         for (var member : union.memberSimpleNames()) {
-            oneOf.add(ref(member + ".schema.json"));
+            oneOf.add(ref(member + SCHEMA_FILE_SUFFIX));
         }
         schema.put("oneOf", oneOf);
         return schema;
