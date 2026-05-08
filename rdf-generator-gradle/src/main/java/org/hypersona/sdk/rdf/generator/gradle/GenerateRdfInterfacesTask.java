@@ -26,8 +26,15 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
     @Optional
     public abstract DirectoryProperty getContextDir();
 
+    @OutputDirectory
+    @Optional
+    public abstract DirectoryProperty getJsonSchemaDir();
+
     @Input
     public abstract Property<Boolean> getGenerateJsonLdContext();
+
+    @Input
+    public abstract Property<Boolean> getGenerateJsonSchema();
 
     @Input
     public abstract Property<String> getDefaultPackage();
@@ -39,15 +46,20 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
     public void generate() throws IOException {
         var packageName = getDefaultPackage().get();
         var generateContexts = getGenerateJsonLdContext().get();
+        var generateJsonSchema = getGenerateJsonSchema().get();
         var sourceDir = getSourceDir().get().getAsFile().toPath();
         var outputDir = getOutputDir().get().getAsFile().toPath();
         var contextDir = getContextDir().isPresent()
                 ? getContextDir().get().getAsFile().toPath()
                 : outputDir;
+        var jsonSchemaDir = getJsonSchemaDir().isPresent()
+                ? getJsonSchemaDir().get().getAsFile().toPath()
+                : null;
 
         var generateSetters = getGenerateSetters().get();
-        var generator = new RdfGenerator(packageName, generateContexts, generateSetters);
-        var model = generator.generate(sourceDir, outputDir, contextDir);
+        var generator = new RdfGenerator(packageName, generateContexts, generateSetters,
+                generateJsonSchema);
+        var model = generator.generate(sourceDir, outputDir, contextDir, jsonSchemaDir);
 
         getLogger().lifecycle("RDF Generator: generated {} interface(s) and {} enumeration(s) from {}",
                 model.shapes().size(), model.enumerations().size(), sourceDir);

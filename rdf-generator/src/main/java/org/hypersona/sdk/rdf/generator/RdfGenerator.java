@@ -10,7 +10,8 @@ import java.util.stream.Stream;
 
 /**
  * Facade that orchestrates the full generation pipeline:
- * parse ontology files → generate Java interfaces + enum classes + JSON-LD contexts.
+ * parse ontology files → generate Java interfaces + enum classes + JSON-LD contexts
+ * + JSON Schemas.
  */
 public class RdfGenerator {
 
@@ -18,14 +19,25 @@ public class RdfGenerator {
     private final JavaInterfaceGenerator interfaceGenerator;
     private final JavaEnumGenerator enumGenerator;
     private final JsonLdContextGenerator contextGenerator;
+    private final JsonSchemaGenerator jsonSchemaGenerator;
     private final boolean generateJsonLdContexts;
+    private final boolean generateJsonSchema;
 
-    public RdfGenerator(String packageName, boolean generateJsonLdContexts, boolean generateSetters) {
+    public RdfGenerator(String packageName,
+                        boolean generateJsonLdContexts,
+                        boolean generateSetters,
+                        boolean generateJsonSchema) {
         this.parser = new OntologyParser();
         this.interfaceGenerator = new JavaInterfaceGenerator(packageName, generateSetters);
         this.enumGenerator = new JavaEnumGenerator(packageName);
         this.contextGenerator = new JsonLdContextGenerator();
+        this.jsonSchemaGenerator = new JsonSchemaGenerator();
         this.generateJsonLdContexts = generateJsonLdContexts;
+        this.generateJsonSchema = generateJsonSchema;
+    }
+
+    public RdfGenerator(String packageName, boolean generateJsonLdContexts, boolean generateSetters) {
+        this(packageName, generateJsonLdContexts, generateSetters, false);
     }
 
     /**
@@ -35,10 +47,15 @@ public class RdfGenerator {
      */
     @Deprecated(since = "2.2.0", forRemoval = false)
     public RdfGenerator(String packageName, boolean generateJsonLdContexts) {
-        this(packageName, generateJsonLdContexts, false);
+        this(packageName, generateJsonLdContexts, false, false);
     }
 
     public ParsedOntology generate(Path sourceDir, Path outputDir, Path contextDir) throws IOException {
+        return generate(sourceDir, outputDir, contextDir, null);
+    }
+
+    public ParsedOntology generate(Path sourceDir, Path outputDir, Path contextDir, Path jsonSchemaDir)
+            throws IOException {
         var ontologyFiles = findOntologyFiles(sourceDir);
         var ontology = parser.parseAll(ontologyFiles);
 
@@ -47,6 +64,10 @@ public class RdfGenerator {
 
         if (generateJsonLdContexts) {
             contextGenerator.generate(ontology, contextDir);
+        }
+
+        if (generateJsonSchema && jsonSchemaDir != null) {
+            jsonSchemaGenerator.generate(ontology, jsonSchemaDir);
         }
 
         return ontology;

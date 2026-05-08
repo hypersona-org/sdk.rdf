@@ -262,6 +262,61 @@ class RdfGeneratorPluginFunctionalTest {
     }
 
     @Test
+    void generateJsonSchemaProducesPlainAndFramedFiles() throws IOException {
+        writeOntology();
+        writeBuildFile("""
+                plugins {
+                    id 'java'
+                    id 'org.hypersona.sdk.rdf-generator'
+                }
+                rdfGenerator {
+                    defaultPackage = 'com.example.domain'
+                    generateJsonSchema = true
+                }
+                """);
+
+        var result = runner("generateRdfInterfaces").build();
+
+        assertThat(result.task(":generateRdfInterfaces").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+
+        var schemaDir = projectDir.resolve("build/generated/resources/jsonschema");
+        assertThat(schemaDir.resolve("plain/Person.schema.json")).exists();
+        assertThat(schemaDir.resolve("plain/Address.schema.json")).exists();
+        assertThat(schemaDir.resolve("plain/Status.schema.json")).exists();
+        assertThat(schemaDir.resolve("jsonld/Person.schema.json")).exists();
+        assertThat(schemaDir.resolve("jsonld/Address.schema.json")).exists();
+        assertThat(schemaDir.resolve("jsonld/Status.schema.json")).exists();
+
+        var personSchema = Files.readString(schemaDir.resolve("plain/Person.schema.json"));
+        assertThat(personSchema)
+                .contains("\"$schema\" : \"https://json-schema.org/draft/2020-12/schema\"")
+                .contains("\"title\" : \"Person\"");
+    }
+
+    @Test
+    void generateJsonSchemaDisabledByDefaultProducesNoFiles() throws IOException {
+        writeOntology();
+        writeBuildFile("""
+                plugins {
+                    id 'java'
+                    id 'org.hypersona.sdk.rdf-generator'
+                }
+                rdfGenerator {
+                    defaultPackage = 'com.example.domain'
+                }
+                """);
+
+        runner("generateRdfInterfaces").build();
+
+        var schemaDir = projectDir.resolve("build/generated/resources/jsonschema");
+        if (Files.exists(schemaDir)) {
+            try (var walk = Files.walk(schemaDir)) {
+                assertThat(walk.filter(p -> p.toString().endsWith(".schema.json")).count()).isZero();
+            }
+        }
+    }
+
+    @Test
     void failsGracefullyWhenSourceDirMissing() throws IOException {
         writeBuildFile("""
                 plugins {
