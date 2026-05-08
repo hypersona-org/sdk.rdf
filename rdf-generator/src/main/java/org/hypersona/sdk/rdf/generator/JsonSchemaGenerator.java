@@ -202,11 +202,12 @@ public class JsonSchemaGenerator {
         }
 
         if (prop.isEnumeration()) {
-            var enumeration = enumerationIndex.get(prop.enumerationRef().orElse(null));
+            var enumRef = prop.enumerationRef();
+            var enumeration = enumRef.map(enumerationIndex::get).orElse(null);
             if (enumeration == null) {
                 LOG.log(Level.WARNING,
                         "Enumeration ref ''{0}'' not found — falling back to uri string",
-                        new Object[]{prop.enumerationRef().orElse("<absent>")});
+                        new Object[]{enumRef.orElse("<absent>")});
                 var fallback = new LinkedHashMap<String, Object>();
                 fallback.put("type", "string");
                 fallback.put("format", "uri");
@@ -216,7 +217,7 @@ public class JsonSchemaGenerator {
         }
 
         if (prop.isNestedShape()) {
-            var refShape = shapeIndex.get(prop.nodeShapeRef().orElse(null));
+            var refShape = prop.nodeShapeRef().map(shapeIndex::get).orElse(null);
             if (refShape == null) {
                 return literalSchema(null);
             }

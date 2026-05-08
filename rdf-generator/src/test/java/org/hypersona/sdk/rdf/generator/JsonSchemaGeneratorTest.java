@@ -341,7 +341,6 @@ class JsonSchemaGeneratorTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void framedShapeWithoutTargetClassUsesUriTypeForType() throws IOException {
         var unresolvable = parse("/unresolvable-enum-ontology.ttl");
         var foo = findShape(unresolvable, "Foo");
@@ -349,18 +348,21 @@ class JsonSchemaGeneratorTest {
                 unresolvable.enumerationsByIri(), unionPlan(unresolvable),
                 JsonSchemaGenerator.Variant.JSON_LD);
 
+        @SuppressWarnings("unchecked")
         var props = (Map<String, Object>) schema.get("properties");
-        assertThat((Map<String, Object>) props.get("@type"))
+        @SuppressWarnings("unchecked")
+        var typeProp = (Map<String, Object>) props.get("@type");
+        assertThat(typeProp)
                 .containsEntry("type", "string")
                 .containsEntry("format", "uri")
                 .doesNotContainKey("const");
         assertThat(schema).doesNotContainKey("$id");
-        // @type must NOT be required when no targetClass is known
+        // @type must NOT be required when no targetClass is known.
+        // Foo's `type` property is required, so a `required` list IS emitted —
+        // we just want to confirm @type isn't in it.
         @SuppressWarnings("unchecked")
         var required = (List<String>) schema.get("required");
-        if (required != null) {
-            assertThat(required).doesNotContain("@type");
-        }
+        assertThat(required).isNotNull().doesNotContain("@type");
     }
 
     @Test
