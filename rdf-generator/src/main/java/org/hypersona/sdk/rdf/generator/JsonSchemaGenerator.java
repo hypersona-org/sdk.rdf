@@ -115,8 +115,9 @@ public class JsonSchemaGenerator {
         properties.put("@id", Map.of("type", "string", "format", "uri"));
 
         var typeSchema = new LinkedHashMap<String, Object>();
-        if (shape.targetClass().isPresent()) {
-            typeSchema.put("const", shape.targetClass().get());
+        var targetClass = shape.targetClass().orElse(null);
+        if (targetClass != null) {
+            typeSchema.put("const", targetClass);
             properties.put("@type", typeSchema);
             required.add("@type");
         } else {

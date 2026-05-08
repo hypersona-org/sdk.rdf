@@ -169,11 +169,10 @@ class JsonSchemaGeneratorTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void syntheticUnionFileUsesOneOfWithMemberRefs() throws IOException {
+    void syntheticUnionFileUsesOneOfWithMemberRefs(@TempDir Path tempDir) throws IOException {
         var union = parse("/union-ontology.ttl");
-        generator.generate(union, Files.createTempDirectory("jsonschema-test"));
+        generator.generate(union, tempDir);
 
-        // Use the buildUnionSchema method directly via a small extra test
         var plan = unionPlan(union);
         var u = plan.unions().stream()
                 .filter(x -> x.name().equals("CollectionItemsValue"))
