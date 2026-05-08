@@ -1,0 +1,22 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Foo.schema.json",
+  "title" : "Foo",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "type" : {
+      "type" : "string",
+      "format" : "uri"
+    }
+  },
+  "required" : [ "type" ]
+}

@@ -20,30 +20,44 @@ public class RdfGenerator {
     private final JavaEnumGenerator enumGenerator;
     private final JsonLdContextGenerator contextGenerator;
     private final JsonSchemaGenerator jsonSchemaGenerator;
-    private final boolean generateJsonLdContexts;
-    private final boolean generateJsonSchema;
+    private final RdfGeneratorOptions options;
 
+    public RdfGenerator(RdfGeneratorOptions options) {
+        this.options = options;
+        this.parser = new OntologyParser();
+        this.interfaceGenerator = new JavaInterfaceGenerator(
+                options.packageName(), options.generateSetters());
+        this.enumGenerator = new JavaEnumGenerator(options.packageName());
+        this.contextGenerator = new JsonLdContextGenerator();
+        this.jsonSchemaGenerator = new JsonSchemaGenerator();
+    }
+
+    /**
+     * @deprecated use {@link #RdfGenerator(RdfGeneratorOptions)}.
+     */
+    @Deprecated(since = "2.3.0", forRemoval = false)
     public RdfGenerator(String packageName,
                         boolean generateJsonLdContexts,
                         boolean generateSetters,
                         boolean generateJsonSchema) {
-        this.parser = new OntologyParser();
-        this.interfaceGenerator = new JavaInterfaceGenerator(packageName, generateSetters);
-        this.enumGenerator = new JavaEnumGenerator(packageName);
-        this.contextGenerator = new JsonLdContextGenerator();
-        this.jsonSchemaGenerator = new JsonSchemaGenerator();
-        this.generateJsonLdContexts = generateJsonLdContexts;
-        this.generateJsonSchema = generateJsonSchema;
+        this(RdfGeneratorOptions.builder(packageName)
+                .generateJsonLdContexts(generateJsonLdContexts)
+                .generateSetters(generateSetters)
+                .generateJsonSchema(generateJsonSchema)
+                .build());
     }
 
+    /**
+     * @deprecated use {@link #RdfGenerator(RdfGeneratorOptions)}.
+     */
+    @Deprecated(since = "2.3.0", forRemoval = false)
     public RdfGenerator(String packageName, boolean generateJsonLdContexts, boolean generateSetters) {
         this(packageName, generateJsonLdContexts, generateSetters, false);
     }
 
     /**
-     * @deprecated use {@link #RdfGenerator(String, boolean, boolean)} instead. This overload
-     * preserves source and binary compatibility with 2.1.x callers. Delegates with
-     * {@code generateSetters = false}.
+     * @deprecated use {@link #RdfGenerator(RdfGeneratorOptions)}. This overload preserves
+     * source and binary compatibility with 2.1.x callers.
      */
     @Deprecated(since = "2.2.0", forRemoval = false)
     public RdfGenerator(String packageName, boolean generateJsonLdContexts) {
@@ -62,11 +76,11 @@ public class RdfGenerator {
         enumGenerator.generate(ontology, outputDir);
         interfaceGenerator.generate(ontology, outputDir);
 
-        if (generateJsonLdContexts) {
+        if (options.generateJsonLdContexts()) {
             contextGenerator.generate(ontology, contextDir);
         }
 
-        if (generateJsonSchema && jsonSchemaDir != null) {
+        if (options.generateJsonSchema() && jsonSchemaDir != null) {
             jsonSchemaGenerator.generate(ontology, jsonSchemaDir);
         }
 

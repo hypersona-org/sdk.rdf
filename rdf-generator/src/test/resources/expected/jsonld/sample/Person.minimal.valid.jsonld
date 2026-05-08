@@ -1,0 +1,5 @@
+{
+  "@type": "Person",
+  "name": "Bob",
+  "status": "https://example.org/ontology#Inactive"
+}

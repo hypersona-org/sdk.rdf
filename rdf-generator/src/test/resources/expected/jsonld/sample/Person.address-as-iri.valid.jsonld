@@ -1,0 +1,6 @@
+{
+  "@type": "Person",
+  "name": "Carol",
+  "status": "https://example.org/ontology#Pending",
+  "address": "https://example.org/addresses/external"
+}

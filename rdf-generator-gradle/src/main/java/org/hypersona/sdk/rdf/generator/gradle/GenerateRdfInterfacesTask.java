@@ -5,6 +5,7 @@ import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.*;
 import org.hypersona.sdk.rdf.generator.RdfGenerator;
+import org.hypersona.sdk.rdf.generator.RdfGeneratorOptions;
 
 import java.io.IOException;
 
@@ -56,9 +57,12 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
                 ? getJsonSchemaDir().get().getAsFile().toPath()
                 : null;
 
-        var generateSetters = getGenerateSetters().get();
-        var generator = new RdfGenerator(packageName, generateContexts, generateSetters,
-                generateJsonSchema);
+        var options = RdfGeneratorOptions.builder(packageName)
+                .generateJsonLdContexts(generateContexts)
+                .generateSetters(getGenerateSetters().get())
+                .generateJsonSchema(generateJsonSchema)
+                .build();
+        var generator = new RdfGenerator(options);
         var model = generator.generate(sourceDir, outputDir, contextDir, jsonSchemaDir);
 
         getLogger().lifecycle("RDF Generator: generated {} interface(s) and {} enumeration(s) from {}",

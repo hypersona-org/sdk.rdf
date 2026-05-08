@@ -1,0 +1,6 @@
+{
+  "@type": "Person",
+  "name": "Eve",
+  "status": "https://example.org/ontology#Active",
+  "score": -5
+}

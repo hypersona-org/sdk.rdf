@@ -1,0 +1,20 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Container.schema.json",
+  "title" : "Container",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "Container"
+    },
+    "label" : {
+      "type" : "string"
+    }
+  },
+  "required" : [ "@type", "label" ]
+}

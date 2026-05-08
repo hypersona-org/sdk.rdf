@@ -1,0 +1,20 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "DataResource.schema.json",
+  "title" : "DataResource",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "DataResource"
+    },
+    "size" : {
+      "type" : "integer"
+    }
+  },
+  "required" : [ "@type" ]
+}

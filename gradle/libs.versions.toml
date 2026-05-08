@@ -8,6 +8,7 @@ parsson = "1.1.7"
 rdf4j = "5.3.1"
 quarkus = "3.35.1"
 javapoet = "0.15.0"
+json-skema = "0.30.0"
 junit-jupiter = "6.0.3"
 mockito = "5.23.0"
 assertj = "3.27.7"
@@ -32,6 +33,7 @@ rdf4j-rio-rdfxml = { module = "org.eclipse.rdf4j:rdf4j-rio-rdfxml", version.ref 
 
 quarkus-rest = { module = "io.quarkus:quarkus-rest", version.ref = "quarkus" }
 javapoet = { module = "com.palantir.javapoet:javapoet", version.ref = "javapoet" }
+json-skema = { module = "com.github.erosb:json-sKema", version.ref = "json-skema" }
 
 junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit-jupiter" }
 junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit-jupiter" }

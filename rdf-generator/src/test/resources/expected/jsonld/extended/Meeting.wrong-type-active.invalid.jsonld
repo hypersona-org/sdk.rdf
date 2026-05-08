@@ -1,0 +1,6 @@
+{
+  "@type": "Meeting",
+  "title": "Wrong type for active",
+  "active": "yes",
+  "organizer": "Alice"
+}

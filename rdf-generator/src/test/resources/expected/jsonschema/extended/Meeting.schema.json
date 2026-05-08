@@ -1,0 +1,43 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Meeting.schema.json",
+  "title" : "Meeting",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "Meeting"
+    },
+    "title" : {
+      "type" : "string"
+    },
+    "startedAt" : {
+      "type" : "string",
+      "format" : "date-time"
+    },
+    "active" : {
+      "type" : "boolean"
+    },
+    "priority" : {
+      "$ref" : "Priority.schema.json"
+    },
+    "organizer" : {
+      "type" : "string"
+    },
+    "attendees" : {
+      "type" : "array",
+      "items" : {
+        "type" : "string"
+      }
+    },
+    "venue" : {
+      "type" : "string",
+      "format" : "uri"
+    }
+  },
+  "required" : [ "@type", "title", "active", "organizer" ]
+}

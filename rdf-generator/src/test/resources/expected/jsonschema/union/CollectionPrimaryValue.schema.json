@@ -1,0 +1,10 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "CollectionPrimaryValue.schema.json",
+  "title" : "CollectionPrimaryValue",
+  "oneOf" : [ {
+    "$ref" : "Container.schema.json"
+  }, {
+    "$ref" : "DataResource.schema.json"
+  } ]
+}

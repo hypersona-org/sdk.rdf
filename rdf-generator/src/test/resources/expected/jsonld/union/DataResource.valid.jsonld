@@ -1,0 +1,5 @@
+{
+  "@type": "DataResource",
+  "@id": "https://example.org/data/file.bin",
+  "size": 2048
+}

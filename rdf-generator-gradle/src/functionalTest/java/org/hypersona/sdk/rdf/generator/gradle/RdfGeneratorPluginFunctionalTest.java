@@ -262,7 +262,7 @@ class RdfGeneratorPluginFunctionalTest {
     }
 
     @Test
-    void generateJsonSchemaProducesPlainAndFramedFiles() throws IOException {
+    void generateJsonSchemaProducesSchemaPerShapeAndEnum() throws IOException {
         writeOntology();
         writeBuildFile("""
                 plugins {
@@ -280,17 +280,16 @@ class RdfGeneratorPluginFunctionalTest {
         assertThat(result.task(":generateRdfInterfaces").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
 
         var schemaDir = projectDir.resolve("build/generated/resources/jsonschema");
-        assertThat(schemaDir.resolve("plain/Person.schema.json")).exists();
-        assertThat(schemaDir.resolve("plain/Address.schema.json")).exists();
-        assertThat(schemaDir.resolve("plain/Status.schema.json")).exists();
-        assertThat(schemaDir.resolve("jsonld/Person.schema.json")).exists();
-        assertThat(schemaDir.resolve("jsonld/Address.schema.json")).exists();
-        assertThat(schemaDir.resolve("jsonld/Status.schema.json")).exists();
+        assertThat(schemaDir.resolve("Person.schema.json")).exists();
+        assertThat(schemaDir.resolve("Address.schema.json")).exists();
+        assertThat(schemaDir.resolve("Status.schema.json")).exists();
 
-        var personSchema = Files.readString(schemaDir.resolve("plain/Person.schema.json"));
+        var personSchema = Files.readString(schemaDir.resolve("Person.schema.json"));
         assertThat(personSchema)
                 .contains("\"$schema\" : \"https://json-schema.org/draft/2020-12/schema\"")
-                .contains("\"title\" : \"Person\"");
+                .contains("\"title\" : \"Person\"")
+                .contains("\"@type\"")
+                .contains("\"const\" : \"Person\"");
     }
 
     @Test
