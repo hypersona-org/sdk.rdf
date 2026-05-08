@@ -287,6 +287,125 @@ class JsonSchemaGeneratorTest {
                 .contains("\"additionalProperties\" : false");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void dateTimePropertyMapsToStringWithDateTimeFormat() throws IOException {
+        var extended = parse("/extended-ontology.ttl");
+        var baseEvent = findShape(extended, "BaseEvent");
+        var schema = generator.buildShapeSchema(baseEvent, extended.shapesByIri(),
+                extended.enumerationsByIri(), unionPlan(extended), JsonSchemaGenerator.Variant.PLAIN);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        assertThat((Map<String, Object>) props.get("startedAt"))
+                .containsEntry("type", "string")
+                .containsEntry("format", "date-time");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void booleanPropertyMapsToTypeBoolean() throws IOException {
+        var extended = parse("/extended-ontology.ttl");
+        var baseEvent = findShape(extended, "BaseEvent");
+        var schema = generator.buildShapeSchema(baseEvent, extended.shapesByIri(),
+                extended.enumerationsByIri(), unionPlan(extended), JsonSchemaGenerator.Variant.PLAIN);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        assertThat((Map<String, Object>) props.get("active")).containsEntry("type", "boolean");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void nestedShapeRefNotFoundFallsBackToStringSchema() throws IOException {
+        var extended = parse("/extended-ontology.ttl");
+        var meeting = findShape(extended, "Meeting");
+        var schema = generator.buildShapeSchema(meeting, extended.shapesByIri(),
+                extended.enumerationsByIri(), unionPlan(extended), JsonSchemaGenerator.Variant.PLAIN);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        // venue points at NonExistentShape — should fall back to a string body
+        assertThat((Map<String, Object>) props.get("venue")).containsEntry("type", "string");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void enumerationRefNotFoundFallsBackToUriString() throws IOException {
+        var unresolvable = parse("/unresolvable-enum-ontology.ttl");
+        var foo = findShape(unresolvable, "Foo");
+        var schema = generator.buildShapeSchema(foo, unresolvable.shapesByIri(),
+                unresolvable.enumerationsByIri(), unionPlan(unresolvable),
+                JsonSchemaGenerator.Variant.PLAIN);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        assertThat((Map<String, Object>) props.get("type"))
+                .containsEntry("type", "string")
+                .containsEntry("format", "uri");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void framedShapeWithoutTargetClassUsesUriTypeForType() throws IOException {
+        var unresolvable = parse("/unresolvable-enum-ontology.ttl");
+        var foo = findShape(unresolvable, "Foo");
+        var schema = generator.buildShapeSchema(foo, unresolvable.shapesByIri(),
+                unresolvable.enumerationsByIri(), unionPlan(unresolvable),
+                JsonSchemaGenerator.Variant.JSON_LD);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        assertThat((Map<String, Object>) props.get("@type"))
+                .containsEntry("type", "string")
+                .containsEntry("format", "uri")
+                .doesNotContainKey("const");
+        assertThat(schema).doesNotContainKey("$id");
+        // @type must NOT be required when no targetClass is known
+        @SuppressWarnings("unchecked")
+        var required = (List<String>) schema.get("required");
+        if (required != null) {
+            assertThat(required).doesNotContain("@type");
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void multiValuedPropertyEmitsMinAndMaxItems() throws IOException {
+        var coverage = parse("/coverage-ontology.ttl");
+        var tagSet = findShape(coverage, "TagSet");
+        var schema = generator.buildShapeSchema(tagSet, coverage.shapesByIri(),
+                coverage.enumerationsByIri(), unionPlan(coverage), JsonSchemaGenerator.Variant.PLAIN);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        var tags = (Map<String, Object>) props.get("tags");
+        assertThat(tags)
+                .containsEntry("type", "array")
+                .containsEntry("minItems", 1)
+                .containsEntry("maxItems", 5);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void unknownLiteralDatatypeFallsBackToString() throws IOException {
+        var coverage = parse("/coverage-ontology.ttl");
+        var tagSet = findShape(coverage, "TagSet");
+        var schema = generator.buildShapeSchema(tagSet, coverage.shapesByIri(),
+                coverage.enumerationsByIri(), unionPlan(coverage), JsonSchemaGenerator.Variant.PLAIN);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        assertThat((Map<String, Object>) props.get("weight"))
+                .containsEntry("type", "string")
+                .doesNotContainKey("format");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void unionWithNoResolvableMembersFallsBackToString() throws IOException {
+        var coverage = parse("/coverage-ontology.ttl");
+        var ghost = findShape(coverage, "Ghost");
+        var schema = generator.buildShapeSchema(ghost, coverage.shapesByIri(),
+                coverage.enumerationsByIri(), unionPlan(coverage), JsonSchemaGenerator.Variant.PLAIN);
+
+        var props = (Map<String, Object>) schema.get("properties");
+        assertThat((Map<String, Object>) props.get("choice")).containsEntry("type", "string");
+    }
+
     private UnionPlan unionPlan(ParsedOntology ontology) {
         return UnionPlan.build(ontology, ontology.shapesByIri());
     }
