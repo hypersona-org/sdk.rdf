@@ -1,0 +1,28 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "TagSet.schema.json",
+  "title" : "TagSet",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "TagSet"
+    },
+    "tags" : {
+      "type" : "array",
+      "items" : {
+        "type" : "string"
+      },
+      "minItems" : 1,
+      "maxItems" : 5
+    },
+    "weight" : {
+      "type" : "string"
+    }
+  },
+  "required" : [ "@type", "tags" ]
+}

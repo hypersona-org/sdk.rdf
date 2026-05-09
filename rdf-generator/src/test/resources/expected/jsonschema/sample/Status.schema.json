@@ -1,0 +1,8 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Status.schema.json",
+  "title" : "Status",
+  "type" : "string",
+  "format" : "uri",
+  "enum" : [ "https://example.org/ontology#Active", "https://example.org/ontology#Inactive", "https://example.org/ontology#Pending" ]
+}

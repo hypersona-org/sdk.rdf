@@ -1,0 +1,46 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+# Multi-valued property with explicit minCount and maxCount —
+# exercises the minItems / maxItems lambdas on JsonSchemaGenerator.
+ex:TagSetShape
+    a hsd:Shape ;
+    rdfs:label "TagSet" ;
+    hsd:targetClass ex:TagSet ;
+    hsd:property ex:TagSetShape_tags, ex:TagSetShape_unknownLiteral .
+
+ex:TagSetShape_tags
+    a hsd:Property ;
+    rdfs:label "tags" ;
+    hsd:path ex:tag ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 5 .
+
+# Literal with a datatype outside the recognised XSD set — exercises the
+# default-string fallback in literalSchema.
+ex:TagSetShape_unknownLiteral
+    a hsd:Property ;
+    rdfs:label "weight" ;
+    hsd:path ex:weight ;
+    hsd:datatype xsd:double ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .
+
+# Shape without targetClass (and using an unresolvable union) —
+# exercises the no-targetClass branch in addJsonLdFramingProperties
+# AND the union-with-no-members fallback in resolveBody.
+ex:GhostShape
+    a hsd:Shape ;
+    rdfs:label "Ghost" ;
+    hsd:property ex:GhostShape_choice .
+
+ex:GhostShape_choice
+    a hsd:Property ;
+    rdfs:label "choice" ;
+    hsd:path ex:choice ;
+    hsd:oneOf ex:NonExistentA, ex:NonExistentB ;
+    hsd:minCount 0 ;
+    hsd:maxCount 1 .

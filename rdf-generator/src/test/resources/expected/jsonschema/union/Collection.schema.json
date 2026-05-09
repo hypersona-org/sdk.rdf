@@ -1,0 +1,36 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Collection.schema.json",
+  "title" : "Collection",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "Collection"
+    },
+    "items" : {
+      "type" : "array",
+      "items" : {
+        "oneOf" : [ {
+          "type" : "string",
+          "format" : "uri"
+        }, {
+          "$ref" : "CollectionItemsValue.schema.json"
+        } ]
+      }
+    },
+    "primary" : {
+      "oneOf" : [ {
+        "type" : "string",
+        "format" : "uri"
+      }, {
+        "$ref" : "CollectionPrimaryValue.schema.json"
+      } ]
+    }
+  },
+  "required" : [ "@type" ]
+}

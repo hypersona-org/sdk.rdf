@@ -1,0 +1,32 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "BaseEvent.schema.json",
+  "title" : "BaseEvent",
+  "type" : "object",
+  "properties" : {
+    "@context" : {
+      "default" : [ "https://example.org/contexts/event1.jsonld", "https://example.org/contexts/event2.jsonld" ]
+    },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "BaseEvent"
+    },
+    "title" : {
+      "type" : "string"
+    },
+    "startedAt" : {
+      "type" : "string",
+      "format" : "date-time"
+    },
+    "active" : {
+      "type" : "boolean"
+    },
+    "priority" : {
+      "$ref" : "Priority.schema.json"
+    }
+  },
+  "required" : [ "@type", "title", "active" ]
+}

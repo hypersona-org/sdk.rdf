@@ -1,0 +1,10 @@
+{
+  "@type": "Collection",
+  "@id": "https://example.org/collections/main",
+  "items": [
+    "https://example.org/items/by-iri",
+    {"@type": "Container", "label": "Embedded Container"},
+    {"@type": "DataResource", "size": 4096}
+  ],
+  "primary": {"@type": "Container", "label": "Primary"}
+}

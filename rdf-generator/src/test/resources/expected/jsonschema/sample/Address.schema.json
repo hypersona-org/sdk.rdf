@@ -1,0 +1,23 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Address.schema.json",
+  "title" : "Address",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "Address"
+    },
+    "street" : {
+      "type" : "string"
+    },
+    "city" : {
+      "type" : "string"
+    }
+  },
+  "required" : [ "@type", "street", "city" ]
+}

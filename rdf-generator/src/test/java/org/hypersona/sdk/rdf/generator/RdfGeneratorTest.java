@@ -21,25 +21,22 @@ class RdfGeneratorTest {
         var contextDir = tempDir.resolve("contexts");
         Files.createDirectories(sourceDir);
 
-        // Copy sample ontology into source directory
         try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
             Files.copy(in, sourceDir.resolve("sample.ttl"));
         }
 
-        var generator = new RdfGenerator(PACKAGE, true, false);
+        var generator = new RdfGenerator(RdfGeneratorOptions.builder(PACKAGE)
+                .generateJsonLdContexts(true)
+                .build());
         var model = generator.generate(sourceDir, outputDir, contextDir);
 
         assertThat(model.shapes()).hasSize(2);
         assertThat(model.enumerations()).hasSize(1);
 
-        // Java interfaces generated
         assertThat(outputDir.resolve("com/example/domain/Person.java")).exists();
         assertThat(outputDir.resolve("com/example/domain/Address.java")).exists();
-
-        // Java enum generated
         assertThat(outputDir.resolve("com/example/domain/Status.java")).exists();
 
-        // JSON-LD contexts generated
         assertThat(contextDir.resolve("Person.context.jsonld")).exists();
         assertThat(contextDir.resolve("Address.context.jsonld")).exists();
     }
@@ -55,14 +52,32 @@ class RdfGeneratorTest {
             Files.copy(in, sourceDir.resolve("sample.ttl"));
         }
 
-        var generator = new RdfGenerator(PACKAGE, false, false);
+        var generator = new RdfGenerator(RdfGeneratorOptions.builder(PACKAGE).build());
         generator.generate(sourceDir, outputDir, contextDir);
 
-        // Java interfaces generated
         assertThat(outputDir.resolve("com/example/domain/Person.java")).exists();
-
-        // JSON-LD contexts NOT generated
         assertThat(contextDir).doesNotExist();
+    }
+
+    @Test
+    void generatesJsonSchemasWhenEnabled(@TempDir Path tempDir) throws IOException {
+        var sourceDir = tempDir.resolve("ontology");
+        var outputDir = tempDir.resolve("java");
+        var contextDir = tempDir.resolve("contexts");
+        var schemaDir = tempDir.resolve("schemas");
+        Files.createDirectories(sourceDir);
+
+        try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
+            Files.copy(in, sourceDir.resolve("sample.ttl"));
+        }
+
+        var generator = new RdfGenerator(RdfGeneratorOptions.builder(PACKAGE)
+                .generateJsonSchema(true)
+                .build());
+        generator.generate(sourceDir, outputDir, contextDir, schemaDir);
+
+        assertThat(schemaDir.resolve("Person.schema.json")).exists();
+        assertThat(schemaDir.resolve("Status.schema.json")).exists();
     }
 
     @Test
@@ -70,28 +85,48 @@ class RdfGeneratorTest {
         var sourceDir = tempDir.resolve("ontology");
         Files.createDirectories(sourceDir);
 
-        // Create .ttl file
         try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
             Files.copy(in, sourceDir.resolve("shapes.ttl"));
         }
-        // Create non-matching file (should be ignored)
         Files.writeString(sourceDir.resolve("readme.txt"), "ignore me");
 
-        var generator = new RdfGenerator(PACKAGE, false, false);
+        var generator = new RdfGenerator(RdfGeneratorOptions.builder(PACKAGE).build());
         var model = generator.generate(sourceDir, tempDir.resolve("java"), tempDir.resolve("ctx"));
 
-        // Should have parsed shapes from the .ttl file only
         assertThat(model.shapes()).hasSize(2);
     }
 
     @Test
     void throwsOnNonExistentSourceDir(@TempDir Path tempDir) {
-        var generator = new RdfGenerator(PACKAGE, true, false);
+        var generator = new RdfGenerator(RdfGeneratorOptions.builder(PACKAGE)
+                .generateJsonLdContexts(true)
+                .build());
         var nonExistent = tempDir.resolve("does-not-exist");
 
         assertThatThrownBy(() -> generator.generate(nonExistent, tempDir.resolve("out"), tempDir.resolve("ctx")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Source directory does not exist");
+    }
+
+    @Test
+    void mergesMultipleOntologyFiles(@TempDir Path tempDir) throws IOException {
+        var sourceDir = tempDir.resolve("ontology");
+        Files.createDirectories(sourceDir);
+
+        try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
+            Files.copy(in, sourceDir.resolve("sample.ttl"));
+        }
+        try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
+            Files.copy(in, sourceDir.resolve("extended.ttl"));
+        }
+
+        var generator = new RdfGenerator(RdfGeneratorOptions.builder(PACKAGE)
+                .generateJsonLdContexts(true)
+                .build());
+        var model = generator.generate(sourceDir, tempDir.resolve("java"), tempDir.resolve("ctx"));
+
+        assertThat(model.shapes()).hasSizeGreaterThanOrEqualTo(5);
+        assertThat(model.enumerations()).hasSizeGreaterThanOrEqualTo(2);
     }
 
     @Test
@@ -111,26 +146,5 @@ class RdfGeneratorTest {
         assertThat(outputDir.resolve("com/example/domain/Person.java")).exists();
         var personContent = Files.readString(outputDir.resolve("com/example/domain/Person.java"));
         assertThat(personContent).doesNotContain("void set");
-    }
-
-    @Test
-    void mergesMultipleOntologyFiles(@TempDir Path tempDir) throws IOException {
-        var sourceDir = tempDir.resolve("ontology");
-        Files.createDirectories(sourceDir);
-
-        try (var in = getClass().getResourceAsStream("/sample-ontology.ttl")) {
-            Files.copy(in, sourceDir.resolve("sample.ttl"));
-        }
-        try (var in = getClass().getResourceAsStream("/extended-ontology.ttl")) {
-            Files.copy(in, sourceDir.resolve("extended.ttl"));
-        }
-
-        var generator = new RdfGenerator(PACKAGE, true, false);
-        var model = generator.generate(sourceDir, tempDir.resolve("java"), tempDir.resolve("ctx"));
-
-        // sample has 2 shapes + extended has 3 shapes = 5 total
-        assertThat(model.shapes()).hasSizeGreaterThanOrEqualTo(5);
-        // sample has 1 enum + extended has 1 enum = 2 total
-        assertThat(model.enumerations()).hasSizeGreaterThanOrEqualTo(2);
     }
 }

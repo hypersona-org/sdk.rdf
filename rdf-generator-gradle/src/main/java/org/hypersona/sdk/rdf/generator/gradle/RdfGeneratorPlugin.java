@@ -27,7 +27,10 @@ public class RdfGeneratorPlugin implements Plugin<Project> {
                 project.getLayout().getBuildDirectory().dir("generated/sources/rdf"));
         extension.getContextDir().convention(
                 project.getLayout().getBuildDirectory().dir("generated/resources/rdf"));
+        extension.getJsonSchemaDir().convention(
+                project.getLayout().getBuildDirectory().dir("generated/resources/jsonschema"));
         extension.getGenerateJsonLdContext().convention(true);
+        extension.getGenerateJsonSchema().convention(false);
         extension.getDefaultPackage().convention("org.example.domain");
         extension.getGenerateSetters().convention(false);
 
@@ -38,7 +41,9 @@ public class RdfGeneratorPlugin implements Plugin<Project> {
                     task.getSourceDir().set(extension.getSourceDir());
                     task.getOutputDir().set(extension.getOutputDir());
                     task.getContextDir().set(extension.getContextDir());
+                    task.getJsonSchemaDir().set(extension.getJsonSchemaDir());
                     task.getGenerateJsonLdContext().set(extension.getGenerateJsonLdContext());
+                    task.getGenerateJsonSchema().set(extension.getGenerateJsonSchema());
                     task.getDefaultPackage().set(extension.getDefaultPackage());
                     task.getGenerateSetters().set(extension.getGenerateSetters());
                 });
@@ -50,6 +55,7 @@ public class RdfGeneratorPlugin implements Plugin<Project> {
             sourceSets.named(SourceSet.MAIN_SOURCE_SET_NAME, sourceSet -> {
                 sourceSet.getJava().srcDir(extension.getOutputDir());
                 sourceSet.getResources().srcDir(extension.getContextDir());
+                sourceSet.getResources().srcDir(extension.getJsonSchemaDir());
             });
 
             project.getTasks().named("compileJava", task ->

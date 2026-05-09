@@ -1,0 +1,6 @@
+{
+  "@type": "Address",
+  "@id": "https://example.org/addresses/main",
+  "street": "Elm Street",
+  "city": "Springfield"
+}

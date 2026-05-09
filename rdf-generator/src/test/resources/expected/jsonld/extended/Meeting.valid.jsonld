@@ -1,0 +1,11 @@
+{
+  "@context": "https://example.org/contexts/event1.jsonld",
+  "@type": "Meeting",
+  "@id": "https://example.org/meetings/standup",
+  "title": "Daily Standup",
+  "active": true,
+  "startedAt": "2026-01-15T09:00:00Z",
+  "priority": "https://example.org/ontology#High",
+  "organizer": "Alice",
+  "attendees": ["Bob", "Carol"]
+}

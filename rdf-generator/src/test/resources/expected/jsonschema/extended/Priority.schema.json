@@ -1,0 +1,8 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Priority.schema.json",
+  "title" : "Priority",
+  "type" : "string",
+  "format" : "uri",
+  "enum" : [ "https://example.org/ontology#High", "https://example.org/ontology#Medium", "https://example.org/ontology#Low" ]
+}

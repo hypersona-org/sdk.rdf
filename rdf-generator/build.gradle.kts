@@ -5,6 +5,11 @@ plugins {
 }
 
 dependencies {
+    compileOnly(libs.lombok)
+    annotationProcessor(libs.lombok)
+    testCompileOnly(libs.lombok)
+    testAnnotationProcessor(libs.lombok)
+
     api(project(":rdf-generator-vocabulary"))
 
     // RDF4J Rio parsers for reading ontology files
@@ -27,6 +32,7 @@ dependencies {
     testImplementation(libs.junit.jupiter.params)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.assertj.core)
+    testImplementation(libs.json.skema)
 }
 
 publishing {

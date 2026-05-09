@@ -1,0 +1,5 @@
+{
+  "@type": "Container",
+  "@id": "https://example.org/containers/c1",
+  "label": "Photos"
+}

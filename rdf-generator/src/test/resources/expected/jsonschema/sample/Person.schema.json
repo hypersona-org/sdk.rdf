@@ -1,0 +1,50 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Person.schema.json",
+  "title" : "Person",
+  "type" : "object",
+  "properties" : {
+    "@context" : {
+      "default" : "https://example.org/contexts/person.jsonld"
+    },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "const" : "Person"
+    },
+    "name" : {
+      "type" : "string"
+    },
+    "age" : {
+      "type" : "integer"
+    },
+    "emails" : {
+      "type" : "array",
+      "items" : {
+        "type" : "string"
+      }
+    },
+    "address" : {
+      "oneOf" : [ {
+        "type" : "string",
+        "format" : "uri"
+      }, {
+        "$ref" : "Address.schema.json"
+      } ]
+    },
+    "status" : {
+      "$ref" : "Status.schema.json"
+    },
+    "employer" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "score" : {
+      "type" : "integer",
+      "minimum" : 0
+    }
+  },
+  "required" : [ "@type", "name", "status" ]
+}

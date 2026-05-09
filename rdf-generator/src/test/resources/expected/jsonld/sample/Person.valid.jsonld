@@ -1,0 +1,17 @@
+{
+  "@context": "https://example.org/contexts/person.jsonld",
+  "@id": "https://example.org/people/alice",
+  "@type": "Person",
+  "name": "Alice",
+  "age": 30,
+  "emails": ["alice@example.org", "alice.smith@example.org"],
+  "address": {
+    "@type": "Address",
+    "@id": "https://example.org/addresses/123",
+    "street": "Main St",
+    "city": "Anytown"
+  },
+  "status": "https://example.org/ontology#Active",
+  "employer": "https://example.org/orgs/acme",
+  "score": 100
+}

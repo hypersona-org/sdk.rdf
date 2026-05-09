@@ -1,0 +1,21 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "$id" : "Ghost.schema.json",
+  "title" : "Ghost",
+  "type" : "object",
+  "properties" : {
+    "@context" : { },
+    "@id" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "@type" : {
+      "type" : "string",
+      "format" : "uri"
+    },
+    "choice" : {
+      "type" : "string",
+      "format" : "uri"
+    }
+  }
+}
