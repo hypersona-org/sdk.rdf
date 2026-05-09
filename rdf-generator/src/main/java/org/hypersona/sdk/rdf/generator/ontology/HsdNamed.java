@@ -4,6 +4,7 @@ import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
 import org.hypersona.sdk.rdf.annotation.Id;
 import org.hypersona.sdk.rdf.annotation.Predicate;
 
+import java.net.URI;
 import java.util.Optional;
 
 /**
@@ -12,7 +13,7 @@ import java.util.Optional;
 public interface HsdNamed {
 
     @Id
-    String getId();
+    URI getId();
 
     @Predicate(HsdVocabulary.NAME)
     Optional<String> hsdName();
@@ -29,12 +30,13 @@ public interface HsdNamed {
                 .orElseGet(() -> fallbackName(getId()));
     }
 
-    private static String fallbackName(String iri) {
-        if (iri == null) return "unknown";
-        var hash = iri.lastIndexOf('#');
-        if (hash >= 0 && hash < iri.length() - 1) return iri.substring(hash + 1);
-        var slash = iri.lastIndexOf('/');
-        if (slash >= 0 && slash < iri.length() - 1) return iri.substring(slash + 1);
-        return iri;
+    private static String fallbackName(URI uri) {
+        if (uri == null) return "unknown";
+        var s = uri.toString();
+        var hash = s.lastIndexOf('#');
+        if (hash >= 0 && hash < s.length() - 1) return s.substring(hash + 1);
+        var slash = s.lastIndexOf('/');
+        if (slash >= 0 && slash < s.length() - 1) return s.substring(slash + 1);
+        return s;
     }
 }

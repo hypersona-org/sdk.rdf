@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -180,13 +181,13 @@ class JavaEnumGeneratorTest {
         @Test
         void returnsEmptyStringForIriWithNoDelimiter() {
             assertThat(JavaEnumGenerator.computeBaseIri(List.of(
-                    memberWithId("opaque")
+                    memberWithId("urn:opaque")
             ))).isEmpty();
         }
 
         private HsdMember memberWithId(String iri) {
             return new HsdMember() {
-                @Override public String getId() { return iri; }
+                @Override public URI getId() { return URI.create(iri); }
                 @Override public Optional<String> hsdName() { return Optional.empty(); }
                 @Override public Optional<String> label() { return Optional.empty(); }
             };

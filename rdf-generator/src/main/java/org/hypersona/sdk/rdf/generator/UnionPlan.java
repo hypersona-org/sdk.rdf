@@ -67,7 +67,7 @@ final class UnionPlan {
 
         unions.add(new Union(unionName, memberSimpleNames));
         prop.pathIri().ifPresent(path ->
-                unionNameByProperty.put(new PropertyKey(shape.getId(), path), unionName));
+                unionNameByProperty.put(new PropertyKey(shape.getId().toString(), path), unionName));
     }
 
     private static List<String> resolveMembers(HsdPropertyDef prop, String unionName,
@@ -100,7 +100,7 @@ final class UnionPlan {
     String unionNameFor(HsdShape shape, HsdPropertyDef prop) {
         var path = prop.pathIri().orElse(null);
         if (path == null) return null;
-        return unionNameByProperty.get(new PropertyKey(shape.getId(), path));
+        return unionNameByProperty.get(new PropertyKey(shape.getId().toString(), path));
     }
 
     private static String capitalize(String s) {

@@ -10,10 +10,10 @@ import java.util.stream.Collectors;
 public record ParsedOntology(List<HsdShape> shapes, List<HsdEnumeration> enumerations) {
 
     public Map<String, HsdShape> shapesByIri() {
-        return shapes.stream().collect(Collectors.toMap(HsdNamed::getId, s -> s));
+        return shapes.stream().collect(Collectors.toMap(s -> s.getId().toString(), s -> s));
     }
 
     public Map<String, HsdEnumeration> enumerationsByIri() {
-        return enumerations.stream().collect(Collectors.toMap(HsdNamed::getId, e -> e));
+        return enumerations.stream().collect(Collectors.toMap(e -> e.getId().toString(), e -> e));
     }
 }
