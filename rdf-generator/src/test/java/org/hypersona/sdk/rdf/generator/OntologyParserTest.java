@@ -368,6 +368,21 @@ class OntologyParserTest {
         }
 
         @Test
+        void fallsBackToUnknownForBlankNodeSubject() throws IOException {
+            var ttl = """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                    [] rdf:type hsd:Shape .
+                    """;
+            var ontology = parser.parse(
+                    new java.io.ByteArrayInputStream(ttl.getBytes()),
+                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+
+            // blank-node subject has no IRI → name falls back to "unknown"
+            assertThat(ontology.shapes().get(0).name()).isEqualTo("unknown");
+        }
+
+        @Test
         void prefersHsdNameOverLabel() throws IOException {
             var ttl = """
                     @prefix hsd: <https://hypersona.org/sdk/domain#> .

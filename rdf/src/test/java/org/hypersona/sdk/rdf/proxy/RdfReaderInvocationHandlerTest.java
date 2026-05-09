@@ -75,11 +75,24 @@ class RdfProxyInvocationHandlerTest {
         }
 
         @Test
+        void returnNullUriWhenSubjectIsBlankNode() {
+            var vf = SimpleValueFactory.getInstance();
+            var blankNode = vf.createBNode();
+            var rdfProxy = new RdfProxy(new org.eclipse.rdf4j.model.util.ModelBuilder().build(), blankNode);
+            var blankProxy = (ModelProxy) Proxy.newProxyInstance(
+                    RdfProxyInvocationHandlerTest.class.getClassLoader(),
+                    new Class[]{ModelProxy.class},
+                    new RdfProxyInvocationHandler(rdfProxy, x -> x, ModelProxy.class));
+
+            assertThat(blankProxy.getIdUri(), is(nullValue()));
+        }
+
+        @Test
         void throwsException_whenNotAnnotated() {
             assertThrows(IllegalStateException.class,
                          proxy::getIdWithoutAnnotation);
         }
-        
+
     }
     
     @Nested
