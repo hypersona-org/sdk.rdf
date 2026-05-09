@@ -1,12 +1,12 @@
 # RDF Generator
 
-Code generation pipeline that reads domain ontology files (Turtle, NQuads, JSON-LD) and produces `@Rdf`-annotated Java interfaces and JSON-LD context documents. Business analysts define domain objects in a custom RDF vocabulary (`hsd:`), and the generator turns them into type-safe Java interfaces compatible with the `RdfProxy` runtime.
+Code generation pipeline that reads domain ontology files (Turtle, NQuads, JSON-LD) and produces `@Rdf`-annotated Java interfaces, JSON-LD context documents, and JSON Schema (Draft 2020-12) documents. Business analysts define domain objects in a custom RDF vocabulary (`hsd:`), and the generator turns them into type-safe Java interfaces compatible with the `RdfProxy` runtime, plus the linked-data wire-format artefacts for HTTP / MCP consumers.
 
 ## Modules
 
 | Module | Artifact | Description |
 |--------|----------|-------------|
-| `rdf-generator` | `org.hypersona.sdk:rdf-generator` | Core library — ontology parsing, Java interface generation, JSON-LD context generation |
+| `rdf-generator` | `org.hypersona.sdk:rdf-generator` | Core library — ontology parsing, Java interface / JSON-LD context / JSON Schema generation |
 | `rdf-generator-gradle` | `org.hypersona.sdk:rdf-generator-gradle` | Gradle plugin — `generateRdfInterfaces` task wrapping the core library |
 | `rdf-generator-vocabulary` | `org.hypersona.sdk:rdf-generator-vocabulary` | `hsd:` vocabulary constants (`HsdVocabulary.java`) |
 
@@ -25,7 +25,9 @@ rdfGenerator {
     sourceDir = file("src/main/ontology")
     outputDir = layout.buildDirectory.dir("generated/sources/rdf")
     contextDir = layout.buildDirectory.dir("generated/resources/rdf")
+    jsonSchemaDir = layout.buildDirectory.dir("generated/resources/jsonschema")
     generateJsonLdContext = true
+    generateJsonSchema = true        // opt in to emit JSON Schema documents
     generateSetters = false          // opt in to emit setter methods alongside getters
     defaultPackage = "com.example.domain"
 }
@@ -37,22 +39,29 @@ Place ontology files (`.ttl`, `.nq`, `.jsonld`) in `src/main/ontology/`. Run:
 ./gradlew generateRdfInterfaces
 ```
 
-Generated Java sources and JSON-LD context files appear in the build directory and are automatically wired into the main source set.
+Generated Java sources, JSON-LD contexts, and JSON Schemas appear in the build directory and are automatically wired into the main source set.
 
 ### Programmatic Usage
 
+The canonical form takes an `RdfGeneratorOptions` record (use the builder for ergonomics):
+
 ```java
-// Three-arg form (2.2.0+): package, generateJsonLdContexts, generateSetters
-var generator = new RdfGenerator("com.example.domain", true, false);
+var options = RdfGeneratorOptions.builder("com.example.domain")
+        .generateJsonLdContexts(true)
+        .generateJsonSchema(true)
+        .generateSetters(false)
+        .build();
+var generator = new RdfGenerator(options);
+
 ParsedOntology ontology = generator.generate(
     Path.of("src/main/ontology"),
     Path.of("build/generated/sources/rdf"),
-    Path.of("build/generated/resources/rdf")
+    Path.of("build/generated/resources/rdf"),
+    Path.of("build/generated/resources/jsonschema")  // pass null to skip JSON Schema
 );
-
-// Legacy two-arg form still works (@Deprecated since 2.2.0, delegates with generateSetters=false)
-var generator = new RdfGenerator("com.example.domain", true);
 ```
+
+The previous positional constructors (`RdfGenerator(String, boolean, ...)`) remain available as `@Deprecated` shims that delegate to `RdfGeneratorOptions`.
 
 ## The `hsd:` Vocabulary
 
@@ -268,15 +277,59 @@ Both `validate()` and `validationResult()` are intercepted at runtime by the pro
 
 ### Generated JSON-LD Context (`Person.context.jsonld`)
 
+Contexts are JSON-LD 1.1 **type-scoped** — each shape's property mappings are nested under its short alias, so they only activate when a document declares `"@type": "<ShapeName>"`. The same short alias is used by the JSON Schema's `@type` const, letting the schema and context line up:
+
 ```json
 {
   "@context": {
-    "name": "https://example.org/ontology#name",
-    "age": "https://example.org/ontology#age",
-    "emails": "https://example.org/ontology#email"
+    "Person": {
+      "@id": "https://example.org/ontology#Person",
+      "@context": {
+        "name": "https://example.org/ontology#name",
+        "age": "https://example.org/ontology#age",
+        "emails": "https://example.org/ontology#email"
+      }
+    }
   }
 }
 ```
+
+A shape without `hsd:targetClass` falls back to a flat property-mapping context (no type scope).
+
+### Generated JSON Schema (`Person.schema.json`)
+
+When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted per shape, enumeration, and synthetic union. Schemas use the JSON-LD framing keywords (`@context`, `@id`, `@type`) and the **abbreviated short alias** for `@type` — pair with the generated context for full RDF round-trip:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Person.schema.json",
+  "title": "Person",
+  "type": "object",
+  "properties": {
+    "@context": {
+      "default": "https://example.org/contexts/person.jsonld"
+    },
+    "@id": { "type": "string", "format": "uri" },
+    "@type": { "const": "Person" },
+    "name": { "type": "string" },
+    "age":  { "type": "integer" },
+    "emails": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": [ "@type", "name" ]
+}
+```
+
+#### Linked-data conventions
+
+- **Open-world by default** — `additionalProperties` is left at JSON Schema's default of `true`. Linked-data is open-world: documents may carry predicates beyond what the shape captures.
+- **`@context` unconstrained** — JSON-LD permits `@context` as a string IRI, an inline object, an array, or `null`. The schema leaves the value-shape open and only carries a `default` derived from the shape's `hsd:jsonLdContext` declarations (single string when one is declared, array when multiple).
+- **`$id` is the schema's own filename** — relative URI matching the file (`Person.schema.json`), not the entity's `targetClass` IRI. This lets `$ref` resolution work and avoids confusion with the entity's `@id`.
+- **Nested-shape and union references accept either an IRI string or an embedded object** — modelled as a `oneOf` between `{ type: "string", format: "uri" }` and a `$ref` to the embedded type's schema, matching JSON-LD's compact form where an entity can appear by IRI or inline.
+- **Enum schemas** are URI-formatted strings constrained to the member IRIs.
+- **Synthetic unions** (from `hsd:oneOf`) get their own `<Shape><Property>Value.schema.json` document — a `oneOf` over each member shape's schema. Same naming convention as the synthetic Java sealed interface.
+- **Inherited properties** (`hsd:extends`) flatten into the child schema, mirroring the Java interface's superinterface chain.
+- **Unresolved references fall back to `{ type: "string", format: "uri" }`** — consistent across nested-shape, enumeration, and union reference failures (the missing referent could only have been an IRI).
 
 ## Architecture
 
@@ -285,9 +338,16 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── OntologyParser                Reads RDF files → ParsedOntology
 ├── JavaInterfaceGenerator        ParsedOntology → @Rdf Java interfaces (via JavaPoet + raw-source templating for sealed unions)
 ├── JavaEnumGenerator             ParsedOntology → @RdfEnum Java enum classes (via JavaPoet)
-├── JsonLdContextGenerator        ParsedOntology → JSON-LD context documents
+├── JsonLdContextGenerator        ParsedOntology → type-scoped JSON-LD contexts
+├── JsonSchemaGenerator           ParsedOntology → JSON Schema documents (orchestrator)
+│   ├── ShapeSchemaWriter         Per-shape schema (framing + property dispatch + inheritance walk)
+│   ├── EnumSchemaWriter          Per-enumeration schema (URI-string with member-IRI enum)
+│   └── UnionSchemaWriter         Per-synthetic-union schema (oneOf over member refs)
+├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder, Jackson serialised)
+├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment
 ├── UnionPlan                     Computes synthetic sealed unions for hsd:oneOf properties
 ├── RdfGenerator                  Facade orchestrating the full pipeline
+├── RdfGeneratorOptions           Record + builder for generator configuration
 └── ontology/
     ├── ParsedOntology            Holds shapes + enumerations with IRI-indexed lookup
     ├── HsdShape                  Shape proxy (name, type IRI, properties, contexts)
@@ -311,3 +371,4 @@ rdf-generator-vocabulary/         Vocabulary constants
 3. **Core logic separate from Gradle** — reusable for future CLI tools or other build systems.
 4. **Generated interfaces are fully compatible** with the existing `RdfProxy` runtime — no runtime changes needed.
 5. **JSON-LD contexts generated alongside interfaces** — the ontology is the single source of truth for both the Java API and JSON-LD serialization.
+6. **JSON Schemas favour linked-data semantics over closed-world strictness** — open `additionalProperties`, unconstrained `@context`, abbreviated `@type` const matching the type-scoped context. Schemas describe the *shape* of valid documents without forbidding linked-data extensibility.

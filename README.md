@@ -10,7 +10,7 @@ The SDK provides type-safe, annotation-driven proxy binding for RDF models, a fl
 |--------|----------|-------------|
 | [`rdf`](rdf/) | `org.hypersona.sdk:rdf` | Core library — proxy binding, builder API, JSON-LD conversion |
 | [`quarkus-rest`](quarkus-rest/) | `org.hypersona.sdk:rdf-quarkus-rest` | Quarkus REST integration — `MessageBodyReader`/`Writer` for `@Rdf` proxies |
-| [`rdf-generator`](rdf-generator/) | `org.hypersona.sdk:rdf-generator` | Code generation — ontology parsing, Java interface + JSON-LD context generation |
+| [`rdf-generator`](rdf-generator/) | `org.hypersona.sdk:rdf-generator` | Code generation — ontology parsing, Java interface + JSON-LD context + JSON Schema generation |
 | [`rdf-generator-gradle`](rdf-generator-gradle/) | `org.hypersona.sdk:rdf-generator-gradle` | Gradle plugin — `generateRdfInterfaces` task |
 | [`rdf-generator-vocabulary`](rdf-generator-vocabulary/) | `org.hypersona.sdk:rdf-generator-vocabulary` | `hsd:` vocabulary constants |
 
@@ -261,10 +261,17 @@ sdk.rdf/
 ├── rdf-generator/                # Code generation core
 │   └── src/main/java/.../generator/
 │       ├── RdfGenerator.java               # Facade: parse → generate
+│       ├── RdfGeneratorOptions.java        # Record + builder for generator config
 │       ├── OntologyParser.java             # RDF files → ParsedOntology
 │       ├── JavaInterfaceGenerator.java     # ParsedOntology → @Rdf Java interfaces (incl. sealed unions)
 │       ├── JavaEnumGenerator.java          # ParsedOntology → @RdfEnum Java enums
-│       ├── JsonLdContextGenerator.java     # ParsedOntology → JSON-LD contexts
+│       ├── JsonLdContextGenerator.java     # ParsedOntology → type-scoped JSON-LD contexts
+│       ├── JsonSchemaGenerator.java        # ParsedOntology → JSON Schema (Draft 2020-12) — orchestrator
+│       ├── ShapeSchemaWriter.java          # Per-shape JSON Schema document
+│       ├── EnumSchemaWriter.java           # Per-enumeration JSON Schema document
+│       ├── UnionSchemaWriter.java          # Per-synthetic-union JSON Schema document
+│       ├── JsonSchema.java                 # Typed in-memory JSON Schema model (Lombok @Value @Builder)
+│       ├── XsdToJsonSchemaType.java        # XSD datatype → JSON Schema type fragment
 │       ├── UnionPlan.java                  # Synthetic sealed-union computation for hsd:oneOf
 │       └── ontology/                       # HsdShape, HsdPropertyDef, HsdEnumeration, HsdMember, ParsedOntology
 ├── rdf-generator-gradle/         # Gradle plugin

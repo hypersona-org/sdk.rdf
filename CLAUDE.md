@@ -13,7 +13,7 @@ Hypersona RDF SDK — a Java 21 multi-module library for type-safe RDF data acce
 | `rdf` | `rdf/` | `org.hypersona.sdk:rdf` | Core library — proxy binding, builder API, JSON-LD conversion |
 | `quarkus-rest` | `quarkus-rest/` | `org.hypersona.sdk:rdf-quarkus-rest` | Quarkus REST — `MessageBodyReader`/`Writer` for `@Rdf` proxies |
 | `rdf-generator-vocabulary` | `rdf-generator-vocabulary/` | `org.hypersona.sdk:rdf-generator-vocabulary` | `HsdVocabulary` constants for the `hsd:` ontology namespace |
-| `rdf-generator` | `rdf-generator/` | `org.hypersona.sdk:rdf-generator` | Code generator — transforms RDF ontologies into `@Rdf` Java interfaces and JSON-LD contexts |
+| `rdf-generator` | `rdf-generator/` | `org.hypersona.sdk:rdf-generator` | Code generator — transforms RDF ontologies into `@Rdf` Java interfaces, JSON-LD contexts, and JSON Schemas |
 | `rdf-generator-gradle` | `rdf-generator-gradle/` | `org.hypersona.sdk:rdf-generator` | Gradle plugin wrapping the code generator (`org.hypersona.sdk.rdf-generator`) |
 
 The root `build.gradle.kts` is orchestration-only (sonar plugin). Each module has its own `build.gradle.kts`.
@@ -99,12 +99,17 @@ Source root: `rdf-generator-vocabulary/src/main/java/org/hypersona/sdk/rdf/gener
 
 Source root: `rdf-generator/src/main/java/org/hypersona/sdk/rdf/generator/`
 
-Code generation pipeline that reads RDF ontology files and produces Java interfaces and JSON-LD contexts:
-- **RdfGenerator** — orchestration facade: parses ontology, runs `JavaInterfaceGenerator` and `JsonLdContextGenerator`, returns all generated file paths
+Code generation pipeline that reads RDF ontology files and produces Java interfaces, JSON-LD contexts, and JSON Schema documents:
+- **RdfGenerator** — orchestration facade: parses ontology, runs `JavaInterfaceGenerator`, `JsonLdContextGenerator`, and `JsonSchemaGenerator`, returns all generated file paths. Configured via `RdfGeneratorOptions` (record + builder); the older positional constructors remain as `@Deprecated` shims
+- **RdfGeneratorOptions** — record + builder bundling `packageName`, `generateJsonLdContexts`, `generateSetters`, `generateJsonSchema`
 - **OntologyParser** — reads `.ttl`/`.nq`/`.jsonld` files via RDF4J Rio, uses `RdfProxy` to bind `hsd:Shape` and `hsd:Enumeration` resources into proxy objects, returns `ParsedOntology`
 - **JavaInterfaceGenerator** — uses JavaPoet to emit `@Rdf`-annotated interfaces from `HsdShape` proxies; handles XSD type mapping, cardinality (`T`/`Optional<T>`/`List<T>`), shape inheritance, enum references, and `@JsonLdContext` annotations. For properties declaring `hsd:oneOf`, it emits a synthetic sealed union (named `<Shape><Property>Value`, e.g. `CollectionItemsValue`) via raw-source templating (JavaPoet 1.13 cannot emit `sealed`/`permits`/`non-sealed`) and patches each permit interface to `non-sealed` via regex post-processing
 - **UnionPlan** — package-private helper computing the set of synthetic unions across an ontology and the membership of each shape
-- **JsonLdContextGenerator** — generates `.context.jsonld` files mapping property names to IRIs; nested shapes, URI, enum, and union properties use `@id`/`@type: @id` mappings. Synthetic unions are never emitted as their own context (they have no predicates of their own)
+- **JsonLdContextGenerator** — generates **type-scoped** `.context.jsonld` files (JSON-LD 1.1): each shape's property mappings nest under its short alias (`{"Person": {"@id": "...", "@context": {"name": "...", ...}}}`) so they activate only when `@type: <ShapeName>` is set. Nested shapes, URI, enum, and union properties use `@id`/`@type: @id` mappings. Shapes without a `targetClass` fall back to a flat property-mapping context. Synthetic unions are never emitted as their own context
+- **JsonSchemaGenerator** — orchestrator that delegates per-shape/enum/union document construction to writers; serialises typed `JsonSchema` instances via Jackson. Emits one file per resource directly under `outputDir` (no plain/jsonld split — the JSON-LD-framed form is the canonical representation). `GenerationContext` record bundles the shape/enumeration indexes and the `UnionPlan`
+- **ShapeSchemaWriter / EnumSchemaWriter / UnionSchemaWriter** — per-concern writers that build the typed `JsonSchema` for shapes, enumerations, and synthetic unions. Shape framing emits `@context` (unconstrained, with `default` from `hsd:jsonLdContext`), `@id` (URI string), and `@type` locked via `const` to the shape's short alias. Schemas are open-world: `additionalProperties` is left at JSON Schema's default of `true`. `$id` is the schema's own filename so relative `$ref` resolution works
+- **JsonSchema** — typed in-memory JSON Schema model (Lombok `@Value @Builder`, Jackson `@JsonInclude(NON_EMPTY)` + field-only access via `@JsonAutoDetect`, stable field order via `@JsonPropertyOrder`). Replaces the prior `Map<String, Object>` construction
+- **XsdToJsonSchemaType** — XSD datatype IRI → `JsonSchema` fragment; unrecognised IRIs and `null` fall back to `{ "type": "string" }`
 
 #### Ontology model (`ontology/`)
 `@Rdf` proxy interfaces for reading `hsd:` ontology resources:
@@ -134,3 +139,7 @@ Gradle plugin (`org.hypersona.sdk.rdf-generator`) that exposes the code generato
 ## Testing
 
 JUnit 5 + Mockito + AssertJ. Test helpers in `rdf/src/test/java/`: `ModelTestHelpers`, `DocumentLoaderHelper`, `JsonLdHelper`, `ContextUris`.
+
+The `rdf-generator` module has two complementary test layers for JSON Schema generation:
+- **`JsonSchemaGoldenTest`** — pins the byte-exact wire format. Goldens live under `rdf-generator/src/test/resources/expected/jsonschema/<fixture>/<Name>.schema.json` and are regenerated by running `JsonSchemaGenerator` against each fixture and overwriting them
+- **`JsonSchemaValidationTest`** — validates hand-authored JSON-LD instances under `expected/jsonld/<fixture>/` against the generated schemas via `com.github.erosb:json-sKema`. Filename convention `<Shape>[.<tag>].{valid|invalid}.jsonld` declares the expected outcome. Proves the schemas semantically accept what the shape allows and reject what it forbids (open-world `additionalProperties`, sealed-union `oneOf`, enum membership, inherited required fields, `@type` const lock)
