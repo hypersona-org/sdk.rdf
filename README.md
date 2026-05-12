@@ -70,7 +70,7 @@ Define an interface annotated with `@Rdf`, and map methods to RDF predicates:
 public interface Person {
 
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://schema.org/name")
     String getName();
@@ -97,7 +97,7 @@ Add setter methods to your interface (same `@Predicate`, `void` return, one para
 ```java
 @Rdf
 public interface Person extends RdfProxyAware {
-    @Id String getId();
+    @Id URI getId();
     @Predicate("https://schema.org/name") String getName();
     @Predicate("https://schema.org/name") void setName(String name);
 }
@@ -160,7 +160,7 @@ The `quarkus-rest` module lets you use `@Rdf` proxy interfaces directly as JAX-R
 @Rdf
 @JsonLdContext("https://schema.org/")
 public interface Person extends RdfProxyAware {
-    @Id String getId();
+    @Id URI getId();
     @Predicate("https://schema.org/name") String getName();
 }
 

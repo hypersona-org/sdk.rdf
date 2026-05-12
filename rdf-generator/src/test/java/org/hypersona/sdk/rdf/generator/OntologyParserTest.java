@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -316,8 +317,8 @@ class OntologyParserTest {
                     <https://example.org/ontology#UnlabeledShape> rdf:type hsd:Shape .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             assertThat(ontology.shapes()).hasSize(1);
             assertThat(ontology.shapes().get(0).name()).isEqualTo("UnlabeledShape");
@@ -331,8 +332,8 @@ class OntologyParserTest {
                     <https://example.org/ontology/SlashShape> rdf:type hsd:Shape .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             assertThat(ontology.shapes().get(0).name()).isEqualTo("SlashShape");
         }
@@ -345,8 +346,8 @@ class OntologyParserTest {
                     <https://example.org/ontology#> rdf:type hsd:Shape .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             // IRI ends with # — no fragment after hash, falls through to slash check
             assertThat(ontology.shapes().get(0).name()).isEqualTo("ontology#");
@@ -360,8 +361,8 @@ class OntologyParserTest {
                     <https://example.org/> rdf:type hsd:Shape .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             // IRI ends with / — no segment after slash, returns full IRI
             assertThat(ontology.shapes().get(0).name()).isEqualTo("https://example.org/");
@@ -375,8 +376,8 @@ class OntologyParserTest {
                     [] rdf:type hsd:Shape .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             // blank-node subject has no IRI → name falls back to "unknown"
             assertThat(ontology.shapes().get(0).name()).isEqualTo("unknown");
@@ -393,8 +394,8 @@ class OntologyParserTest {
                         rdfs:label "LabelName" .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             assertThat(ontology.shapes().get(0).name()).isEqualTo("ExplicitName");
         }
@@ -409,8 +410,8 @@ class OntologyParserTest {
                         rdfs:label "FromLabel" .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             assertThat(ontology.shapes().get(0).name()).isEqualTo("FromLabel");
         }
@@ -425,8 +426,8 @@ class OntologyParserTest {
                         hsd:member <https://example.org/ontology#UnlabeledMember> .
                     """;
             var ontology = parser.parse(
-                    new java.io.ByteArrayInputStream(ttl.getBytes()),
-                    org.eclipse.rdf4j.rio.RDFFormat.TURTLE, "https://example.org/");
+                    new ByteArrayInputStream(ttl.getBytes()),
+                    RDFFormat.TURTLE, "https://example.org/");
 
             assertThat(ontology.enumerations().get(0).members()).hasSize(1);
             assertThat(ontology.enumerations().get(0).members().get(0).name())

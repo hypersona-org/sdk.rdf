@@ -242,6 +242,7 @@ ex:PersonShape_email
 ```java
 package com.example.domain;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import org.hypersona.sdk.rdf.annotation.*;
@@ -253,7 +254,7 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 public interface Person {
 
   @Id
-  String getId();
+  URI getId();
 
   @Predicate("https://example.org/ontology#name")
   String name();

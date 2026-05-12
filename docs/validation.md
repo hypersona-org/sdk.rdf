@@ -70,7 +70,7 @@ public enum ErrorKind { MISSING, UNPARSEABLE, INVALID_SUBPROXY }
 ```java
 @Rdf
 public interface Person {
-    @Id String getId();
+    @Id URI getId();
 
     @Predicate("https://schema.org/name")
     String getName();

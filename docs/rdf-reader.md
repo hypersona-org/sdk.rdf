@@ -45,7 +45,7 @@ The most powerful feature of `RdfProxy` is the ability to bind RDF data to typed
 | Annotation | Target | Description |
 |------------|--------|-------------|
 | [`@Rdf`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Rdf.java) | Interface | Marks an interface as an RDF proxy |
-| [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Id.java) | Method | Returns the IRI identifier of the active node |
+| [`@Id`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Id.java) | Method | Returns the identifier of the active node (return type: `URI`, `IRI`, `Resource`, or `String`) |
 | [`@Predicate`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Predicate.java) | Method | Specifies the predicate IRI to query the model |
 | [`@Type`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/Type.java) | Interface | Validates that the RDF contains a specific type |
 | [`@RdfProxy`](../rdf/src/main/java/org/hypersona/sdk/rdf/annotation/RdfProxy.java) | Method | Returns the underlying `RdfProxy` of the active node |
@@ -131,7 +131,7 @@ public interface VerifiableCredential {
     void validate();
 
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://www.w3.org/2018/credentials#issuer")
     String getIssuer();
@@ -146,7 +146,7 @@ public interface CredentialStatus {
     void validate();
 
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://w3id.org/vc-revocation-list-2020#revocationListCredential")
     String getRevocationListCredential();
@@ -176,7 +176,7 @@ Setter methods are detected automatically: any `@Predicate`-annotated method wit
 ```java
 @Rdf
 public interface Person extends RdfProxyAware {
-    @Id String getId();
+    @Id URI getId();
 
     @Predicate("https://schema.org/name")
     String getName();
@@ -240,13 +240,13 @@ sealed interface Item permits Document, Image {}
 
 @Rdf @Type("urn:ex:Document")
 non-sealed interface Document extends Item {
-    @Id String getId();
+    @Id URI getId();
     @Predicate("urn:ex:title") String getTitle();
 }
 
 @Rdf @Type("urn:ex:Image")
 non-sealed interface Image extends Item {
-    @Id String getId();
+    @Id URI getId();
     @Predicate("urn:ex:caption") String getCaption();
 }
 ```
