@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -40,37 +41,58 @@ class RdfProxyInvocationHandlerTest {
 
             @Id
             String getIdString();
-            
+
             @Id
             Resource getIdResource();
-            
-            
+
+            @Id
+            URI getIdUri();
+
+
             String getIdWithoutAnnotation();
         }
-        
+
         private ModelProxy proxy;
-        
+
         @BeforeEach
         void setup() {
             proxy = proxy(model, "uri:model-id", ModelProxy.class);
         }
-        
+
         @Test
         void returnStringId() {
             assertThat(proxy.getIdString(), is(equalTo("uri:model-id")));
         }
-        
+
         @Test
         void returnResourceId() {
             assertThat(proxy.getIdResource(), is(equalTo(SimpleValueFactory.getInstance().createIRI("uri:model-id"))));
         }
-        
+
+        @Test
+        void returnUriId() {
+            assertThat(proxy.getIdUri(), is(equalTo(URI.create("uri:model-id"))));
+        }
+
+        @Test
+        void returnNullUriWhenSubjectIsBlankNode() {
+            var vf = SimpleValueFactory.getInstance();
+            var blankNode = vf.createBNode();
+            var rdfProxy = new RdfProxy(new org.eclipse.rdf4j.model.util.ModelBuilder().build(), blankNode);
+            var blankProxy = (ModelProxy) Proxy.newProxyInstance(
+                    RdfProxyInvocationHandlerTest.class.getClassLoader(),
+                    new Class[]{ModelProxy.class},
+                    new RdfProxyInvocationHandler(rdfProxy, x -> x, ModelProxy.class));
+
+            assertThat(blankProxy.getIdUri(), is(nullValue()));
+        }
+
         @Test
         void throwsException_whenNotAnnotated() {
-            assertThrows(IllegalStateException.class, 
+            assertThrows(IllegalStateException.class,
                          proxy::getIdWithoutAnnotation);
         }
-        
+
     }
     
     @Nested

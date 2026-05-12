@@ -17,7 +17,7 @@ final class EnumSchemaWriter {
     JsonSchema build(HsdEnumeration enumeration) {
         var values = new ArrayList<String>();
         for (var member : enumeration.members()) {
-            values.add(member.getId());
+            values.add(member.getId().toString());
         }
         return JsonSchema.builder()
                 .schemaUri(SCHEMA_URI)

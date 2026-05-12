@@ -98,7 +98,7 @@ public class JavaInterfaceGenerator {
                 .addModifiers(Modifier.PUBLIC)
                 .addAnnotation(RDF_ANNOTATION);
 
-        if (unionPlan.isMember(shape.getId())) {
+        if (unionPlan.isMember(shape.getId().toString())) {
             interfaceBuilder.addModifiers(Modifier.NON_SEALED);
         }
 
@@ -140,16 +140,16 @@ public class JavaInterfaceGenerator {
         });
 
         // Synthetic union superinterfaces (when this shape is a permitted member)
-        for (var unionName : unionPlan.unionsFor(shape.getId())) {
+        for (var unionName : unionPlan.unionsFor(shape.getId().toString())) {
             interfaceBuilder.addSuperinterface(ClassName.get(packageName, unionName));
         }
 
-        // @Id String getId() — union members inherit this from the sealed interface
-        if (!unionPlan.isMember(shape.getId())) {
+        // @Id IRI getId() — union members inherit this from the sealed interface
+        if (!unionPlan.isMember(shape.getId().toString())) {
             interfaceBuilder.addMethod(MethodSpec.methodBuilder("getId")
                     .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
                     .addAnnotation(ID_ANNOTATION)
-                    .returns(String.class)
+                    .returns(URI.class)
                     .build());
         }
 
@@ -298,7 +298,7 @@ public class JavaInterfaceGenerator {
         interfaceBuilder.addMethod(MethodSpec.methodBuilder("getId")
                 .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
                 .addAnnotation(ID_ANNOTATION)
-                .returns(String.class)
+                .returns(URI.class)
                 .build());
 
         var javaFile = JavaFile.builder(packageName, interfaceBuilder.build())

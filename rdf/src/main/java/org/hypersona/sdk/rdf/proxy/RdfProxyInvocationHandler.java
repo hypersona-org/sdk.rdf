@@ -162,13 +162,18 @@ class RdfProxyInvocationHandler implements InvocationHandler {
     }
 
     private Object getId(Method method) {
-        if(method.getReturnType().equals(String.class)) {
+        var returnType = method.getReturnType();
+        if(returnType.equals(String.class)) {
             return proxy.getId();
         }
-        else if(method.getReturnType().equals(Resource.class)) {
+        else if(returnType.equals(Resource.class)) {
             return proxy.getIdResource();
         }
-        throw new IllegalStateException("Incorrect return type for method %s, expected is a String or a Resource".formatted(method));
+        else if(returnType.equals(URI.class)) {
+            var resource = proxy.getIdResource();
+            return resource instanceof IRI iri ? URI.create(iri.stringValue()) : null;
+        }
+        throw new IllegalStateException("Incorrect return type for method %s, expected is a String, URI, or Resource".formatted(method));
     }
 
     private String toStringValue() {

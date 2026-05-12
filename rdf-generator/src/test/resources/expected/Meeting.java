@@ -1,6 +1,7 @@
 package com.example.domain;
 
 import java.lang.String;
+import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import org.hypersona.sdk.rdf.annotation.Id;
@@ -13,7 +14,7 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 @Type("https://example.org/ontology#Meeting")
 public interface Meeting extends BaseEvent {
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://example.org/ontology#organizer")
     String organizer();

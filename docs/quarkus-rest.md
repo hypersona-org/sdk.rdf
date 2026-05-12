@@ -23,7 +23,7 @@ Additional media types can be treated as JSON-LD via configuration — see [JSON
 public interface Person extends RdfProxyAware {
 
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://schema.org/name")
     String getName();

@@ -1,6 +1,7 @@
 package com.example.domain;
 
 import java.lang.String;
+import java.net.URI;
 import org.hypersona.sdk.rdf.annotation.Id;
 import org.hypersona.sdk.rdf.annotation.Predicate;
 import org.hypersona.sdk.rdf.annotation.Rdf;
@@ -11,7 +12,7 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 @Type("https://example.org/ontology#Address")
 public interface Address {
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://example.org/ontology#street")
     String street();

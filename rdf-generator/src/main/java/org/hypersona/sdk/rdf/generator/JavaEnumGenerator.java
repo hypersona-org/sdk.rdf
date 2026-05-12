@@ -53,7 +53,7 @@ public class JavaEnumGenerator {
 
         for (var member : members) {
             var constantName = toJavaConstantName(member.name());
-            var memberIri = member.getId();
+            var memberIri = member.getId().toString();
 
             if ((baseIri + constantName).equals(memberIri)) {
                 // IRI matches convention — no @RdfValue needed
@@ -82,7 +82,7 @@ public class JavaEnumGenerator {
     static String computeBaseIri(List<HsdMember> members) {
         if (members.isEmpty()) return "";
         return members.stream()
-                .map(m -> extractNamespace(m.getId()))
+                .map(m -> extractNamespace(m.getId().toString()))
                 .reduce((a, b) -> a.equals(b) ? a : "")
                 .orElse("");
     }

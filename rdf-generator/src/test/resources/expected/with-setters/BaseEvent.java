@@ -2,6 +2,7 @@ package com.example.domain;
 
 import java.lang.Boolean;
 import java.lang.String;
+import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.hypersona.sdk.rdf.annotation.Id;
@@ -16,7 +17,7 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 @JsonLdContext({"https://example.org/contexts/event1.jsonld", "https://example.org/contexts/event2.jsonld"})
 public interface BaseEvent {
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://example.org/ontology#title")
     String title();

@@ -17,7 +17,7 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 @JsonLdContext("https://example.org/contexts/person.jsonld")
 public interface Person {
     @Id
-    String getId();
+    URI getId();
 
     @Predicate("https://example.org/ontology#name")
     String name();

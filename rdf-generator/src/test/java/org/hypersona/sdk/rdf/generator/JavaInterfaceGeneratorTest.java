@@ -107,7 +107,7 @@ class JavaInterfaceGeneratorTest {
 
             assertThat(content).doesNotContain("@Predicate(null)");
             assertThat(content).contains("@Rdf");
-            assertThat(content).contains("String getId()");
+            assertThat(content).contains("URI getId()");
             assertThat(content).contains("void validate()");
             assertThat(content).contains("ValidationResult validationResult()");
         }
@@ -217,14 +217,14 @@ class JavaInterfaceGeneratorTest {
             assertThat(itemsUnion).isEqualTo("""
                     package com.example.domain;
 
-                    import java.lang.String;
+                    import java.net.URI;
                     import org.hypersona.sdk.rdf.annotation.Id;
                     import org.hypersona.sdk.rdf.annotation.Rdf;
 
                     @Rdf
                     public sealed interface CollectionItemsValue permits Container, DataResource {
                         @Id
-                        String getId();
+                        URI getId();
                     }
                     """);
         }
