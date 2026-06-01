@@ -338,6 +338,132 @@ class RdfProxyTest {
     }
 
     @Nested
+    class AsStream {
+
+        private static final IRI NAME = valueFactory.createIRI("iri:name");
+
+        @Type("iri:Person")
+        public interface PersonProxy {
+
+            @Predicate("iri:name")
+            String getName();
+
+            @Predicate("iri:address")
+            AddressProxy getAddress();
+        }
+
+        @org.hypersona.sdk.rdf.annotation.Rdf
+        public interface AddressProxy {
+
+            @Predicate("iri:city")
+            String getCity();
+        }
+
+        @org.hypersona.sdk.rdf.annotation.Rdf
+        public interface UntypedProxy {
+
+            @Predicate("iri:name")
+            String getName();
+        }
+
+        @Test
+        void returnsProxyPerSubjectOfType() {
+            var p1 = valueFactory.createIRI("id:p1");
+            var p2 = valueFactory.createIRI("id:p2");
+            var model = new ModelBuilder()
+                    .subject(p1).add(TYPE, valueFactory.createIRI("iri:Person")).add(NAME, "Alice")
+                    .subject(p2).add(TYPE, valueFactory.createIRI("iri:Person")).add(NAME, "Bob")
+                    .build();
+            var rdfProxy = new RdfProxy(model, null);
+
+            var names = rdfProxy.asStream(PersonProxy.class)
+                    .map(PersonProxy::getName)
+                    .toList();
+
+            assertThat(names, containsInAnyOrder("Alice", "Bob"));
+        }
+
+        @Test
+        void returnsOnlySubjectsMatchingType() {
+            var person = valueFactory.createIRI("id:person");
+            var other = valueFactory.createIRI("id:other");
+            var model = new ModelBuilder()
+                    .subject(person).add(TYPE, valueFactory.createIRI("iri:Person")).add(NAME, "Alice")
+                    .subject(other).add(TYPE, valueFactory.createIRI("iri:Company")).add(NAME, "Acme")
+                    .build();
+            var rdfProxy = new RdfProxy(model, null);
+
+            var names = rdfProxy.asStream(PersonProxy.class)
+                    .map(PersonProxy::getName)
+                    .toList();
+
+            assertThat(names, contains("Alice"));
+        }
+
+        @Test
+        void returnsSingleElementForSingleInstance() {
+            var person = valueFactory.createIRI("id:person");
+            var model = new ModelBuilder()
+                    .subject(person).add(TYPE, valueFactory.createIRI("iri:Person")).add(NAME, "Alice")
+                    .build();
+            var rdfProxy = new RdfProxy(model, null);
+
+            var people = rdfProxy.asStream(PersonProxy.class).toList();
+
+            assertThat(people, hasSize(1));
+            assertThat(people.getFirst().getName(), is(equalTo("Alice")));
+        }
+
+        @Test
+        void returnsEmptyStreamWhenNoMatchingSubjects() {
+            var other = valueFactory.createIRI("id:other");
+            var model = new ModelBuilder()
+                    .subject(other).add(TYPE, valueFactory.createIRI("iri:Company")).add(NAME, "Acme")
+                    .build();
+            var rdfProxy = new RdfProxy(model, null);
+
+            var people = rdfProxy.asStream(PersonProxy.class).toList();
+
+            assertThat(people, is(empty()));
+        }
+
+        @Test
+        void throwsWhenInterfaceHasNoTypeAnnotation() {
+            var model = new ModelBuilder()
+                    .subject(valueFactory.createIRI("id:p1")).add(NAME, "Alice")
+                    .build();
+            var rdfProxy = new RdfProxy(model, null);
+
+            var ex = assertThrows(IllegalArgumentException.class,
+                    () -> rdfProxy.asStream(UntypedProxy.class).toList());
+            assertThat(ex.getMessage(), containsString("@Type"));
+        }
+
+        @Test
+        void resolvesNestedNodesInEachInstanceSubModel() {
+            var p1 = valueFactory.createIRI("id:p1");
+            var p2 = valueFactory.createIRI("id:p2");
+            var addr1 = valueFactory.createBNode();
+            var addr2 = valueFactory.createBNode();
+            var model = new ModelBuilder()
+                    .subject(p1).add(TYPE, valueFactory.createIRI("iri:Person")).add(NAME, "Alice")
+                        .add(valueFactory.createIRI("iri:address"), addr1)
+                    .subject(p2).add(TYPE, valueFactory.createIRI("iri:Person")).add(NAME, "Bob")
+                        .add(valueFactory.createIRI("iri:address"), addr2)
+                    .subject(addr1).add(valueFactory.createIRI("iri:city"), "Brussels")
+                    .subject(addr2).add(valueFactory.createIRI("iri:city"), "Ghent")
+                    .build();
+            var rdfProxy = new RdfProxy(model, null);
+
+            var cityByName = rdfProxy.asStream(PersonProxy.class)
+                    .collect(java.util.stream.Collectors.toMap(PersonProxy::getName, p -> p.getAddress().getCity()));
+
+            assertThat(cityByName.get("Alice"), is(equalTo("Brussels")));
+            assertThat(cityByName.get("Bob"), is(equalTo("Ghent")));
+        }
+    }
+
+    @Nested
     class AsOptional {
 
         @Type("iri:type")

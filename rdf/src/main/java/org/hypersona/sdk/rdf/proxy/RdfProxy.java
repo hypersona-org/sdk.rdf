@@ -336,6 +336,38 @@ public class RdfProxy implements ModelWithId {
     }
 
 	/**
+	 * Streams one read-only proxy per subject in the model whose {@code rdf:type}
+	 * matches the interface's {@code @Type} annotation. Use this when a single model
+	 * carries multiple instances of the same type, where {@link #as(Class)} would bind
+	 * to only one of them.
+	 *
+	 * <p>Each emitted proxy is backed by an isolated sub-model (the instance's own
+	 * statements plus any recursively referenced nodes), so it is self-contained and
+	 * serialisable, consistent with property-level {@code List<T>} proxy reads.
+	 *
+	 * @param cl the @Rdf proxy class; must carry a {@code @Type} annotation
+	 * @return a lazy stream of read-only proxies, one per matching subject (empty if none match)
+	 * @throws IllegalArgumentException if {@code cl} has no {@code @Type} annotation
+	 *         (required to identify which subjects are instances; sealed-union
+	 *         interfaces, which carry no {@code @Type}, are not supported here)
+	 *
+	 * @see org.hypersona.sdk.rdf.annotation.Rdf
+	 * @see org.hypersona.sdk.rdf.annotation.Type
+	 */
+	public <T> Stream<T> asStream(Class<T> cl) {
+		var typeAnnotation = cl.getAnnotation(Type.class);
+		if (typeAnnotation == null) {
+			throw new IllegalArgumentException(
+					"asStream requires @Type on %s to identify instances".formatted(cl.getName()));
+		}
+		var expectedType = valueFactory.createIRI(typeAnnotation.value());
+		return model.filter(null, valueFactory.createIRI(Rdf.TYPE), expectedType)
+				.subjects()
+				.stream()
+				.map(subject -> new RdfProxy(model, null).subModelReaderById(subject).as(cl));
+	}
+
+	/**
 	 * Binds the RdfProxy to an @Rdf proxy class, with a custom IRI resolver.
 	 * Empty if the rdf data does not contain the type from the @Type annotation, if any.
 	 *
