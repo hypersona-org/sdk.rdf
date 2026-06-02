@@ -76,6 +76,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:Shape` | A domain object — generates one `@Rdf` Java interface |
 | `hsd:Property` | A property on a shape — generates one `@Predicate`-annotated method |
 | `hsd:Enumeration` | A closed set of named values (e.g., status codes) — generates one `@RdfEnum` Java enum |
+| `hsd:Package` | A distributable bundle grouping shapes and enumerations — parsed for metadata only, not projected into generated code |
 
 ### Shape Properties
 
@@ -111,6 +112,31 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:name` / `rdfs:label` | Name for the enumeration and its members |
 
 The generator derives a base IRI from the common namespace prefix of all member IRIs and emits `@RdfEnum(baseIri)` on the generated enum class. Member IRIs that match `baseIri + CONSTANT_NAME` require no further annotation; those that don't receive `@RdfValue("<member IRI>")` on the constant.
+
+### Package Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `hsd:slug` | `Optional<String>` | Short machine-readable identifier for the package |
+| `hsd:packageVersion` | `Optional<String>` | Version string (e.g. `"1.0.0"`) |
+| `hsd:contains` | `List<String>` | IRIs of the `hsd:Shape` or `hsd:Enumeration` resources bundled in this package |
+| `hsd:dependsOn` | `List<String>` | IRIs of other `hsd:Package` resources this package depends on |
+| `hsd:packageOwner` | `Optional<String>` | Lexical form of the package owner identifier (`xsd:anyURI` literal) |
+
+Example:
+
+```turtle
+@prefix hsd: <https://hypersona.org/sdk/domain#> .
+
+<#widgets> a hsd:Package ;
+    hsd:slug "widgets" ;
+    hsd:packageVersion "1.0.0" ;
+    hsd:contains <#Widget>, <#Sprocket> .
+```
+
+> **Packages are not projected.** No Java interface, JSON-LD context, or JSON Schema document is emitted for `hsd:Package` resources. They exist in the parse model only (`ParsedOntology.packages()`).
+
+> **Dangling-contains diagnostics.** If a `hsd:contains` IRI does not resolve to any known `hsd:Shape` or `hsd:Enumeration` in the merged ontology index, the parser records an `OntologyDiagnostic` with code `DANGLING_CONTAINS` and severity `WARNING` in `ParsedOntology.diagnostics()`.
 
 ## Type Mapping
 
@@ -350,11 +376,13 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── RdfGenerator                  Facade orchestrating the full pipeline
 ├── RdfGeneratorOptions           Record + builder for generator configuration
 └── ontology/
-    ├── ParsedOntology            Holds shapes + enumerations with IRI-indexed lookup
+    ├── ParsedOntology            Holds shapes, enumerations, packages, and diagnostics with IRI-indexed lookup
     ├── HsdShape                  Shape proxy (name, type IRI, properties, contexts)
     ├── HsdPropertyDef            Property proxy (path, datatype, cardinality, isUnion/hsd:oneOf members)
     ├── HsdEnumeration            Enumeration proxy (name, members)
-    └── HsdMember                 Enumeration member proxy (name, IRI)
+    ├── HsdMember                 Enumeration member proxy (name, IRI)
+    ├── HsdPackage                Package proxy (slug, version, contains, dependsOn, owner) — parse model only
+    └── OntologyDiagnostic        Diagnostic record (severity WARNING/ERROR, code, message, subjectIri, targetIri, sourceFile)
 
 rdf-generator-gradle/             Gradle plugin
 ├── RdfGeneratorPlugin            Registers extension + task
