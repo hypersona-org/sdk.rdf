@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class OntologyParserTest {
 
@@ -432,6 +433,158 @@ class OntologyParserTest {
             assertThat(ontology.enumerations().get(0).members()).hasSize(1);
             assertThat(ontology.enumerations().get(0).members().get(0).name())
                     .isEqualTo("UnlabeledMember");
+        }
+    }
+
+    @Nested
+    class Packages {
+
+        private ParsedOntology parsePackageOntology() throws IOException {
+            try (var in = getClass().getResourceAsStream("/package-ontology.ttl")) {
+                return parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+        }
+
+        @Test
+        void packageParsesWithoutError() throws IOException {
+            // given / when
+            var ontology = parsePackageOntology();
+
+            // then
+            assertThat(ontology.packages()).hasSize(1);
+        }
+
+        @Test
+        void packagesViewExposesAllFiveFacets() throws IOException {
+            // given
+            var ontology = parsePackageOntology();
+
+            // when
+            var pkg = ontology.packages().get(0);
+
+            // then
+            assertThat(pkg.slug()).isEqualTo(java.util.Optional.of("widgets"));
+            assertThat(pkg.version()).isEqualTo(java.util.Optional.of("1.0.0"));
+            assertThat(pkg.contains())
+                    .hasSize(2)
+                    .anySatisfy(iri -> assertThat(iri).endsWith("#Widget"))
+                    .anySatisfy(iri -> assertThat(iri).endsWith("#Sprocket"));
+            assertThat(pkg.dependsOn())
+                    .anyMatch(iri -> iri.equals("urn:absent:pkg"));
+            assertThat(pkg.owner()).isEqualTo(java.util.Optional.of("did:example:123"));
+        }
+
+        @Test
+        void packagesByIriIndexes() throws IOException {
+            // given
+            var ontology = parsePackageOntology();
+
+            // when
+            var index = ontology.packagesByIri();
+
+            // then
+            assertThat(index).hasSize(1);
+            var entry = index.entrySet().iterator().next();
+            assertThat(entry.getKey()).endsWith("#widgets");
+            assertThat(entry.getValue().slug()).isEqualTo(java.util.Optional.of("widgets"));
+        }
+
+        @Test
+        void dependsOnToAbsentPackageProducesNoDiagnostic() throws IOException {
+            // given / when
+            var ontology = parsePackageOntology();
+
+            // then — dependsOn is informational only, absent packages are NOT diagnosed
+            assertThat(ontology.diagnostics())
+                    .noneMatch(d -> d.targetIri().equals("urn:absent:pkg"));
+        }
+    }
+
+    @Nested
+    class Diagnostics {
+
+        @Test
+        void danglingContainsYieldsCollectedDiagnosticButParseSucceeds() throws IOException {
+            // given
+            ParsedOntology ontology;
+            try (var in = getClass().getResourceAsStream("/package-dangling-ontology.ttl")) {
+                // when — stream parse: no file path available
+                ontology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+
+            // then — parse completes without exception
+            assertThat(ontology.packages()).hasSize(1);
+
+            // exactly one diagnostic for the truly-missing #Missing reference
+            assertThat(ontology.diagnostics()).hasSize(1);
+
+            var diag = ontology.diagnostics().get(0);
+            assertThat(diag.code()).isEqualTo("DANGLING_CONTAINS");
+            assertThat(diag.severity()).isEqualTo(OntologyDiagnostic.Severity.WARNING);
+            assertThat(diag.targetIri()).endsWith("#Missing");
+            assertThat(diag.subjectIri()).endsWith("#widgets");
+            // stream-based parse has no file path
+            assertThat(diag.sourceFile()).isEmpty();
+        }
+
+        @Test
+        void containsResolvingToShapeOrEnumerationIsNotDiagnosed() throws IOException {
+            // given / when
+            ParsedOntology ontology;
+            try (var in = getClass().getResourceAsStream("/package-dangling-ontology.ttl")) {
+                ontology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+
+            // then — #Widget (a hsd:Shape in the same file) must NOT produce a diagnostic
+            assertThat(ontology.diagnostics())
+                    .noneMatch(d -> d.targetIri().endsWith("#Widget"));
+        }
+
+        @Test
+        void parseAllResolvesContainsAcrossFiles(@TempDir Path tempDir) throws IOException {
+            // given — split the package declaration and the shape definition across two files
+            var fileA = tempDir.resolve("package-split-a.ttl");
+            var fileB = tempDir.resolve("package-split-b.ttl");
+            try (var in = getClass().getResourceAsStream("/package-split-a.ttl")) {
+                Files.copy(in, fileA);
+            }
+            try (var in = getClass().getResourceAsStream("/package-split-b.ttl")) {
+                Files.copy(in, fileB);
+            }
+
+            // when
+            var ontology = parser.parseAll(List.of(fileA, fileB));
+
+            // then — #Widget is declared in file B, so cross-file resolution must suppress its diagnostic
+            assertThat(ontology.diagnostics())
+                    .noneMatch(d -> d.targetIri().endsWith("#Widget"));
+
+            // #Missing has no definition anywhere — exactly one diagnostic survives
+            assertThat(ontology.diagnostics())
+                    .hasSize(1)
+                    .allSatisfy(d -> {
+                        assertThat(d.targetIri()).endsWith("#Missing");
+                        assertThat(d.code()).isEqualTo("DANGLING_CONTAINS");
+                        // file-based parse populates sourceFile with file A's path
+                        assertThat(d.sourceFile()).isPresent();
+                        assertThat(d.sourceFile().get()).isEqualTo(fileA.toString());
+                    });
+        }
+    }
+
+    @Nested
+    class PackageBackCompat {
+
+        @Test
+        void sourceWithoutAnyPackageStillParses() throws IOException {
+            // given / when — existing fixture has no hsd:Package resources
+            var ontology = parseSampleOntology();
+
+            // then — packages and diagnostics lists are empty; existing data intact
+            assertThat(ontology.packages()).isEmpty();
+            assertThat(ontology.diagnostics()).isEmpty();
+            assertThat(ontology.shapes()).hasSize(2);
+            assertThat(ontology.enumerations()).hasSize(1);
         }
     }
 

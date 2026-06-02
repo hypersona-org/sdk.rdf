@@ -1,0 +1,6 @@
+@prefix hsd: <https://hypersona.org/sdk/domain#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+<https://example.org/packages#widgets> a hsd:Package ;
+    hsd:slug "widgets" ;
+    hsd:contains <https://example.org/ontology#Widget>, <https://example.org/ontology#Missing> .
