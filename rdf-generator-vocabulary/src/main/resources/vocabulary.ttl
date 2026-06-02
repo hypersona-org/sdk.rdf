@@ -115,3 +115,13 @@ hsd:member
     rdfs:comment "A member value of an enumeration (repeatable)." ;
     rdfs:domain hsd:Enumeration ;
     rdfs:range rdfs:Resource .
+
+# ── Package class and properties ─────────────────────────────────────────
+
+hsd:Package a rdfs:Class ; rdfs:label "Package" ;
+    rdfs:comment "A distributable bundle of shapes and enumerations. Parse-model only — not projected into code or wire-format artefacts." .
+hsd:slug           a rdf:Property ; rdfs:label "slug"           ; rdfs:domain hsd:Package ; rdfs:range xsd:string .
+hsd:packageVersion a rdf:Property ; rdfs:label "package version"; rdfs:domain hsd:Package ; rdfs:range xsd:string .
+hsd:contains       a rdf:Property ; rdfs:label "contains"       ; rdfs:domain hsd:Package ; rdfs:range rdfs:Resource .
+hsd:dependsOn      a rdf:Property ; rdfs:label "depends on"     ; rdfs:domain hsd:Package ; rdfs:range hsd:Package .
+hsd:packageOwner   a rdf:Property ; rdfs:label "package owner"  ; rdfs:domain hsd:Package ; rdfs:range xsd:anyURI .
