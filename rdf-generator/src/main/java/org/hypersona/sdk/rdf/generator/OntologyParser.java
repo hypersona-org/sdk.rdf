@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Parses RDF ontology files into {@link ParsedOntology} using {@link RdfProxy} proxy binding.
@@ -65,7 +66,9 @@ public class OntologyParser {
             allEnumerations.addAll(enumerations);
             allPackages.addAll(packages);
             var filePath = file.toString();
-            packages.forEach(p -> packageSourceFiles.put(p.getId().toString(), filePath));
+            packages.forEach(p -> {
+                if (p.getId() != null) packageSourceFiles.put(p.getId().toString(), filePath);
+            });
         }
 
         // Compute diagnostics against the MERGED global index
@@ -73,24 +76,12 @@ public class OntologyParser {
         allShapes.stream().filter(s -> s.getId() != null).map(s -> s.getId().toString()).forEach(globalKnownIris::add);
         allEnumerations.stream().filter(e -> e.getId() != null).map(e -> e.getId().toString()).forEach(globalKnownIris::add);
 
-        var diagnostics = new ArrayList<OntologyDiagnostic>();
-        for (var pkg : allPackages) {
-            String subjectIri = pkg.getId().toString();
-            String sourceFile = packageSourceFiles.get(pkg.getId().toString());
-            for (var containsIri : pkg.contains()) {
-                if (!globalKnownIris.contains(containsIri)) {
-                    diagnostics.add(new OntologyDiagnostic(
-                            OntologyDiagnostic.Severity.WARNING,
-                            "DANGLING_CONTAINS",
-                            "hsd:contains target '" + containsIri + "' is not a known hsd:Shape or hsd:Enumeration",
-                            subjectIri,
-                            containsIri,
-                            Optional.of(sourceFile)));
-                }
-            }
-        }
+        var diagnostics = buildDiagnosticsFromIndex(
+                allPackages,
+                globalKnownIris,
+                p -> Optional.ofNullable(packageSourceFiles.get(p.getId().toString())));
 
-        return new ParsedOntology(allShapes, allEnumerations, allPackages, diagnostics);
+        return new ParsedOntology(List.copyOf(allShapes), List.copyOf(allEnumerations), List.copyOf(allPackages), List.copyOf(diagnostics));
     }
 
     ParsedOntology extractOntology(Model model, Optional<String> sourceFile) {
@@ -111,9 +102,18 @@ public class OntologyParser {
         shapes.stream().filter(s -> s.getId() != null).map(s -> s.getId().toString()).forEach(knownIris::add);
         enumerations.stream().filter(e -> e.getId() != null).map(e -> e.getId().toString()).forEach(knownIris::add);
 
+        return buildDiagnosticsFromIndex(packages, knownIris, p -> sourceFile);
+    }
+
+    private List<OntologyDiagnostic> buildDiagnosticsFromIndex(
+            List<HsdPackage> packages,
+            Set<String> knownIris,
+            Function<HsdPackage, Optional<String>> sourceResolver) {
         var diagnostics = new ArrayList<OntologyDiagnostic>();
         for (var pkg : packages) {
+            if (pkg.getId() == null) continue;  // skip blank-node packages
             String subjectIri = pkg.getId().toString();
+            Optional<String> sourceFile = sourceResolver.apply(pkg);
             for (var containsIri : pkg.contains()) {
                 if (!knownIris.contains(containsIri)) {
                     diagnostics.add(new OntologyDiagnostic(

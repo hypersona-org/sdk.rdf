@@ -28,6 +28,8 @@ public record ParsedOntology(
     }
 
     public Map<String, HsdPackage> packagesByIri() {
-        return packages.stream().collect(Collectors.toMap(p -> p.getId().toString(), p -> p));
+        return packages.stream()
+                .filter(p -> p.getId() != null)
+                .collect(Collectors.toMap(p -> p.getId().toString(), p -> p));
     }
 }
