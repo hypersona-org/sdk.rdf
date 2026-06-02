@@ -130,6 +130,60 @@ class RdfGeneratorTest {
     }
 
     @Test
+    void packagesAreNotProjectedToAnyArtefact(@TempDir Path tempDir) throws IOException {
+        // given
+        var sourceDir = tempDir.resolve("ontology");
+        var outputDir = tempDir.resolve("java");
+        var contextDir = tempDir.resolve("contexts");
+        var schemaDir = tempDir.resolve("schemas");
+        Files.createDirectories(sourceDir);
+
+        try (var in = getClass().getResourceAsStream("/package-ontology.ttl")) {
+            Files.copy(in, sourceDir.resolve("package-ontology.ttl"));
+        }
+
+        var generator = new RdfGenerator(RdfGeneratorOptions.builder(PACKAGE)
+                .generateJsonLdContexts(true)
+                .generateJsonSchema(true)
+                .build());
+
+        // when
+        var ontology = generator.generate(sourceDir, outputDir, contextDir, schemaDir);
+
+        // then — the package WAS parsed
+        assertThat(ontology.packages()).hasSize(1);
+
+        // then — NO Java file references packages
+        try (var javaFiles = Files.walk(outputDir)) {
+            assertThat(javaFiles.filter(Files::isRegularFile))
+                    .extracting(p -> p.getFileName().toString())
+                    .noneMatch(name -> name.contains("Package")
+                            || name.toLowerCase().contains("widgets"));
+        }
+
+        // then — NO context file references packages
+        try (var contextFiles = Files.walk(contextDir)) {
+            assertThat(contextFiles.filter(Files::isRegularFile))
+                    .extracting(p -> p.getFileName().toString())
+                    .noneMatch(name -> name.contains("Package")
+                            || name.toLowerCase().contains("widgets"));
+        }
+
+        // then — NO schema file references packages
+        try (var schemaFiles = Files.walk(schemaDir)) {
+            assertThat(schemaFiles.filter(Files::isRegularFile))
+                    .extracting(p -> p.getFileName().toString())
+                    .noneMatch(name -> name.contains("Package")
+                            || name.toLowerCase().contains("widgets"));
+        }
+
+        // then — Widget shape AND Sprocket enumeration DO generate
+        assertThat(outputDir.resolve("com/example/domain/Widget.java")).exists();
+        assertThat(outputDir.resolve("com/example/domain/Sprocket.java")).exists();
+        assertThat(schemaDir.resolve("Widget.schema.json")).exists();
+    }
+
+    @Test
     @SuppressWarnings("deprecation")
     void deprecatedTwoArgConstructorDefaultsToNoSetters(@TempDir Path tempDir) throws IOException {
         var sourceDir = tempDir.resolve("ontology");
