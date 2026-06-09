@@ -32,7 +32,8 @@ class JsonSchemaGoldenTest {
                 Arguments.of("union-ontology.ttl", "union"),
                 Arguments.of("extended-ontology.ttl", "extended"),
                 Arguments.of("coverage-ontology.ttl", "coverage"),
-                Arguments.of("unresolvable-enum-ontology.ttl", "unresolvable-enum"));
+                Arguments.of("unresolvable-enum-ontology.ttl", "unresolvable-enum"),
+                Arguments.of("package-ontology.ttl", "package"));
     }
 
     @ParameterizedTest(name = "{1}")

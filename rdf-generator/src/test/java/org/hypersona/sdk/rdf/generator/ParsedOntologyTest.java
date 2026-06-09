@@ -75,9 +75,7 @@ class ParsedOntologyTest {
         var index = ontology.packagesByIri();
 
         // then
-        assertThat(index).hasSize(1);
-        assertThat(index).containsKey(pkg.getId().toString());
-        assertThat(index).containsValue(pkg);
+        assertThat(index).hasSize(1).containsKey(pkg.getId().toString()).containsValue(pkg);
     }
 
     @Test

@@ -15,13 +15,11 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 
 /**
  * Parses RDF ontology files into {@link ParsedOntology} using {@link RdfProxy} proxy binding.
@@ -29,6 +27,18 @@ import java.util.function.Function;
 public class OntologyParser {
 
     private static final ValueFactory VF = SimpleValueFactory.getInstance();
+
+    private final List<OntologyValidator> validators;
+
+    /** Public constructor — wires the default validator chain. */
+    public OntologyParser() {
+        this(List.of(new DanglingContainsValidator()));
+    }
+
+    /** Package-private constructor for tests and Phase-2 extension. */
+    OntologyParser(List<OntologyValidator> validators) {
+        this.validators = List.copyOf(validators);
+    }
 
     public ParsedOntology parse(Path file) throws IOException {
         var format = Rio.getParserFormatForFileName(file.getFileName().toString())
@@ -59,74 +69,57 @@ public class OntologyParser {
             try (InputStream in = Files.newInputStream(file)) {
                 model = Rio.parse(in, file.toUri().toString(), format);
             }
-            var shapes = extractShapes(model);
-            var enumerations = extractEnumerations(model);
-            var packages = extractPackages(model);
-            allShapes.addAll(shapes);
-            allEnumerations.addAll(enumerations);
-            allPackages.addAll(packages);
+            var fileOntology = extractFromModel(model);
+            allShapes.addAll(fileOntology.shapes());
+            allEnumerations.addAll(fileOntology.enumerations());
+            allPackages.addAll(fileOntology.packages());
             var filePath = file.toString();
-            packages.forEach(p -> {
+            fileOntology.packages().forEach(p -> {
                 if (p.getId() != null) packageSourceFiles.put(p.getId().toString(), filePath);
             });
         }
 
-        // Compute diagnostics against the MERGED global index
-        Set<String> globalKnownIris = new HashSet<>();
-        allShapes.stream().filter(s -> s.getId() != null).map(s -> s.getId().toString()).forEach(globalKnownIris::add);
-        allEnumerations.stream().filter(e -> e.getId() != null).map(e -> e.getId().toString()).forEach(globalKnownIris::add);
+        // Build merged ontology (no diagnostics yet) and run validator chain
+        var merged = new ParsedOntology(
+                List.copyOf(allShapes),
+                List.copyOf(allEnumerations),
+                List.copyOf(allPackages),
+                List.of());
 
-        var diagnostics = buildDiagnosticsFromIndex(
-                allPackages,
-                globalKnownIris,
-                p -> Optional.ofNullable(packageSourceFiles.get(p.getId().toString())));
+        var ctx = new ValidationContext(
+                pkg -> pkg.getId() == null
+                        ? Optional.empty()
+                        : Optional.ofNullable(packageSourceFiles.get(pkg.getId().toString())));
 
-        return new ParsedOntology(List.copyOf(allShapes), List.copyOf(allEnumerations), List.copyOf(allPackages), List.copyOf(diagnostics));
+        var diagnostics = runValidators(merged, ctx);
+        return new ParsedOntology(merged.shapes(), merged.enumerations(), merged.packages(), diagnostics);
     }
 
     ParsedOntology extractOntology(Model model, Optional<String> sourceFile) {
+        var ontology = extractFromModel(model);
+        var ctx = new ValidationContext(pkg -> sourceFile);
+        var diagnostics = runValidators(ontology, ctx);
+        return new ParsedOntology(ontology.shapes(), ontology.enumerations(), ontology.packages(), diagnostics);
+    }
+
+    /**
+     * Extracts shapes, enumerations, and packages from a single RDF model.
+     * Returns a {@link ParsedOntology} with an empty diagnostics list — callers
+     * are responsible for running the validator chain afterwards.
+     */
+    private ParsedOntology extractFromModel(Model model) {
         var shapes = extractShapes(model);
         var enumerations = extractEnumerations(model);
         var packages = extractPackages(model);
-        var diagnostics = computeDiagnostics(packages, shapes, enumerations, sourceFile);
-        return new ParsedOntology(shapes, enumerations, packages, diagnostics);
+        return new ParsedOntology(shapes, enumerations, packages, List.of());
     }
 
-    private List<OntologyDiagnostic> computeDiagnostics(
-            List<HsdPackage> packages,
-            List<HsdShape> shapes,
-            List<HsdEnumeration> enumerations,
-            Optional<String> sourceFile) {
-
-        Set<String> knownIris = new HashSet<>();
-        shapes.stream().filter(s -> s.getId() != null).map(s -> s.getId().toString()).forEach(knownIris::add);
-        enumerations.stream().filter(e -> e.getId() != null).map(e -> e.getId().toString()).forEach(knownIris::add);
-
-        return buildDiagnosticsFromIndex(packages, knownIris, p -> sourceFile);
-    }
-
-    private List<OntologyDiagnostic> buildDiagnosticsFromIndex(
-            List<HsdPackage> packages,
-            Set<String> knownIris,
-            Function<HsdPackage, Optional<String>> sourceResolver) {
+    private List<OntologyDiagnostic> runValidators(ParsedOntology ontology, ValidationContext ctx) {
         var diagnostics = new ArrayList<OntologyDiagnostic>();
-        for (var pkg : packages) {
-            if (pkg.getId() == null) continue;  // skip blank-node packages
-            String subjectIri = pkg.getId().toString();
-            Optional<String> sourceFile = sourceResolver.apply(pkg);
-            for (var containsIri : pkg.contains()) {
-                if (!knownIris.contains(containsIri)) {
-                    diagnostics.add(new OntologyDiagnostic(
-                            OntologyDiagnostic.Severity.WARNING,
-                            "DANGLING_CONTAINS",
-                            "hsd:contains target '" + containsIri + "' is not a known hsd:Shape or hsd:Enumeration",
-                            subjectIri,
-                            containsIri,
-                            sourceFile));
-                }
-            }
+        for (var validator : validators) {
+            diagnostics.addAll(validator.validate(ontology, ctx));
         }
-        return diagnostics;
+        return List.copyOf(diagnostics);
     }
 
     private List<HsdShape> extractShapes(Model model) {

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,7 +50,7 @@ class HsdPackageTest {
         var pkg = bindPackage(TURTLE);
 
         // when / then
-        assertThat(pkg.slug()).isEqualTo(java.util.Optional.of("mypkg"));
+        assertThat(pkg.slug()).isEqualTo(Optional.of("mypkg"));
     }
 
     @Test
@@ -58,7 +59,7 @@ class HsdPackageTest {
         var pkg = bindPackage(TURTLE);
 
         // when / then
-        assertThat(pkg.version()).isEqualTo(java.util.Optional.of("2.0.0"));
+        assertThat(pkg.version()).isEqualTo(Optional.of("2.0.0"));
     }
 
     @Test
@@ -67,7 +68,7 @@ class HsdPackageTest {
         var pkg = bindPackage(TURTLE);
 
         // when / then
-        assertThat(pkg.owner()).isEqualTo(java.util.Optional.of("did:example:owner"));
+        assertThat(pkg.owner()).isEqualTo(Optional.of("did:example:owner"));
     }
 
     @Test
@@ -89,13 +90,32 @@ class HsdPackageTest {
     }
 
     @Test
+    void shouldReadContainsAndDependsOnWhenPresent() throws IOException {
+        // given
+        var turtle = """
+                @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                <urn:test:pkg> a hsd:Package ;
+                    hsd:contains <urn:member:a>, <urn:member:b> ;
+                    hsd:dependsOn <urn:dep:x> .
+                """;
+        var pkg = bindPackage(turtle);
+
+        // when / then
+        assertThat(pkg.contains())
+                .hasSize(2)
+                .containsExactlyInAnyOrder("urn:member:a", "urn:member:b");
+        assertThat(pkg.dependsOn())
+                .containsExactly("urn:dep:x");
+    }
+
+    @Test
     void shouldExposeIdFromHsdNamed() throws IOException {
         // given
         var pkg = bindPackage(TURTLE);
 
         // when / then
         assertThat(pkg.getId()).isNotNull();
-        assertThat(pkg.getId().toString()).isEqualTo(SUBJECT_IRI);
+        assertThat(pkg.getId()).hasToString(SUBJECT_IRI);
     }
 
     @Test

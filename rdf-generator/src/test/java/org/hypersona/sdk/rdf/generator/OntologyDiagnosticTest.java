@@ -40,6 +40,6 @@ class OntologyDiagnosticTest {
         );
 
         // when / then
-        assertThat(diagnostic.sourceFile().isEmpty()).isTrue();
+        assertThat(diagnostic.sourceFile()).isEmpty();
     }
 }
