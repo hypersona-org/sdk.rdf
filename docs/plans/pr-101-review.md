@@ -151,4 +151,6 @@ There are **no** Rejected entries to post back to the PR. After pushing, optiona
 
 ## Retro
 
-_(to be filled after implementation)_
+- **Plan flaw**: the plan placed the validator SPI in `…generator.ontology`, but package-private access from `OntologyParser` (which lives in `…generator`) forced them into `…generator` — the agent corrected it; plan should have noted the package-visibility constraint up front.
+- **Missing guardrail**: nothing surfaced that the JSON-Schema golden fixtures never exercised a `hsd:Package` input, so the original "delete the test, goldens cover it" framing would have silently dropped AC5 coverage to zero — `/analyze` caught it; the new `package` golden fixture (exact-file-set assertion) is now the standing guard.
+- **Workflow update**: `/address-review` should not offer a clarification option whose rationale asserts an unverified coverage claim ("rely on golden tests") — verify the claim before presenting it as a choice, since the user decides on that premise.
