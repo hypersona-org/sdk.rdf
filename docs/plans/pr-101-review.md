@@ -24,10 +24,10 @@ None — every clarified item was resolved toward implementation.
 
 | # | Task | Files (new) | Files (modified) | Depends on | Parallel with |
 |---|------|-------------|------------------|------------|---------------|
-| 1 | Validator SPI refactor of `OntologyParser` | `OntologyValidator.java`, `DanglingContainsValidator.java`, `ValidationContext.java` | `OntologyParser.java` | — | 3, 4, 5, 6 |
-| 2 | New diagnostics as validators (`DANGLING_DEPENDS_ON`, `DUPLICATE_MEMBERSHIP`) + parser tests | `DanglingDependsOnValidator.java`, `DuplicateMembershipValidator.java` | `OntologyParser.java`, `OntologyParserTest.java`, `package-ontology.ttl`(maybe) | 1 | — |
+| 1 | Validator SPI refactor of `OntologyParser` | `OntologyValidator.java`, `DanglingContainsValidator.java`, `ValidationContext.java` (all package-private) | `OntologyParser.java` | — | 3, 4, 5, 6 |
+| 2 | New diagnostics as validators (`DANGLING_DEPENDS_ON`, `DUPLICATE_MEMBERSHIP`) + parser tests | `DanglingDependsOnValidator.java`, `DuplicateMembershipValidator.java`, `package-overlap.ttl` | `OntologyParser.java`, `OntologyParserTest.java` | 1 | — |
 | 3 | `HsdPackageTest` — proper imports, positive contains/dependsOn test, S5838 | — | `HsdPackageTest.java` | — | 1, 4, 5, 6 |
-| 4 | Delete `packagesAreNotProjectedToAnyArtefact` test | — | `RdfGeneratorTest.java` | — | 1, 3, 5, 6 |
+| 4 | Delete fuzzy test + add `package` golden fixture for AC5 | `expected/jsonschema/package/Widget.schema.json`, `…/Sprocket.schema.json` | `RdfGeneratorTest.java`, `JsonSchemaGoldenTest.java` | — | 1, 3, 5, 6 |
 | 5 | Sonar test cleanups (S5838, S5853) | — | `OntologyDiagnosticTest.java`, `ParsedOntologyTest.java` | — | 1, 3, 4, 6 |
 | 6 | Gradle dependency grouping (S6629) | — | `rdf-generator-vocabulary/build.gradle.kts` | — | 1, 3, 4, 5 |
 
@@ -50,9 +50,13 @@ None — every clarified item was resolved toward implementation.
 - new `rdf-generator/.../ontology/ValidationContext.java`
 - modify `rdf-generator/src/main/java/org/hypersona/sdk/rdf/generator/OntologyParser.java`
 
+**Visibility (resolves analyze C4)**: `OntologyValidator`, the validator implementations, and `ValidationContext` are **package-private** — this is an internal extensibility mechanism, not a published SPI (CLAUDE.md: keep the published API surface minimal, cf. package-private `UnionPlan`). They live in `…generator.ontology` but carry no `public` modifier. Do not export them.
+
+**API compat (resolves analyze C6)**: **Retain the existing public no-arg `OntologyParser()` constructor** — it wires the default validator chain. Add validator injection (if any) as a separate package-private overload/setter, never by changing the no-arg signature. No breaking change to the published API; no `BREAKING CHANGE:` footer needed.
+
 **What to do**:
 1. Introduce `OntologyValidator` — `List<OntologyDiagnostic> validate(ParsedOntology ontology, ValidationContext ctx)`. The context carries what diagnostics need but `ParsedOntology` doesn't model: a `Function<HsdPackage, Optional<String>>` (or `Map<String,String>`) resolving each package IRI to its source file, so file-based and stream-based parses still thread `sourceFile` correctly.
-2. Move the existing dangling-`contains` logic out of `buildDiagnosticsFromIndex` into `DanglingContainsValidator` (it already computes the merged known-IRI index from `ontology.shapesByIri()` + `ontology.enumerationsByIri()`).
+2. Move the existing dangling-`contains` logic out of `buildDiagnosticsFromIndex` into `DanglingContainsValidator` (it already computes the merged known-IRI index from `ontology.shapesByIri()` + `ontology.enumerationsByIri()`). **Preserve the blank-node guard** — skip any package with `getId() == null` (the behaviour from commit `694cf15`).
 3. Collapse the duplicated extraction in `parseAll` (lines 62-64) and `extractOntology` (lines 88-90) into a single per-model extraction helper so both paths "re-use the existing parse methods" — addresses the :64 comment. `parseAll` builds the merged `ParsedOntology` (without diagnostics), then runs the validator chain over it; `extractOntology` does the same for a single model.
 4. `OntologyParser` holds an ordered `List<OntologyValidator>` (default = the three validators from Tasks 1+2), executed sequentially, their outputs concatenated into `ParsedOntology.diagnostics()`.
 
@@ -63,17 +67,19 @@ None — every clarified item was resolved toward implementation.
 **Files**:
 - new `rdf-generator/.../ontology/DanglingDependsOnValidator.java`
 - new `rdf-generator/.../ontology/DuplicateMembershipValidator.java`
+- new fixture `rdf-generator/src/test/resources/package-overlap.ttl` (two packages sharing one member)
 - modify `OntologyParser.java` (register the two new validators in the default chain)
 - modify `OntologyParserTest.java`
-- possibly adjust `package-ontology.ttl` / add a fixture for the overlapping-membership case
+
+> **`package-ontology.ttl` is read-only for this PR (resolves analyze B2).** Do **not** add a second package to it — three surviving assertions pin it to exactly one package (`packages().hasSize(1)` @ OntologyParserTest:454/516, `packagesByIri index.hasSize(1)` @ :486, `packages().get(0)` @ :463). The overlap case gets its own `package-overlap.ttl`.
 
 **What to do**:
-1. **`DanglingDependsOnValidator`** → new code `DANGLING_DEPENDS_ON`, `Severity.WARNING`. For each package, every `hsd:dependsOn` IRI that resolves to no known **`hsd:Package`** IRI (built from `ontology.packagesByIri()`) emits a diagnostic. Message mirrors the contains one, e.g. `"hsd:dependsOn target '<iri>' is not a known hsd:Package"`. `subjectIri` = package, `targetIri` = the unresolved dependency.
-2. **`DuplicateMembershipValidator`** → new code `DUPLICATE_MEMBERSHIP`, `Severity.WARNING`. Build a multimap of contained-IRI → owning package IRIs across all packages; for any contained IRI owned by ≥2 packages, emit one diagnostic per extra owner (or one per duplicate pair — pick one and document it). `targetIri` = the shared member IRI.
+1. **`DanglingDependsOnValidator`** → new code `DANGLING_DEPENDS_ON`, `Severity.WARNING`. For each package, every `hsd:dependsOn` IRI that resolves to no known **`hsd:Package`** IRI (built from `ontology.packagesByIri()`) emits a diagnostic. Message mirrors the contains one, e.g. `"hsd:dependsOn target '<iri>' is not a known hsd:Package"`. `subjectIri` = package, `targetIri` = the unresolved dependency. **Skip blank-node packages** (`getId() == null`).
+2. **`DuplicateMembershipValidator`** → new code `DUPLICATE_MEMBERSHIP`, `Severity.WARNING`. Build a multimap of contained-IRI → owning package IRIs across all packages (skipping blank-node packages). **Emission rule (resolves analyze B3): one diagnostic per (shared member × owning package) — i.e. a member contained by N packages yields N diagnostics**, no package privileged as "home". Each diagnostic: `subjectIri` = that owning package IRI, `targetIri` = the shared member IRI, message naming the member and that it is contained by multiple packages.
 3. Register both in the default validator chain after `DanglingContainsValidator`.
 4. **Test changes in `OntologyParserTest`**:
-   - Rewrite `dependsOnToAbsentPackageProducesNoDiagnostic` → `dependsOnToAbsentPackageProducesDiagnostic`: `package-ontology.ttl` declares `hsd:dependsOn <urn:absent:pkg>`, so assert a `DANGLING_DEPENDS_ON` diagnostic with `targetIri` = `urn:absent:pkg` now appears.
-   - Add `overlappingMembershipAcrossPackagesIsDiagnosed`: a fixture with two `hsd:Package` resources that both `hsd:contains` the same `#Widget`; assert a `DUPLICATE_MEMBERSHIP` diagnostic naming `#Widget`.
+   - Rewrite `dependsOnToAbsentPackageProducesNoDiagnostic` → `dependsOnToAbsentPackageProducesDiagnostic`: `package-ontology.ttl` declares `hsd:dependsOn <urn:absent:pkg>`, so assert a `DANGLING_DEPENDS_ON` diagnostic with `targetIri` = `urn:absent:pkg` now appears (and that `package-ontology.ttl` yields exactly one diagnostic total — the dependsOn one — since its contains targets all resolve).
+   - Add `overlappingMembershipAcrossPackagesIsDiagnosed` driven by `package-overlap.ttl` (packages `#a` and `#b` both `hsd:contains <#Widget>`): assert **exactly two** `DUPLICATE_MEMBERSHIP` diagnostics, both with `targetIri` ending `#Widget`, with `subjectIri` covering both `#a` and `#b`.
    - Audit count-sensitive assertions: `danglingContainsYieldsCollectedDiagnosticButParseSucceeds` uses `package-dangling-ontology.ttl` (no `dependsOn`, no overlap) so its `hasSize(1)` stays valid — confirm. `parseAllResolvesContainsAcrossFiles` (`hasSize(1)`) likewise has no dependsOn/overlap — confirm.
    - Remove unused `assertThatCode` import (S1128); change line 570 to `.contains(...)` on the Optional (S5838).
 
@@ -89,12 +95,20 @@ None — every clarified item was resolved toward implementation.
 
 **Tests**: This task *is* test code; `:rdf-generator:test` must stay green.
 
-#### Task 4: Delete `packagesAreNotProjectedToAnyArtefact`
+#### Task 4: Delete fuzzy test + add `package` golden fixture for AC5
 **Feedback addressed**: RdfGeneratorTest.java:133 ("This is quite a ridiculous test.").
-**Files**: `rdf-generator/src/test/java/org/hypersona/sdk/rdf/generator/RdfGeneratorTest.java`
-**What to do**: Remove the whole `packagesAreNotProjectedToAnyArtefact` method (lines ~132-184) — its fuzzy `noneMatch(name.contains("Package" / "widgets"))` assertions are what the author objected to. AC5 ("packages are not projected to any artefact") remains covered by the `JsonSchemaGoldenTest` and JSON-LD-context goldens, which would fail byte-exact if a package artefact were ever emitted. Drop any imports left unused after the removal (`Files.walk` etc., if no longer referenced).
+**Resolves analyze B1**: my `/address-review` framing was wrong — the golden suite **never feeds a `hsd:Package` input** (none of the `sample`/`union`/`extended`/`coverage`/`unresolvable-enum` fixtures declare one), so simply deleting the test drops AC5 negative coverage to **zero**, not "reduced". Fix = delete the fuzzy test **and** add a `package` golden fixture so the byte-exact suite exercises a package input and its exact-file-set assertion enforces "no package artefact".
+**Files**:
+- modify `rdf-generator/src/test/java/org/hypersona/sdk/rdf/generator/RdfGeneratorTest.java`
+- modify `rdf-generator/src/test/java/org/hypersona/sdk/rdf/generator/JsonSchemaGoldenTest.java`
+- new goldens `rdf-generator/src/test/resources/expected/jsonschema/package/Widget.schema.json` and `…/package/Sprocket.schema.json`
 
-**Tests**: `:rdf-generator:test` compiles and stays green; golden tests unchanged.
+**What to do**:
+1. Remove the whole `packagesAreNotProjectedToAnyArtefact` method (lines ~132-184) from `RdfGeneratorTest`; drop any imports left unused after the removal (`Files.walk` etc.).
+2. Add a fixture row to `JsonSchemaGoldenTest.fixtures()`: `Arguments.of("package-ontology.ttl", "package")`. The test already parses the source via single-file `parse()`, runs `JsonSchemaGenerator`, and asserts `actualFiles.containsExactlyInAnyOrderElementsOf(expectedFiles)` against `expected/jsonschema/package/`.
+3. Generate the goldens by running `JsonSchemaGenerator` against `package-ontology.ttl` and committing the output — expected to be **exactly** `Widget.schema.json` (the `#Widget` shape) and `Sprocket.schema.json` (the `#Sprocket` enumeration), and **no** `Package`/`widgets` file. The exact-set assertion is what now guards AC5: if the generator ever projected a package, an extra file would appear and the golden fails. (The golden test ignores diagnostics, so `package-ontology.ttl`'s `dependsOn <urn:absent:pkg>` is irrelevant here.)
+
+**Tests**: `:rdf-generator:test` compiles and stays green; the new `package` golden parametrisation passes with the two expected schema files. A `JsonSchemaValidationTest` instance for the package fixture is optional — the golden exact-set assertion already provides the AC5 guarantee.
 
 #### Task 5: Sonar test cleanups (S5838, S5853)
 **Feedback addressed**: Sonar **S5838** (OntologyDiagnosticTest:43) + **S5853** (ParsedOntologyTest:78).
@@ -125,6 +139,15 @@ dependencies {
 ### Post-implementation note for `/implement`
 
 There are **no** Rejected entries to post back to the PR. After pushing, optionally reply on each of the 7 threads confirming how it was addressed (the four clarified ones changed scope from the original code, so a short "implemented as `DANGLING_DEPENDS_ON` / `DUPLICATE_MEMBERSHIP` / validator SPI / deleted" reply closes the loop).
+
+### Risks / Resolved decisions (from `/analyze`)
+
+- **B1 — AC5 coverage**: golden suite had no package input. Resolved by adding a `package` golden fixture (Task 4) whose exact-file-set assertion enforces "no package artefact"; the fuzzy substring test is deleted.
+- **B2 — fixture trap**: overlap case uses a new `package-overlap.ttl`; `package-ontology.ttl` is read-only (pinned to one package by 3 assertions).
+- **B3 — duplicate-membership count**: **N diagnostics, one per owning package** (no privileged home); 2-package overlap ⇒ 2 `DUPLICATE_MEMBERSHIP` diagnostics.
+- **C4 — visibility**: validator SPI is **package-private** (internal, not published API).
+- **C5 — blank-node guard**: both new validators skip `getId() == null` packages.
+- **C6 — API compat**: existing no-arg `OntologyParser()` constructor retained; no breaking change.
 
 ## Retro
 
