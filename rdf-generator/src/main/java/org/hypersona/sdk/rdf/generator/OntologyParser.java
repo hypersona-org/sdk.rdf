@@ -32,7 +32,7 @@ public class OntologyParser {
 
     /** Public constructor — wires the default validator chain. */
     public OntologyParser() {
-        this(List.of(new DanglingContainsValidator()));
+        this(List.of(new DanglingContainsValidator(), new DanglingDependsOnValidator(), new DuplicateMembershipValidator()));
     }
 
     /** Package-private constructor for tests and Phase-2 extension. */

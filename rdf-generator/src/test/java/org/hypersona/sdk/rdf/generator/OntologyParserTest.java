@@ -15,7 +15,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.assertThatCode;
 
 class OntologyParserTest {
 
@@ -490,13 +489,46 @@ class OntologyParserTest {
         }
 
         @Test
-        void dependsOnToAbsentPackageProducesNoDiagnostic() throws IOException {
+        void dependsOnToAbsentPackageProducesDiagnostic() throws IOException {
             // given / when
             var ontology = parsePackageOntology();
 
-            // then — dependsOn is informational only, absent packages are NOT diagnosed
-            assertThat(ontology.diagnostics())
-                    .noneMatch(d -> d.targetIri().equals("urn:absent:pkg"));
+            // then — a dependsOn pointing at a non-existent package IRI yields exactly one diagnostic
+            assertThat(ontology.diagnostics()).hasSize(1);
+
+            var diag = ontology.diagnostics().get(0);
+            assertThat(diag.code()).isEqualTo("DANGLING_DEPENDS_ON");
+            assertThat(diag.severity()).isEqualTo(OntologyDiagnostic.Severity.WARNING);
+            assertThat(diag.targetIri()).isEqualTo("urn:absent:pkg");
+            assertThat(diag.subjectIri()).endsWith("#widgets");
+        }
+
+        @Test
+        void overlappingMembershipAcrossPackagesIsDiagnosed() throws IOException {
+            // given
+            ParsedOntology ontology;
+            try (var in = getClass().getResourceAsStream("/package-overlap.ttl")) {
+                // when — #Widget is contained by both #a and #b
+                ontology = parser.parse(in, RDFFormat.TURTLE, "https://example.org/");
+            }
+
+            // then — exactly two DUPLICATE_MEMBERSHIP diagnostics (one per owning package)
+            var duplicates = ontology.diagnostics().stream()
+                    .filter(d -> d.code().equals("DUPLICATE_MEMBERSHIP"))
+                    .toList();
+
+            assertThat(duplicates).hasSize(2);
+            assertThat(duplicates)
+                    .allSatisfy(d -> {
+                        assertThat(d.severity()).isEqualTo(OntologyDiagnostic.Severity.WARNING);
+                        assertThat(d.targetIri()).endsWith("#Widget");
+                    });
+            assertThat(duplicates)
+                    .anySatisfy(d -> assertThat(d.subjectIri()).endsWith("#a"))
+                    .anySatisfy(d -> assertThat(d.subjectIri()).endsWith("#b"));
+
+            // no other diagnostics (no dangling contains, no dangling dependsOn)
+            assertThat(ontology.diagnostics()).hasSize(2);
         }
     }
 
@@ -566,8 +598,7 @@ class OntologyParserTest {
                         assertThat(d.targetIri()).endsWith("#Missing");
                         assertThat(d.code()).isEqualTo("DANGLING_CONTAINS");
                         // file-based parse populates sourceFile with file A's path
-                        assertThat(d.sourceFile()).isPresent();
-                        assertThat(d.sourceFile().get()).isEqualTo(fileA.toString());
+                        assertThat(d.sourceFile()).contains(fileA.toString());
                     });
         }
     }
