@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -462,15 +463,15 @@ class OntologyParserTest {
             var pkg = ontology.packages().get(0);
 
             // then
-            assertThat(pkg.slug()).isEqualTo(java.util.Optional.of("widgets"));
-            assertThat(pkg.version()).isEqualTo(java.util.Optional.of("1.0.0"));
+            assertThat(pkg.slug()).isEqualTo(Optional.of("widgets"));
+            assertThat(pkg.version()).isEqualTo(Optional.of("1.0.0"));
             assertThat(pkg.contains())
                     .hasSize(2)
                     .anySatisfy(iri -> assertThat(iri).endsWith("#Widget"))
                     .anySatisfy(iri -> assertThat(iri).endsWith("#Sprocket"));
             assertThat(pkg.dependsOn())
                     .anyMatch(iri -> iri.equals("urn:absent:pkg"));
-            assertThat(pkg.owner()).isEqualTo(java.util.Optional.of("did:example:123"));
+            assertThat(pkg.owner()).isEqualTo(Optional.of("did:example:123"));
         }
 
         @Test
@@ -485,7 +486,7 @@ class OntologyParserTest {
             assertThat(index).hasSize(1);
             var entry = index.entrySet().iterator().next();
             assertThat(entry.getKey()).endsWith("#widgets");
-            assertThat(entry.getValue().slug()).isEqualTo(java.util.Optional.of("widgets"));
+            assertThat(entry.getValue().slug()).isEqualTo(Optional.of("widgets"));
         }
 
         @Test
@@ -599,6 +600,40 @@ class OntologyParserTest {
                         assertThat(d.code()).isEqualTo("DANGLING_CONTAINS");
                         // file-based parse populates sourceFile with file A's path
                         assertThat(d.sourceFile()).contains(fileA.toString());
+                    });
+        }
+
+        @Test
+        void parseAllResolvesDependsOnAcrossFiles(@TempDir Path tempDir) throws IOException {
+            // given — package #a (file A) depends on #b (defined in file B) and on an absent package
+            var fileA = tempDir.resolve("dep-a.ttl");
+            var fileB = tempDir.resolve("dep-b.ttl");
+            Files.writeString(fileA, """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    <https://example.org/pkg#a> a hsd:Package ;
+                        hsd:slug "a" ;
+                        hsd:dependsOn <https://example.org/pkg#b>, <urn:pkg:absent> .
+                    """);
+            Files.writeString(fileB, """
+                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                    <https://example.org/pkg#b> a hsd:Package ;
+                        hsd:slug "b" .
+                    """);
+
+            // when
+            var ontology = parser.parseAll(List.of(fileA, fileB));
+
+            // then — #b is defined in file B, so cross-file resolution suppresses its diagnostic
+            assertThat(ontology.diagnostics())
+                    .noneMatch(d -> d.targetIri().endsWith("#b"));
+
+            // only the truly-absent dependency survives — exactly one DANGLING_DEPENDS_ON
+            assertThat(ontology.diagnostics())
+                    .hasSize(1)
+                    .allSatisfy(d -> {
+                        assertThat(d.code()).isEqualTo("DANGLING_DEPENDS_ON");
+                        assertThat(d.targetIri()).isEqualTo("urn:pkg:absent");
+                        assertThat(d.subjectIri()).endsWith("#a");
                     });
         }
     }
