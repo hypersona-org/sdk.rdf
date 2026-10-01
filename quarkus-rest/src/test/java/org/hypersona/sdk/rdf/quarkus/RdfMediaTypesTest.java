@@ -11,6 +11,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class RdfMediaTypesTest {
 
 	@Nested
+	class LwsJson {
+
+		@Test
+		void shouldExposeLwsJsonMediaType() {
+			// when
+			var type = RdfMediaTypes.APPLICATION_LWS_JSON_TYPE;
+
+			// then
+			assertThat(RdfMediaTypes.APPLICATION_LWS_JSON).isEqualTo("application/lws+json");
+			assertThat(RdfMediaTypes.toMediaTypeString(type)).isEqualTo(RdfMediaTypes.APPLICATION_LWS_JSON);
+		}
+
+		@Test
+		void shouldNotTreatLwsJsonAsKnownTypeWithoutAlias() {
+			// when / then
+			assertThat(RdfMediaTypes.KNOWN_TYPES).doesNotContain(RdfMediaTypes.APPLICATION_LWS_JSON);
+		}
+	}
+
+	@Nested
 	class ToRdfFormat {
 
 		@Test

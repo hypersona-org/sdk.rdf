@@ -15,6 +15,13 @@ public final class RdfMediaTypes {
 	public static final String APPLICATION_N_QUADS = "application/n-quads";
 	public static final String APPLICATION_RDF_XML = "application/rdf+xml";
 
+	/**
+	 * W3C Linked Web Storage JSON media type ({@code application/lws+json}): JSON-LD with the LWS context
+	 * ({@code https://www.w3.org/ns/lws/v1}). It is not in {@link #KNOWN_TYPES}; add it to
+	 * {@code quarkus.rdf.json-ld-aliases} so the reader and writer treat it as JSON-LD.
+	 */
+	public static final String APPLICATION_LWS_JSON = "application/lws+json";
+
 	public static final Set<String> KNOWN_TYPES = Set.of(
 			APPLICATION_LD_JSON, TEXT_TURTLE, APPLICATION_N_QUADS, APPLICATION_RDF_XML);
 
@@ -22,6 +29,7 @@ public final class RdfMediaTypes {
 	public static final MediaType TEXT_TURTLE_TYPE = MediaType.valueOf(TEXT_TURTLE);
 	public static final MediaType APPLICATION_N_QUADS_TYPE = MediaType.valueOf(APPLICATION_N_QUADS);
 	public static final MediaType APPLICATION_RDF_XML_TYPE = MediaType.valueOf(APPLICATION_RDF_XML);
+	public static final MediaType APPLICATION_LWS_JSON_TYPE = MediaType.valueOf(APPLICATION_LWS_JSON);
 
 	private RdfMediaTypes() {}
 
