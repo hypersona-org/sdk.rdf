@@ -292,6 +292,22 @@ class RdfToJsonLdConverterTest {
     }
 
     @Test
+    void shouldKeepContextsInInsertionOrder() {
+      // given
+      var builder = converter.contextBuilder();
+      var uris = java.util.stream.IntStream.range(0, 20).mapToObj(i -> "https://example.org/ctx/" + i).toList();
+
+      // when
+      uris.forEach(builder::addContext);
+      var ctx = builder.build();
+
+      // then
+      var actual = ctx.asJson().asJsonArray().getValuesAs(jakarta.json.JsonString.class).stream()
+          .map(jakarta.json.JsonString::getString).toList();
+      assertThat(actual, is(equalTo(uris)));
+    }
+
+    @Test
     void buildsContextFromJavaUri() {
       var ctx = converter.contextBuilder()
           .addContext(java.net.URI.create("https://www.w3.org/ns/credentials/v2"))

@@ -23,7 +23,7 @@ import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 
 import java.net.URI;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -197,7 +197,8 @@ public class RdfToJsonLdConverter {
      * Context builder that creates a context that is a list or uri's
      */
     public static class SimpleContextBuilder {
-        private final Set<String> contexts = new HashSet<>();
+        // Insertion order matters: later JSON-LD contexts override (or are blocked by protected) earlier terms.
+        private final Set<String> contexts = new LinkedHashSet<>();
         
     	public SimpleContextBuilder addContext(String uri) {
     	    contexts.add(uri);

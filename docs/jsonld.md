@@ -55,6 +55,9 @@ stay value objects, so mint counts as `xsd:integer` literals (for an `@Rdf` sett
 is lossless for those datatypes. Keep the term free of `@type` coercion in the context so the compacted value stays
 a bare number.
 
+Context URIs passed to `contextBuilder()` keep their insertion order in the generated `@context` array (later contexts
+override earlier terms, and `@protected` terms are checked in that order).
+
 ## Document Loaders
 
 Custom `DocumentLoader` implementations for controlling how JSON-LD contexts are resolved:
