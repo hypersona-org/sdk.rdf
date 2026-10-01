@@ -50,8 +50,19 @@ public class RdfBodyHandler {
 	 */
 	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
 						   String[] contextUris, boolean isJsonLd) {
+		writeModel(model, subject, output, mediaType, contextUris, isJsonLd, false);
+	}
+
+	/**
+	 * Writes an RDF4J Model like {@link #writeModel(Model, Resource, OutputStream, MediaType, String[], boolean)}.
+	 * When {@code nativeTypes} is {@code true}, JSON-LD output emits {@code xsd:integer}, {@code xsd:double} and
+	 * {@code xsd:boolean} literals as JSON natives; when {@code false}, the converter's own setting applies.
+	 */
+	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
+						   String[] contextUris, boolean isJsonLd, boolean nativeTypes) {
 		if (isJsonLd) {
-			writeJsonLd(model, subject, output, contextUris);
+			var converter = nativeTypes ? rdfToJsonLdConverter.withNativeTypes(true) : rdfToJsonLdConverter;
+			writeJsonLd(converter, model, subject, output, contextUris);
 		} else {
 			var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
 			try {
@@ -71,11 +82,12 @@ public class RdfBodyHandler {
 		}
 	}
 
-	private void writeJsonLd(Model model, Resource subject, OutputStream output, String[] contextUris) {
+	private void writeJsonLd(RdfToJsonLdConverter converter, Model model, Resource subject, OutputStream output,
+							 String[] contextUris) {
 		try {
 			var rdfProxy = new RdfProxy(model, subject);
 			var context = buildContext(contextUris);
-			var jsonStructure = rdfToJsonLdConverter.convert(rdfProxy, context);
+			var jsonStructure = converter.convert(rdfProxy, context);
 			var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
 			writer.write(jsonStructure.toString());
 			writer.flush();

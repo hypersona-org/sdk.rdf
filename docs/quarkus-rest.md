@@ -127,6 +127,34 @@ To make an endpoint default to a vendor type without the client specifying `Acce
 public Person get(@PathParam("id") String id) { ... }
 ```
 
+`RdfMediaTypes.APPLICATION_LWS_JSON` (`application/lws+json`) names the W3C Linked Web Storage type. Like any vendor
+type it is JSON-LD only once it is listed in `quarkus.rdf.json-ld-aliases`.
+
+The writer decides "JSON-LD or not" from `type/subtype` alone, so parameters do not matter:
+`application/ld+json; profile="https://www.w3.org/ns/lws/v1"` is written as JSON-LD. The `Content-Type` on the wire is
+whatever JAX-RS negotiated (the matching `@Produces` entry, or the type set on the `Response`); the writer never
+changes it. To answer a profiled request with a specific type, set it explicitly, e.g.
+`Response.ok(listing, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE)`.
+
+## Native JSON Types
+
+JSON-LD output keeps typed literals as value objects by default (`{"@value": "47", "@type": "xsd:integer"}`). Enable
+native JSON types to write `xsd:integer`, `xsd:double` and `xsd:boolean` literals as JSON numbers and booleans:
+
+```properties
+quarkus.rdf.json-ld-native-types=true
+```
+
+Only those three datatypes are converted (as JSON-LD specifies), so mint counts as `xsd:integer` literals. On an
+`@Rdf` setter, use the datatype override (a Java `Integer` otherwise becomes `xsd:int`, and a `long` a plain string):
+
+```java
+@Predicate(value = "https://www.w3.org/ns/lws#size", datatype = "http://www.w3.org/2001/XMLSchema#integer")
+void setSize(long size);
+```
+
+The term must not carry an `@type` coercion in the JSON-LD context, or compaction keeps the value object.
+
 ## JSON-LD Context Configuration
 
 ### Via Annotation (Default)
@@ -167,6 +195,6 @@ Returning `null` from the resolver falls back to the annotation. This allows sel
 | [`RdfMessageBodyWriter`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyWriter.java) | JAX-RS `MessageBodyWriter` — serializes `@Rdf` proxies into RDF content |
 | [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) | Core utility for format-agnostic RDF parsing and writing |
 | [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants, `MediaType` instances, and format conversion for all supported RDF formats |
-| [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `quarkus.rdf.json-ld-aliases` |
+| [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `quarkus.rdf.json-ld-aliases` and `quarkus.rdf.json-ld-native-types` |
 | [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) | CDI interface for overriding `@JsonLdContext` annotation at runtime |
 | [`RdfBodyException`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyException.java) | Runtime exception thrown when RDF parsing or writing fails |

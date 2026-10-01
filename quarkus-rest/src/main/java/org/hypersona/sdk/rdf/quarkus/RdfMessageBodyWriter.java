@@ -54,7 +54,7 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 		var contextUris = resolveContextUris(rdfInterface);
 
 		bodyHandler.writeModel(rdfProxy.getModel(), rdfProxy.getIdResource(), entityStream, mediaType, contextUris,
-				isJsonLdMediaType(mediaType));
+				isJsonLdMediaType(mediaType), config.jsonLdNativeTypes());
 	}
 
 	private boolean isHandledMediaType(MediaType mediaType) {

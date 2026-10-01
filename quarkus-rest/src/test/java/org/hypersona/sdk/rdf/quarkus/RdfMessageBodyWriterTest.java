@@ -303,6 +303,72 @@ class RdfMessageBodyWriterTest {
 	}
 
 	@Nested
+	class NativeTypes {
+
+		private static final String PRED_SIZE = "urn:test:size";
+
+		private Object createSizedProxy() {
+			var model = new ModelBuilder()
+					.subject(SUBJECT)
+					.add(VF.createIRI(PRED_SIZE), VF.createLiteral("47", org.eclipse.rdf4j.model.vocabulary.XSD.INTEGER))
+					.build();
+			return new RdfProxy(model, VF.createIRI(SUBJECT)).as(TestPerson.class);
+		}
+
+		private String write(RdfMessageBodyWriter w, MediaType mediaType) throws Exception {
+			var output = new ByteArrayOutputStream();
+			w.writeTo(createSizedProxy(), TestPerson.class, TestPerson.class,
+					new Annotation[0], mediaType, new MultivaluedHashMap<>(), output);
+			return output.toString(StandardCharsets.UTF_8);
+		}
+
+		@Test
+		void shouldKeepTypedLiteralWhenNativeTypesDisabled() throws Exception {
+			// given
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), defaultConfig());
+
+			// when
+			var json = parseJson(write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE));
+
+			// then
+			assertThat(json.getJsonObject(PRED_SIZE)).isEqualTo(parseJson("""
+					{"@value":"47","@type":"http://www.w3.org/2001/XMLSchema#integer"}
+					"""));
+		}
+
+		@Test
+		void shouldWriteJsonNumberWhenNativeTypesEnabled() throws Exception {
+			// given
+			var config = aliasConfig("application/lws+json");
+			when(config.jsonLdNativeTypes()).thenReturn(true);
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), config);
+
+			// when
+			var json = parseJson(write(w, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE));
+
+			// then
+			assertThat(json.get(PRED_SIZE)).isEqualTo(Json.createValue(47));
+		}
+
+		@Test
+		void shouldWriteJsonLdForLdJsonWithProfileParameter() throws Exception {
+			// given
+			var config = defaultConfig();
+			when(config.jsonLdNativeTypes()).thenReturn(true);
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), config);
+			var withProfile = MediaType.valueOf("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
+
+			// when
+			var writeable = w.isWriteable(createSizedProxy().getClass(), TestPerson.class, new Annotation[0], withProfile);
+			var json = parseJson(write(w, withProfile));
+
+			// then
+			assertThat(writeable).isTrue();
+			assertThat(json.get(PRED_SIZE)).isEqualTo(Json.createValue(47));
+		}
+	}
+
+	@Nested
 	class ContextResolution {
 
 		private static final String SCHEMA_NAME = "http://schema.org/name";
