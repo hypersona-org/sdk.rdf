@@ -318,7 +318,7 @@ That frame is:
 
 An empty container then gives `{"@context": [...], "id": "...", "type": "Container", "totalItems": 0, "items": []}`,
 and non-empty listings are identical to the generated-frame output above. See
-[`ContainerListingSpikeTest`](../quarkus-rdf/src/test/java/org/hypersona/sdk/rdf/quarkus/ContainerListingSpikeTest.java).
+[`ContainerListingWriteReadTest`](../quarkus-rdf/src/test/java/org/hypersona/sdk/rdf/quarkus/ContainerListingWriteReadTest.java).
 
 ## Components
 

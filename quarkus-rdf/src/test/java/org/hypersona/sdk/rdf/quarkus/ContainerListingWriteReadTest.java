@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
  * {@code @Rdf} listing with nested items, served through {@link RdfProducers} and {@link RdfMessageBodyWriter} with a
  * bundled classpath context, native JSON types and JSON-LD media type aliases.
  */
-class ContainerListingSpikeTest {
+class ContainerListingWriteReadTest {
 
 	static final String LWS_CONTEXT = "https://www.w3.org/ns/lws/v1";
 	static final String LWS = "https://www.w3.org/ns/lws#";
