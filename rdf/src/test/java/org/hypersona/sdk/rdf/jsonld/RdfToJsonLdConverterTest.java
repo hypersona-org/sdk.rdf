@@ -414,12 +414,18 @@ class RdfToJsonLdConverterTest {
     }
 
     @Test
-    void shouldReturnSameConverterWhenNativeTypesUnchanged() {
+    void shouldKeepTypedLiteralsWhenNativeTypesSwitchedOff() {
+      // given
+      var nativeConverter = new RdfToJsonLdConverter(null, true);
+
       // when
-      var same = converter.withNativeTypes(false);
+      var switchedOff = nativeConverter.withNativeTypes(false);
+      var result = switchedOff.expanded(typedLiterals());
 
       // then
-      assertThat(same, is(converter));
+      assertThat(switchedOff.isUseNativeTypes(), is(false));
+      assertThat(result.getJsonObject(0).getJsonArray("urn:p:size").getJsonObject(0), is(equalTo(json("""
+          {"@value": "47", "@type": "http://www.w3.org/2001/XMLSchema#integer"}"""))));
     }
 
     private static jakarta.json.JsonObject json(String value) {
