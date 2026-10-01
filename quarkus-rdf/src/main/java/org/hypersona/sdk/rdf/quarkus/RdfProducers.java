@@ -1,5 +1,7 @@
 package org.hypersona.sdk.rdf.quarkus;
 
+import com.apicatalog.jsonld.JsonLdError;
+import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.loader.DocumentLoader;
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -10,6 +12,7 @@ import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.jsonld.ResourceDocumentLoader;
 import org.hypersona.sdk.rdf.jsonld.VerboseErrorDocumentLoader;
 
+import java.io.IOException;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
@@ -76,7 +79,8 @@ public class RdfProducers {
 
     /**
      * Builds a classpath-only document loader from {@code quarkus.rdf.json-ld-contexts}, or {@code null} (no context
-     * loading) when nothing is configured. Fails fast when a configured resource is not on the classpath.
+     * loading) when nothing is configured. Fails fast when a configured resource is missing from the classpath or is
+     * not a JSON document.
      */
     static DocumentLoader documentLoader(RdfQuarkusConfig config) {
         var contexts = config.jsonLdContexts();
@@ -87,13 +91,23 @@ public class RdfProducers {
         Map<URI, String> mapping = new HashMap<>();
         contexts.forEach((url, resource) -> {
             var path = resource.replaceFirst("^/+", "");
-            if (classLoader.getResource(path) == null) {
-                throw new IllegalStateException("%s.\"%s\": classpath resource '%s' not found"
-                        .formatted(CONTEXTS_KEY, url, resource));
-            }
+            validateContextDocument(classLoader, url, resource, path);
             mapping.put(URI.create(url), path);
         });
         return new CachingDocumentLoader(new VerboseErrorDocumentLoader(
                 ResourceDocumentLoader.fromClasspath(classLoader, "", mapping)));
+    }
+
+    private static void validateContextDocument(ClassLoader classLoader, String url, String resource, String path) {
+        try (var input = classLoader.getResourceAsStream(path)) {
+            if (input == null) {
+                throw new IllegalStateException("%s.\"%s\": classpath resource '%s' not found"
+                        .formatted(CONTEXTS_KEY, url, resource));
+            }
+            JsonDocument.of(input);
+        } catch (JsonLdError | IOException e) {
+            throw new IllegalStateException("%s.\"%s\": classpath resource '%s' is not a valid JSON document: %s"
+                    .formatted(CONTEXTS_KEY, url, resource, e.getMessage()), e);
+        }
     }
 }

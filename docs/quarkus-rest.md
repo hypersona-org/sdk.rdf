@@ -225,7 +225,8 @@ properties format ends the key at the colon and the mapping points at a resource
 
 - Keys are quoted because URLs contain dots; values are classpath resource paths (a leading `/` is ignored), e.g.
   `src/main/resources/contexts/lws-v1.jsonld`.
-- A configured resource that is not on the classpath fails at startup (`IllegalStateException` naming the key).
+- A configured resource that is not on the classpath, or is not valid JSON, fails at startup (`IllegalStateException`
+  naming the key).
 - Any URL that is not mapped fails to load (`JsonLdException` while reading or writing). With no mapping at all, no
   context can be loaded, which is the behaviour before this option existed.
 - Loaded documents are cached in memory.

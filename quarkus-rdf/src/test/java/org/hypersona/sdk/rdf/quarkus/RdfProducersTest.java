@@ -124,6 +124,20 @@ class RdfProducersTest {
         }
     }
 
+    @Test
+    void shouldFailAtStartupWhenConfiguredResourceIsMalformed() {
+        // given
+        var broken = new TestRdfConfig(Optional.empty(), false, Map.of(LWS_CONTEXT, "contexts/malformed.jsonld"));
+
+        // when / then
+        assertThatThrownBy(() -> producers.rdfToJsonLdConverter(broken))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("quarkus.rdf.json-ld-contexts")
+                .hasMessageContaining("contexts/malformed.jsonld")
+                .hasMessageContaining(LWS_CONTEXT)
+                .hasCauseInstanceOf(com.apicatalog.jsonld.JsonLdError.class);
+    }
+
     @Nested
     class NativeTypes {
 
