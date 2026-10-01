@@ -96,6 +96,7 @@ JAX-RS integration for using `@Rdf` proxies as request/response body types:
 Source root: `quarkus-rdf/src/main/java/org/hypersona/sdk/rdf/quarkus/`
 
 - **RdfProducers** — `@DefaultBean` producers for `JsonLdToRdfConverter`, `RdfToJsonLdConverter` and `RdfBodyHandler`. Both converters get a classpath-only document loader (`ResourceDocumentLoader` → `VerboseErrorDocumentLoader` → `CachingDocumentLoader`) built from `quarkus.rdf.json-ld-contexts`; unmapped URLs fail, missing resources fail at startup, and no network fetch ever happens (no mapping = no context loading). `RdfToJsonLdConverter` gets `quarkus.rdf.json-ld-native-types`
+- **ContainerListingSpikeTest** — end-to-end regression for the LWS container listing use case (nested items, `@set`, native numbers, short type terms, alias media types, Turtle/N-Quads, read-back)
 
 ### Generator vocabulary module (`rdf-generator-vocabulary/`)
 

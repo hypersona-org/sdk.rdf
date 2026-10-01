@@ -208,6 +208,65 @@ quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/cid/v1"=contexts/cid-v1.json
 To use a different loader, produce your own `JsonLdToRdfConverter`, `RdfToJsonLdConverter` or `RdfBodyHandler`
 bean: the `rdf-quarkus` producers are `@DefaultBean`s and step aside.
 
+## Example: LWS Container Listing
+
+A [Linked Web Storage](https://www.w3.org/TR/lws10-core/) container listing (§8.1) served in `application/lws+json`,
+`application/ld+json`, `application/json`, Turtle and N-Quads:
+
+```properties
+quarkus.rdf.json-ld-aliases=application/lws+json,application/json
+quarkus.rdf.json-ld-native-types=true
+quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
+```
+
+```java
+@Rdf
+@Type(LWS + "Container")
+@JsonLdContext("https://www.w3.org/ns/lws/v1")
+public interface ContainerListing extends RdfProxyAware {
+    @Id String getId();
+    @Predicate(value = LWS + "totalItems", datatype = XSD_INTEGER) void setTotalItems(long totalItems);
+    @Predicate(LWS + "items") void setItems(List<ContainerItem> items);
+}
+
+@Rdf
+public interface ContainerItem {
+    @Id String getId();
+    @Predicate(RDF_TYPE) void setTypes(List<URI> types);
+    @Predicate(LWS + "format") void setFormat(String format);
+    @Predicate(value = LWS + "size", datatype = XSD_INTEGER) void setSize(long size);
+    @Predicate(value = LWS + "modified", datatype = XSD_DATE_TIME) void setModified(Instant modified);
+}
+
+var listing = RdfProxy.create(ContainerListing.class, containerUrl); // adds rdf:type lws:Container
+listing.setTotalItems(children.size());
+listing.setItems(children.stream().map(child -> {
+    var item = RdfProxy.create(ContainerItem.class, child.url());
+    item.setTypes(child.types());          // e.g. [lws:DataResource, http://example.org/customType]
+    item.setFormat(child.mediaType());
+    item.setSize(child.size());
+    item.setModified(child.modified());
+    return item;
+}).toList());
+return listing;                            // from a method with @Produces({"application/lws+json", ...})
+```
+
+With a context that defines `id`/`type` as `@id`/`@type`, the class terms, `items` with `"@container": "@set"`,
+`totalItems`/`size` without coercion and `modified` as `xsd:dateTime`, the writer produces:
+
+```json
+{"@context": ["https://www.w3.org/ns/lws/v1"], "id": "https://h/s/1/root/c/", "type": "Container", "totalItems": 2,
+ "items": [{"id": "https://h/s/1/root/c/a", "type": "DataResource", "format": "text/plain", "size": 47,
+            "modified": "2025-11-24T12:00:00Z"},
+           {"id": "https://h/s/1/root/c/b/", "type": ["DataResource", "http://example.org/customType"],
+            "format": "application/json", "size": 12, "modified": "2025-11-24T12:00:00Z"}]}
+```
+
+A single item stays an array (`@set`). An **empty** container has no `lws:items` triple, so the generated frame
+omits `items`; frame it yourself with `"items": {"@default": []}` (`RdfToJsonLdConverter.convert(model, frame)`) when
+the empty array is required. See
+[`ContainerListingSpikeTest`](../quarkus-rdf/src/test/java/org/hypersona/sdk/rdf/quarkus/ContainerListingSpikeTest.java).
+
 ## Components
 
 | Class | Description |
