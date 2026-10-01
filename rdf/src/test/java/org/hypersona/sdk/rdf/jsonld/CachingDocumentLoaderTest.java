@@ -69,6 +69,44 @@ class CachingDocumentLoaderTest {
                                       () -> loader.loadDocument(uri, null));
             assertThat(result, is(equalTo(error)));
         }
+
+        @Test
+        void shouldFailWithLoadingDocumentFailedWhenTargetThrowsCheckedException() throws JsonLdError {
+            // given
+            var uri = URI.create("uri");
+            var cause = new java.io.IOException("disk on fire");
+            when(target.loadDocument(any(), any())).thenAnswer(invocation -> { throw cause; });
+
+            // when / then
+            var result = assertThrows(JsonLdError.class, () -> loader.loadDocument(uri, null));
+            assertThat(result.getCode(), is(JsonLdErrorCode.LOADING_DOCUMENT_FAILED));
+            assertThat(result.getCause(), is(cause));
+            assertThat(result.getMessage().contains("uri"), is(true));
+        }
+
+        @Test
+        void shouldFailWithLoadingDocumentFailedWhenTargetThrowsRuntimeException() throws JsonLdError {
+            // given
+            var uri = URI.create("uri");
+            var cause = new IllegalStateException("boom");
+            when(target.loadDocument(any(), any())).thenThrow(cause);
+
+            // when / then
+            var result = assertThrows(JsonLdError.class, () -> loader.loadDocument(uri, null));
+            assertThat(result.getCode(), is(JsonLdErrorCode.LOADING_DOCUMENT_FAILED));
+            assertThat(result.getCause(), is(cause));
+        }
+
+        @Test
+        void shouldFailWithLoadingDocumentFailedWhenTargetReturnsNull() throws JsonLdError {
+            // given
+            var uri = URI.create("uri");
+            when(target.loadDocument(any(), any())).thenReturn(null);
+
+            // when / then
+            var result = assertThrows(JsonLdError.class, () -> loader.loadDocument(uri, null));
+            assertThat(result.getCode(), is(JsonLdErrorCode.LOADING_DOCUMENT_FAILED));
+        }
         
     }
 }
