@@ -4,10 +4,10 @@ The SDK provides classes for converting between RDF and JSON-LD, built on top of
 
 ## Converting JSON-LD to RDF
 
-Use [`JsonLdConverter`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/JsonLdConverter.java) to parse JSON-LD into an RDF4J model:
+Use [`JsonLdToRdfConverter`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/JsonLdToRdfConverter.java) to parse JSON-LD into an RDF4J model:
 
 ```java
-JsonLdConverter converter = new JsonLdConverter(documentLoader);
+JsonLdToRdfConverter converter = new JsonLdToRdfConverter(documentLoader);
 
 // From a JSON string
 Model model = converter.toRdf4jModel(jsonLdString);
@@ -35,6 +35,26 @@ JsonStructure jsonLd = converter.convert(modelWithId, context);
 JsonStructure jsonLd = converter.convert(model, frame);
 ```
 
+### Native JSON types
+
+By default typed literals stay JSON-LD value objects, e.g. `"size": {"@value": "47", "@type": "xsd:integer"}`
+(after compaction). Pass `useNativeTypes = true` to emit `xsd:integer`, `xsd:double` and `xsd:boolean` literals as
+JSON numbers and booleans (the JSON-LD 1.1 `useNativeTypes` flag of the RDF-to-JSON-LD algorithm):
+
+```java
+var converter = new RdfToJsonLdConverter(documentLoader, true);
+// or derive one from an existing converter
+var nativeConverter = converter.withNativeTypes(true);
+// -> "size": 47, "public": true, "ratio": 4.5
+```
+
+Only those three datatypes are converted, as the JSON-LD algorithm specifies. `xsd:int`, `xsd:long` and friends
+stay value objects, so mint counts as `xsd:integer` literals (for an `@Rdf` setter:
+`@Predicate(value = "...", datatype = "http://www.w3.org/2001/XMLSchema#integer")`). Converting back with
+`JsonLdToRdfConverter` turns JSON integers into `xsd:integer` and JSON doubles into `xsd:double`, so the round trip
+is lossless for those datatypes. Keep the term free of `@type` coercion in the context so the compacted value stays
+a bare number.
+
 ## Document Loaders
 
 Custom `DocumentLoader` implementations for controlling how JSON-LD contexts are resolved:
@@ -52,10 +72,14 @@ var loader = new CachingDocumentLoader(innerLoader);
 [`ResourceDocumentLoader`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ResourceDocumentLoader.java) maps context URIs to classpath resources, useful for bundling known contexts with your application:
 
 ```java
-var loader = new ResourceDocumentLoader(Map.of(
-    "https://www.w3.org/2018/credentials/v1", "contexts/credentials-v1.jsonld"
+var loader = ResourceDocumentLoader.fromClasspath("contexts", Map.of(
+    URI.create("https://www.w3.org/2018/credentials/v1"), "credentials-v1.jsonld"
 ));
 ```
+
+Unmapped URIs fail with `LOADING_DOCUMENT_FAILED`; nothing is fetched over the network. In a Quarkus application
+with `rdf-quarkus`, configure the same mapping with `quarkus.rdf.json-ld-contexts` instead (see
+[Quarkus REST Integration](quarkus-rest.md#bundled-json-ld-contexts)).
 
 ### WhitelistDocumentLoader
 
