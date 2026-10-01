@@ -1,0 +1,17 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "id": "@id",
+    "type": "@type",
+    "lws": "https://www.w3.org/ns/lws#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "Container": "lws:Container",
+    "DataResource": "lws:DataResource",
+    "items": {"@id": "lws:items", "@container": "@set"},
+    "totalItems": "lws:totalItems",
+    "size": "lws:size",
+    "modified": {"@id": "lws:modified", "@type": "xsd:dateTime"},
+    "format": "lws:format"
+  }
+}

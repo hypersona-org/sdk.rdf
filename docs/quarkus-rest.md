@@ -187,6 +187,27 @@ public class CustomContextResolver implements JsonLdContextResolver {
 
 Returning `null` from the resolver falls back to the annotation. This allows selective overrides per type.
 
+## Bundled JSON-LD Contexts
+
+The converters produced by `rdf-quarkus` never fetch contexts over the network. Map each context URL your `@Rdf`
+types (or incoming documents) use to a JSON-LD document on the classpath; the reader and the writer both resolve
+through this mapping:
+
+```properties
+quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
+quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/cid/v1"=contexts/cid-v1.jsonld
+```
+
+- Keys are quoted because URLs contain dots; values are classpath resource paths (a leading `/` is ignored), e.g.
+  `src/main/resources/contexts/lws-v1.jsonld`.
+- A configured resource that is not on the classpath fails at startup (`IllegalStateException` naming the key).
+- Any URL that is not mapped fails to load (`JsonLdException` while reading or writing). With no mapping at all, no
+  context can be loaded, which is the behaviour before this option existed.
+- Loaded documents are cached in memory.
+
+To use a different loader, produce your own `JsonLdToRdfConverter`, `RdfToJsonLdConverter` or `RdfBodyHandler`
+bean: the `rdf-quarkus` producers are `@DefaultBean`s and step aside.
+
 ## Components
 
 | Class | Description |
@@ -195,6 +216,6 @@ Returning `null` from the resolver falls back to the annotation. This allows sel
 | [`RdfMessageBodyWriter`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyWriter.java) | JAX-RS `MessageBodyWriter` — serializes `@Rdf` proxies into RDF content |
 | [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) | Core utility for format-agnostic RDF parsing and writing |
 | [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants, `MediaType` instances, and format conversion for all supported RDF formats |
-| [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `quarkus.rdf.json-ld-aliases` and `quarkus.rdf.json-ld-native-types` |
+| [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `quarkus.rdf.json-ld-aliases`, `quarkus.rdf.json-ld-native-types` and `quarkus.rdf.json-ld-contexts` |
 | [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) | CDI interface for overriding `@JsonLdContext` annotation at runtime |
 | [`RdfBodyException`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyException.java) | Runtime exception thrown when RDF parsing or writing fails |

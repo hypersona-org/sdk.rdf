@@ -19,21 +19,24 @@ class RdfQuarkusConfigTest {
 	}
 
 	@Test
-	void shouldDefaultToNoAliasesNoNativeTypes() {
+	void shouldDefaultToNoAliasesNoNativeTypesAndNoContexts() {
 		// when
 		var config = load(Map.of());
 
 		// then
 		assertThat(config.jsonLdAliases()).isEmpty();
 		assertThat(config.jsonLdNativeTypes()).isFalse();
+		assertThat(config.jsonLdContexts()).isEmpty();
 	}
 
 	@Test
-	void shouldReadAliasesAndNativeTypes() {
+	void shouldReadNativeTypesAndQuotedContextUrls() {
 		// given
 		var properties = Map.of(
 				"quarkus.rdf.json-ld-aliases", "application/lws+json,application/json",
-				"quarkus.rdf.json-ld-native-types", "true");
+				"quarkus.rdf.json-ld-native-types", "true",
+				"quarkus.rdf.json-ld-contexts.\"https://www.w3.org/ns/lws/v1\"", "contexts/lws-v1.jsonld",
+				"quarkus.rdf.json-ld-contexts.\"https://www.w3.org/ns/cid/v1\"", "contexts/cid-v1.jsonld");
 
 		// when
 		var config = load(properties);
@@ -41,5 +44,8 @@ class RdfQuarkusConfigTest {
 		// then
 		assertThat(config.jsonLdAliases()).hasValue(java.util.List.of("application/lws+json", "application/json"));
 		assertThat(config.jsonLdNativeTypes()).isTrue();
+		assertThat(config.jsonLdContexts()).containsExactlyInAnyOrderEntriesOf(Map.of(
+				"https://www.w3.org/ns/lws/v1", "contexts/lws-v1.jsonld",
+				"https://www.w3.org/ns/cid/v1", "contexts/cid-v1.jsonld"));
 	}
 }
