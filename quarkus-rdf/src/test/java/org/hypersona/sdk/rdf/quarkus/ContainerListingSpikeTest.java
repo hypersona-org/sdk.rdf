@@ -164,8 +164,8 @@ class ContainerListingSpikeTest {
 		}
 
 		/**
-		 * Known limitation: RDF cannot state an empty set, so the writer's generated frame omits {@code items} for an
-		 * empty container. A frame with {@code "items": {"@default": []}} restores it (next test).
+		 * RDF cannot state an empty set, so the writer's generated frame omits {@code items} for an empty container.
+		 * A {@link JsonLdFrameResolver} with {@code "items": {"@default": []}} restores it (see {@link FrameResolver}).
 		 */
 		@Test
 		void shouldOmitItemsForEmptyContainerWithGeneratedFrame() throws Exception {
@@ -294,6 +294,83 @@ class ContainerListingSpikeTest {
 			// then
 			var parsed = Rio.parse(new StringReader(body), RDFFormat.NQUADS);
 			assertThat(Models.isomorphic(parsed, model(listing))).isTrue();
+		}
+	}
+
+	/** Listings framed through a {@link JsonLdFrameResolver} that defaults {@code items} to an empty array. */
+	@Nested
+	class FrameResolver {
+
+		static final JsonLdFrameResolver LISTING_FRAME = (rdfType, model, context) -> {
+			if (rdfType != ContainerListing.class) {
+				return Optional.empty();
+			}
+			return Optional.of(Json.createObjectBuilder()
+					.add("@context", context.asJson())
+					.add("id", model.getIdResource().stringValue())
+					.add("type", "Container")
+					.add("items", Json.createObjectBuilder().add("@default", Json.createArrayBuilder()))
+					.build());
+		};
+
+		@SuppressWarnings("unchecked")
+		private final RdfMessageBodyWriter framedWriter = new RdfMessageBodyWriter(bodyHandler, noResolver(),
+				frameResolver(), config);
+
+		@SuppressWarnings("unchecked")
+		private static Instance<JsonLdFrameResolver> frameResolver() {
+			Instance<JsonLdFrameResolver> instance = mock(Instance.class);
+			when(instance.isUnsatisfied()).thenReturn(false);
+			when(instance.get()).thenReturn(LISTING_FRAME);
+			return instance;
+		}
+
+		private JsonObject writeFramed(Object entity) throws Exception {
+			var output = new ByteArrayOutputStream();
+			framedWriter.writeTo(entity, entity.getClass(), ContainerListing.class, new Annotation[0],
+					RdfMediaTypes.APPLICATION_LWS_JSON_TYPE, new MultivaluedHashMap<>(), output);
+			return json(output.toString(StandardCharsets.UTF_8));
+		}
+
+		@Test
+		void shouldWriteEmptyItemsArrayForEmptyContainer() throws Exception {
+			// when
+			var actual = writeFramed(listing());
+
+			// then
+			assertThat(actual).isEqualTo(json("""
+					{"@context": ["https://www.w3.org/ns/lws/v1"], "id": "https://h/s/1/root/c/", "type": "Container",
+					 "totalItems": 0, "items": []}"""));
+		}
+
+		@Test
+		void shouldWriteSameListingAsGeneratedFrame() throws Exception {
+			// given
+			var listing = twoItemListing();
+
+			// when
+			var framed = writeFramed(listing);
+
+			// then
+			assertThat(framed).isEqualTo(json(write(listing, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE)));
+			assertThat(framed.get("@context")).isEqualTo(Json.createArrayBuilder().add(LWS_CONTEXT).build());
+			assertThat(framed.get("totalItems")).isEqualTo(Json.createValue(2));
+			assertThat(framed.getJsonArray("items")).hasSize(2);
+		}
+
+		@Test
+		void shouldKeepSingleItemAsArray() throws Exception {
+			// given
+			var listing = listing(item(CONTAINER_ID + "a", 47, "text/plain", LWS + "DataResource"));
+
+			// when
+			var actual = writeFramed(listing);
+
+			// then
+			assertThat(actual.getJsonArray("items")).containsExactly(json("""
+					{"id": "https://h/s/1/root/c/a", "type": "DataResource", "format": "text/plain",
+					 "size": 47, "modified": "2025-11-24T12:00:00Z"}"""));
+			assertThat(actual.get("totalItems")).isEqualTo(Json.createValue(1));
 		}
 	}
 }

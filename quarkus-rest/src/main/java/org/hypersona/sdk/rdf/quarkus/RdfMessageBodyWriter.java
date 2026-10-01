@@ -3,6 +3,7 @@ package org.hypersona.sdk.rdf.quarkus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+import jakarta.json.JsonStructure;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -28,14 +29,24 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 
 	private final RdfBodyHandler bodyHandler;
 	private final Instance<JsonLdContextResolver> contextResolver;
+	private final Instance<JsonLdFrameResolver> frameResolver;
 	private final RdfQuarkusConfig config;
 
 	@Inject
 	public RdfMessageBodyWriter(RdfBodyHandler bodyHandler, Instance<JsonLdContextResolver> contextResolver,
-								RdfQuarkusConfig config) {
+								Instance<JsonLdFrameResolver> frameResolver, RdfQuarkusConfig config) {
 		this.bodyHandler = bodyHandler;
 		this.contextResolver = contextResolver;
+		this.frameResolver = frameResolver;
 		this.config = config;
+	}
+
+	/**
+	 * Creates a writer without a {@link JsonLdFrameResolver}: JSON-LD always uses the generated frame.
+	 */
+	public RdfMessageBodyWriter(RdfBodyHandler bodyHandler, Instance<JsonLdContextResolver> contextResolver,
+								RdfQuarkusConfig config) {
+		this(bodyHandler, contextResolver, null, config);
 	}
 
 	@Override
@@ -52,9 +63,25 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 
 		var rdfProxy = extractProxy(entity);
 		var contextUris = resolveContextUris(rdfInterface);
+		var isJsonLd = isJsonLdMediaType(mediaType);
 
+		if (isJsonLd) {
+			var frame = resolveFrame(rdfInterface, rdfProxy, contextUris);
+			if (frame.isPresent()) {
+				bodyHandler.writeFramedJsonLd(rdfProxy.getModel(), frame.get(), entityStream, config.jsonLdNativeTypes());
+				return;
+			}
+		}
 		bodyHandler.writeModel(rdfProxy.getModel(), rdfProxy.getIdResource(), entityStream, mediaType, contextUris,
-				isJsonLdMediaType(mediaType), config.jsonLdNativeTypes());
+				isJsonLd, config.jsonLdNativeTypes());
+	}
+
+	private Optional<JsonStructure> resolveFrame(Class<?> rdfInterface, RdfProxy rdfProxy, String[] contextUris) {
+		if (frameResolver == null || frameResolver.isUnsatisfied()) {
+			return Optional.empty();
+		}
+		var frame = frameResolver.get().resolveFrame(rdfInterface, rdfProxy, bodyHandler.buildContext(contextUris));
+		return frame == null ? Optional.empty() : frame;
 	}
 
 	private boolean isHandledMediaType(MediaType mediaType) {

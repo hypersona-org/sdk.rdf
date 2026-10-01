@@ -93,7 +93,8 @@ The client controls the format via HTTP content negotiation headers:
 1. Checks if the response object is a proxy with an `@Rdf`-annotated interface
 2. Extracts the backing `RdfProxy` via `RdfProxyAware.getProxy()` or `RdfProxy.fromProxy()`
 3. Serializes the model using the appropriate writer (RDF4J Rio or `RdfToJsonLdConverter`)
-4. For JSON-LD, resolves context URIs from the `@JsonLdContext` annotation (or the CDI override)
+4. For JSON-LD, resolves context URIs from the `@JsonLdContext` annotation (or the CDI override), and frames with a
+   `JsonLdFrameResolver` frame when one is provided
 
 ### Root Subject Resolution
 
@@ -187,6 +188,27 @@ public class CustomContextResolver implements JsonLdContextResolver {
 
 Returning `null` from the resolver falls back to the annotation. This allows selective overrides per type.
 
+## Custom JSON-LD Frames
+
+By default the writer frames JSON-LD with a generated frame: the root `@id` plus the resolved context. Implement
+[`JsonLdFrameResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdFrameResolver.java) as a
+CDI bean to supply your own frame for a type, e.g. to default a property that has no triples:
+
+```java
+public interface JsonLdFrameResolver {
+    Optional<JsonStructure> resolveFrame(Class<?> rdfType, ModelWithId model, RdfToJsonLdConverter.Context context);
+}
+```
+
+- It is optional and consulted for JSON-LD media types only (`application/ld+json` and the configured aliases).
+- `rdfType` is the entity's `@Rdf` interface, `model` its model and root subject, and `context` the resolved context
+  (`@JsonLdContext` or `JsonLdContextResolver`; an empty array when none). Put `context.asJson()` in the frame's
+  `@context`.
+- When it returns a frame, the model is framed with `RdfToJsonLdConverter.convert(model, frame)`. Native types still
+  follow `quarkus.rdf.json-ld-native-types`. Returning `Optional.empty()` keeps the generated frame.
+- Frame `@default` values are compacted like any value: an empty array survives only for a term with
+  `"@container": "@set"` (or `@list`).
+
 ## Bundled JSON-LD Contexts
 
 The converters produced by `rdf-quarkus` never fetch contexts over the network. Map each context URL your `@Rdf`
@@ -263,8 +285,35 @@ With a context that defines `id`/`type` as `@id`/`@type`, the class terms, `item
 ```
 
 A single item stays an array (`@set`). An **empty** container has no `lws:items` triple, so the generated frame
-omits `items`; frame it yourself with `"items": {"@default": []}` (`RdfToJsonLdConverter.convert(model, frame)`) when
-the empty array is required. See
+omits `items`. Add a frame resolver that defaults it to `[]`:
+
+```java
+@ApplicationScoped
+public class ContainerListingFrame implements JsonLdFrameResolver {
+    @Override
+    public Optional<JsonStructure> resolveFrame(Class<?> rdfType, ModelWithId model, RdfToJsonLdConverter.Context context) {
+        if (rdfType != ContainerListing.class) {
+            return Optional.empty();
+        }
+        return Optional.of(Json.createObjectBuilder()
+                .add("@context", context.asJson())                 // ["https://www.w3.org/ns/lws/v1"]
+                .add("id", model.getIdResource().stringValue())
+                .add("type", "Container")
+                .add("items", Json.createObjectBuilder().add("@default", Json.createArrayBuilder()))
+                .build());
+    }
+}
+```
+
+That frame is:
+
+```json
+{"@context": ["https://www.w3.org/ns/lws/v1"], "id": "https://h/s/1/root/c/", "type": "Container",
+ "items": {"@default": []}}
+```
+
+An empty container then gives `{"@context": [...], "id": "...", "type": "Container", "totalItems": 0, "items": []}`,
+and non-empty listings are identical to the generated-frame output above. See
 [`ContainerListingSpikeTest`](../quarkus-rdf/src/test/java/org/hypersona/sdk/rdf/quarkus/ContainerListingSpikeTest.java).
 
 ## Components
@@ -277,4 +326,5 @@ the empty array is required. See
 | [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants, `MediaType` instances, and format conversion for all supported RDF formats |
 | [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `quarkus.rdf.json-ld-aliases`, `quarkus.rdf.json-ld-native-types` and `quarkus.rdf.json-ld-contexts` |
 | [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) | CDI interface for overriding `@JsonLdContext` annotation at runtime |
+| [`JsonLdFrameResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdFrameResolver.java) | Optional CDI hook supplying a custom JSON-LD frame per `@Rdf` type |
 | [`RdfBodyException`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyException.java) | Runtime exception thrown when RDF parsing or writing fails |

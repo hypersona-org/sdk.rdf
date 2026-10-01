@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.quarkus;
 
+import jakarta.json.JsonStructure;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
@@ -73,6 +74,35 @@ public class RdfBodyHandler {
 		}
 	}
 
+	/**
+	 * Writes an RDF4J Model as JSON-LD framed with the given frame instead of the generated one.
+	 * When {@code nativeTypes} is {@code true}, {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean}
+	 * literals become JSON natives; when {@code false}, the converter's own setting applies.
+	 */
+	public void writeFramedJsonLd(Model model, JsonStructure frame, OutputStream output, boolean nativeTypes) {
+		try {
+			var converter = nativeTypes ? rdfToJsonLdConverter.withNativeTypes(true) : rdfToJsonLdConverter;
+			write(converter.convert(model, frame), output);
+		} catch (Exception e) {
+			throw new RdfBodyException("Failed to write JSON-LD content", e);
+		}
+	}
+
+	/**
+	 * Builds the JSON-LD context for the given context URIs: an array of the URIs in order, or an empty array
+	 * when there are none.
+	 */
+	public RdfToJsonLdConverter.Context buildContext(String[] contextUris) {
+		if (contextUris == null || contextUris.length == 0) {
+			return RdfToJsonLdConverter.JsonStructureContext.of(jakarta.json.Json.createArrayBuilder().build());
+		}
+		var builder = rdfToJsonLdConverter.contextBuilder();
+		for (var uri : contextUris) {
+			builder.addContext(uri);
+		}
+		return builder.build();
+	}
+
 	private Model parseJsonLd(InputStream input) {
 		try {
 			var json = new String(input.readAllBytes(), StandardCharsets.UTF_8);
@@ -87,23 +117,15 @@ public class RdfBodyHandler {
 		try {
 			var rdfProxy = new RdfProxy(model, subject);
 			var context = buildContext(contextUris);
-			var jsonStructure = converter.convert(rdfProxy, context);
-			var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
-			writer.write(jsonStructure.toString());
-			writer.flush();
+			write(converter.convert(rdfProxy, context), output);
 		} catch (Exception e) {
 			throw new RdfBodyException("Failed to write JSON-LD content", e);
 		}
 	}
 
-	private RdfToJsonLdConverter.Context buildContext(String[] contextUris) {
-		if (contextUris == null || contextUris.length == 0) {
-			return RdfToJsonLdConverter.JsonStructureContext.of(jakarta.json.Json.createArrayBuilder().build());
-		}
-		var builder = rdfToJsonLdConverter.contextBuilder();
-		for (var uri : contextUris) {
-			builder.addContext(uri);
-		}
-		return builder.build();
+	private static void write(JsonStructure json, OutputStream output) throws java.io.IOException {
+		var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
+		writer.write(json.toString());
+		writer.flush();
 	}
 }
