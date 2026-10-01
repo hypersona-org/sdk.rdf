@@ -216,9 +216,12 @@ types (or incoming documents) use to a JSON-LD document on the classpath; the re
 through this mapping:
 
 ```properties
-quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
-quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/cid/v1"=contexts/cid-v1.jsonld
+quarkus.rdf.json-ld-contexts."https\://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
+quarkus.rdf.json-ld-contexts."https\://www.w3.org/ns/cid/v1"=contexts/cid-v1.jsonld
 ```
+
+In `application.properties` the `:` inside a quoted key must be escaped (`https\://`); otherwise the
+properties format ends the key at the colon and the mapping points at a resource that does not exist.
 
 - Keys are quoted because URLs contain dots; values are classpath resource paths (a leading `/` is ignored), e.g.
   `src/main/resources/contexts/lws-v1.jsonld`.
@@ -238,7 +241,7 @@ A [Linked Web Storage](https://www.w3.org/TR/lws10-core/) container listing (§8
 ```properties
 quarkus.rdf.json-ld-aliases=application/lws+json,application/json
 quarkus.rdf.json-ld-native-types=true
-quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
+quarkus.rdf.json-ld-contexts."https\://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
 ```
 
 ```java

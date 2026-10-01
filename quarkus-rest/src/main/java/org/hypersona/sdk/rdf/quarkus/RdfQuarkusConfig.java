@@ -23,7 +23,7 @@ public interface RdfQuarkusConfig {
 
     /**
      * JSON-LD context documents bundled on the classpath, keyed by context URL
-     * ({@code quarkus.rdf.json-ld-contexts."https://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld}).
+     * ({@code quarkus.rdf.json-ld-contexts."https\://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld}).
      * Values are classpath resource paths. The {@code rdf-quarkus} producers resolve these URLs from the classpath
      * for both reading and writing; any other context URL fails to load, and nothing is fetched over the network.
      */
