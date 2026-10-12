@@ -82,6 +82,26 @@ public final class HsdVocabulary {
     /** A member value of an enumeration (repeatable). */
     public static final String MEMBER = NAMESPACE + "member";
 
+    // ── Package class and properties ─────────────────────────────────────
+
+    /** A distributable bundle of shapes and enumerations. */
+    public static final String PACKAGE         = NAMESPACE + "Package";
+
+    /** Short identifier for a package (slug). */
+    public static final String SLUG            = NAMESPACE + "slug";
+
+    /** Version string for a package. */
+    public static final String PACKAGE_VERSION = NAMESPACE + "packageVersion";
+
+    /** Links a package to the shapes and enumerations it contains. */
+    public static final String CONTAINS        = NAMESPACE + "contains";
+
+    /** Links a package to another package it depends on. */
+    public static final String DEPENDS_ON      = NAMESPACE + "dependsOn";
+
+    /** The owner URI for a package. */
+    public static final String PACKAGE_OWNER   = NAMESPACE + "packageOwner";
+
     // ── Standard RDF/RDFS properties used by the vocabulary ──────────────
 
     public static final String RDFS_LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
@@ -96,4 +116,5 @@ public final class HsdVocabulary {
     public static final String XSD_NON_NEGATIVE_INTEGER = XSD_NAMESPACE + "nonNegativeInteger";
     public static final String XSD_DATE_TIME = XSD_NAMESPACE + "dateTime";
     public static final String XSD_BOOLEAN = XSD_NAMESPACE + "boolean";
+    public static final String XSD_ANY_URI = XSD_NAMESPACE + "anyURI";
 }

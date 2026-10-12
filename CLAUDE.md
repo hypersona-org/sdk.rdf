@@ -102,7 +102,7 @@ Source root: `rdf-generator/src/main/java/org/hypersona/sdk/rdf/generator/`
 Code generation pipeline that reads RDF ontology files and produces Java interfaces, JSON-LD contexts, and JSON Schema documents:
 - **RdfGenerator** — orchestration facade: parses ontology, runs `JavaInterfaceGenerator`, `JsonLdContextGenerator`, and `JsonSchemaGenerator`, returns all generated file paths. Configured via `RdfGeneratorOptions` (record + builder); the older positional constructors remain as `@Deprecated` shims
 - **RdfGeneratorOptions** — record + builder bundling `packageName`, `generateJsonLdContexts`, `generateSetters`, `generateJsonSchema`
-- **OntologyParser** — reads `.ttl`/`.nq`/`.jsonld` files via RDF4J Rio, uses `RdfProxy` to bind `hsd:Shape` and `hsd:Enumeration` resources into proxy objects, returns `ParsedOntology`
+- **OntologyParser** — reads `.ttl`/`.nq`/`.jsonld` files via RDF4J Rio, uses `RdfProxy` to bind `hsd:Shape`, `hsd:Enumeration`, and `hsd:Package` resources into proxy objects, returns `ParsedOntology`. File-based parse paths thread `sourceFile` through to diagnostics. `parseAll` computes dangling-`contains` diagnostics by checking each package's `hsd:contains` IRIs against the merged shape/enumeration index
 - **JavaInterfaceGenerator** — uses JavaPoet to emit `@Rdf`-annotated interfaces from `HsdShape` proxies; handles XSD type mapping, cardinality (`T`/`Optional<T>`/`List<T>`), shape inheritance, enum references, and `@JsonLdContext` annotations. For properties declaring `hsd:oneOf`, it emits a synthetic sealed union (named `<Shape><Property>Value`, e.g. `CollectionItemsValue`) via raw-source templating (JavaPoet 1.13 cannot emit `sealed`/`permits`/`non-sealed`) and patches each permit interface to `non-sealed` via regex post-processing
 - **UnionPlan** — package-private helper computing the set of synthetic unions across an ontology and the membership of each shape
 - **JsonLdContextGenerator** — generates **type-scoped** `.context.jsonld` files (JSON-LD 1.1): each shape's property mappings nest under its short alias (`{"Person": {"@id": "...", "@context": {"name": "...", ...}}}`) so they activate only when `@type: <ShapeName>` is set. Nested shapes, URI, enum, and union properties use `@id`/`@type: @id` mappings. Shapes without a `targetClass` fall back to a flat property-mapping context. Synthetic unions are never emitted as their own context
@@ -118,7 +118,9 @@ Code generation pipeline that reads RDF ontology files and produces Java interfa
 - **HsdPropertyDef** — property with path IRI, datatype, cardinality (`minCount`/`maxCount`), URI/enumeration/nested-shape/union flags (`isUnion()` reflects `hsd:oneOf`)
 - **HsdEnumeration** — enumeration with members and base IRI
 - **HsdMember** — enumeration member
-- **ParsedOntology** — immutable record containing lists of shapes and enumerations with IRI-indexed lookup
+- **HsdPackage** — extends `HsdNamed`; package with `slug()`, `version()`, `contains()` (list of contained resource IRIs), `dependsOn()` (list of dependency package IRIs), and `owner()`. Parse-model only — no Java interface, JSON-LD context, or JSON Schema is emitted for packages
+- **OntologyDiagnostic** — 6-field record (`severity`, `code`, `message`, `subjectIri`, `targetIri`, `sourceFile`); `Severity` enum is `WARNING`/`ERROR`. The `DANGLING_CONTAINS` code is raised when a `hsd:contains` target IRI does not resolve to any known `hsd:Shape` or `hsd:Enumeration`
+- **ParsedOntology** — immutable record containing lists of shapes, enumerations, packages, and diagnostics with IRI-indexed lookup via `shapesByIri()`, `enumerationsByIri()`, and `packagesByIri()`
 
 ### Gradle plugin module (`rdf-generator-gradle/`)
 
