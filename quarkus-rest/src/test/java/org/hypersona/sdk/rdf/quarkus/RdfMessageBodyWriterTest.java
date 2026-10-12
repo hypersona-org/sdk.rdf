@@ -565,6 +565,19 @@ class RdfMessageBodyWriterTest {
 		}
 
 		@Test
+		void shouldRejectResolverReturningNull() {
+			// given: a resolver breaking its contract (it must return an Optional, never null)
+			JsonLdFrameResolver resolver = (rdfType, model, context) -> null;
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), frameResolverInstance(resolver),
+					defaultConfig());
+
+			// when / then
+			assertThatThrownBy(() -> write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE))
+					.isInstanceOf(NullPointerException.class)
+					.hasMessageContaining("JsonLdFrameResolver");
+		}
+
+		@Test
 		void shouldPassRdfTypeModelAndResolvedContextToResolver() throws Exception {
 			// given
 			var calls = new java.util.ArrayList<Object[]>();

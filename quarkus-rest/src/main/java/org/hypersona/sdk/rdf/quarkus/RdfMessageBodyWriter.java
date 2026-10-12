@@ -19,6 +19,7 @@ import java.io.OutputStream;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.Optional;
 
 @ApplicationScoped
@@ -80,8 +81,9 @@ public class RdfMessageBodyWriter implements MessageBodyWriter<Object> {
 		if (frameResolver == null || frameResolver.isUnsatisfied()) {
 			return Optional.empty();
 		}
-		var frame = frameResolver.get().resolveFrame(rdfInterface, rdfProxy, bodyHandler.buildContext(contextUris));
-		return frame == null ? Optional.empty() : frame;
+		return Objects.requireNonNull(
+				frameResolver.get().resolveFrame(rdfInterface, rdfProxy, bodyHandler.buildContext(contextUris)),
+				"JsonLdFrameResolver must return an Optional, never null");
 	}
 
 	private boolean isHandledMediaType(MediaType mediaType) {

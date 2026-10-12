@@ -27,7 +27,7 @@ public interface JsonLdFrameResolver {
 	 * @param context the resolved JSON-LD context (from {@link JsonLdContextResolver} or {@code @JsonLdContext});
 	 *                an empty array when none is set. Put {@code context.asJson()} in the frame's {@code @context}
 	 *                to compact with it
-	 * @return the frame to use, or empty to use the generated frame
+	 * @return the frame to use, or empty to use the generated frame; never {@code null}
 	 */
 	Optional<JsonStructure> resolveFrame(Class<?> rdfType, ModelWithId model, RdfToJsonLdConverter.Context context);
 }
