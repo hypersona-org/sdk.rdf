@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.6.0](https://github.com/thundr-be/sdk.rdf/compare/v3.5.0...v3.6.0) (2026-10-12)
+
+
+### Features
+
+* add hsd:Package vocabulary and parse-model support (THU-213) ([#101](https://github.com/thundr-be/sdk.rdf/issues/101)) ([670a880](https://github.com/thundr-be/sdk.rdf/commit/670a880a4a28f0e6a5bacf7b1d0a419941f0821c))
+* **proxy:** @Id methods return URI instead of String ([#92](https://github.com/thundr-be/sdk.rdf/issues/92)) ([661d181](https://github.com/thundr-be/sdk.rdf/commit/661d18192436e74860e5a10ed3f74b2cc78e9e12))
+* **proxy:** add RdfProxy.asStream for multi-instance reads ([#100](https://github.com/thundr-be/sdk.rdf/issues/100)) ([d990c4a](https://github.com/thundr-be/sdk.rdf/commit/d990c4aff52d3ab4462967321f6577d42a8c8450))
+* **rdf-generator:** emit JSON Schemas for HSD shapes ([#91](https://github.com/thundr-be/sdk.rdf/issues/91)) ([e764393](https://github.com/thundr-be/sdk.rdf/commit/e7643936d28161748dd896b3c6a9bad03e577203))
+* **rdf:** support xs:nonNegativeInteger with explicit @Predicate datatype ([#83](https://github.com/thundr-be/sdk.rdf/issues/83)) ([d393799](https://github.com/thundr-be/sdk.rdf/commit/d393799cc4212768f97b72eb8c9e9341353209da))
+
 ## [3.5.0](https://github.com/thundr-be/sdk.rdf/compare/v3.4.0...v3.5.0) (2026-04-27)
 
 
