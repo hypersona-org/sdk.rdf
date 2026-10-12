@@ -292,6 +292,22 @@ class RdfToJsonLdConverterTest {
     }
 
     @Test
+    void shouldKeepContextsInInsertionOrder() {
+      // given
+      var builder = converter.contextBuilder();
+      var uris = java.util.stream.IntStream.range(0, 20).mapToObj(i -> "https://example.org/ctx/" + i).toList();
+
+      // when
+      uris.forEach(builder::addContext);
+      var ctx = builder.build();
+
+      // then
+      var actual = ctx.asJson().asJsonArray().getValuesAs(jakarta.json.JsonString.class).stream()
+          .map(jakarta.json.JsonString::getString).toList();
+      assertThat(actual, is(equalTo(uris)));
+    }
+
+    @Test
     void buildsContextFromJavaUri() {
       var ctx = converter.contextBuilder()
           .addContext(java.net.URI.create("https://www.w3.org/ns/credentials/v2"))
@@ -327,6 +343,93 @@ class RdfToJsonLdConverterTest {
           """)).readArray();
 
       assertThat(result, is(equalTo(expected)));
+    }
+  }
+
+  @Nested
+  class NativeTypes {
+
+    private static final String XSD = "http://www.w3.org/2001/XMLSchema#";
+
+    private OrderedQuadDataset typedLiterals() {
+      var rdf = new OrderedQuadDataset();
+      rdf.add(quad("https://example.org/r/1", "urn:p:size", Literal.of("47", XSD + "integer"), null));
+      rdf.add(quad("https://example.org/r/1", "urn:p:flag", Literal.of("true", XSD + "boolean"), null));
+      rdf.add(quad("https://example.org/r/1", "urn:p:ratio", Literal.of("4.5E0", XSD + "double"), null));
+      rdf.add(quad("https://example.org/r/1", "urn:p:modified",
+          Literal.of("2025-11-24T12:00:00Z", XSD + "dateTime"), null));
+      return rdf;
+    }
+
+    @Test
+    void shouldKeepTypedLiteralsByDefault() {
+      // given
+      var rdf = typedLiterals();
+
+      // when
+      var result = converter.expanded(rdf);
+
+      // then
+      var node = result.getJsonObject(0);
+      assertThat(converter.isUseNativeTypes(), is(false));
+      assertThat(node.getJsonArray("urn:p:size").getJsonObject(0), is(equalTo(json("""
+          {"@value": "47", "@type": "http://www.w3.org/2001/XMLSchema#integer"}"""))));
+      assertThat(node.getJsonArray("urn:p:flag").getJsonObject(0), is(equalTo(json("""
+          {"@value": "true", "@type": "http://www.w3.org/2001/XMLSchema#boolean"}"""))));
+    }
+
+    @Test
+    void shouldEmitJsonNativesWhenNativeTypesEnabled() {
+      // given
+      var nativeConverter = new RdfToJsonLdConverter(null, true);
+
+      // when
+      var result = nativeConverter.expanded(typedLiterals());
+
+      // then
+      var node = result.getJsonObject(0);
+      assertThat(node.getJsonArray("urn:p:size").getJsonObject(0), is(equalTo(json("""
+          {"@value": 47}"""))));
+      assertThat(node.getJsonArray("urn:p:flag").getJsonObject(0), is(equalTo(json("""
+          {"@value": true}"""))));
+      assertThat(node.getJsonArray("urn:p:ratio").getJsonObject(0), is(equalTo(json("""
+          {"@value": 4.5}"""))));
+      assertThat(node.getJsonArray("urn:p:modified").getJsonObject(0), is(equalTo(json("""
+          {"@value": "2025-11-24T12:00:00Z", "@type": "http://www.w3.org/2001/XMLSchema#dateTime"}"""))));
+    }
+
+    @Test
+    void shouldFrameJsonNativesWhenNativeTypesEnabled() {
+      // given
+      var nativeConverter = converter.withNativeTypes(true);
+
+      // when
+      var result = nativeConverter.convert(typedLiterals(), "https://example.org/r/1",
+          JsonStructureContext.of(Json.createArrayBuilder().build()));
+
+      // then
+      assertThat(nativeConverter.isUseNativeTypes(), is(true));
+      assertThat(result.asJsonObject().get("urn:p:size"), is(equalTo(Json.createValue(47))));
+      assertThat(result.asJsonObject().get("urn:p:flag"), is(equalTo(jakarta.json.JsonValue.TRUE)));
+    }
+
+    @Test
+    void shouldKeepTypedLiteralsWhenNativeTypesSwitchedOff() {
+      // given
+      var nativeConverter = new RdfToJsonLdConverter(null, true);
+
+      // when
+      var switchedOff = nativeConverter.withNativeTypes(false);
+      var result = switchedOff.expanded(typedLiterals());
+
+      // then
+      assertThat(switchedOff.isUseNativeTypes(), is(false));
+      assertThat(result.getJsonObject(0).getJsonArray("urn:p:size").getJsonObject(0), is(equalTo(json("""
+          {"@value": "47", "@type": "http://www.w3.org/2001/XMLSchema#integer"}"""))));
+    }
+
+    private static jakarta.json.JsonObject json(String value) {
+      return Json.createReader(new StringReader(value)).readObject();
     }
   }
 

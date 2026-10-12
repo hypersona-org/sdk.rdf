@@ -303,6 +303,72 @@ class RdfMessageBodyWriterTest {
 	}
 
 	@Nested
+	class NativeTypes {
+
+		private static final String PRED_SIZE = "urn:test:size";
+
+		private Object createSizedProxy() {
+			var model = new ModelBuilder()
+					.subject(SUBJECT)
+					.add(VF.createIRI(PRED_SIZE), VF.createLiteral("47", org.eclipse.rdf4j.model.vocabulary.XSD.INTEGER))
+					.build();
+			return new RdfProxy(model, VF.createIRI(SUBJECT)).as(TestPerson.class);
+		}
+
+		private String write(RdfMessageBodyWriter w, MediaType mediaType) throws Exception {
+			var output = new ByteArrayOutputStream();
+			w.writeTo(createSizedProxy(), TestPerson.class, TestPerson.class,
+					new Annotation[0], mediaType, new MultivaluedHashMap<>(), output);
+			return output.toString(StandardCharsets.UTF_8);
+		}
+
+		@Test
+		void shouldKeepTypedLiteralWhenNativeTypesDisabled() throws Exception {
+			// given
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), defaultConfig());
+
+			// when
+			var json = parseJson(write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE));
+
+			// then
+			assertThat(json.getJsonObject(PRED_SIZE)).isEqualTo(parseJson("""
+					{"@value":"47","@type":"http://www.w3.org/2001/XMLSchema#integer"}
+					"""));
+		}
+
+		@Test
+		void shouldWriteJsonNumberWhenNativeTypesEnabled() throws Exception {
+			// given
+			var config = aliasConfig("application/lws+json");
+			when(config.jsonLdNativeTypes()).thenReturn(true);
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), config);
+
+			// when
+			var json = parseJson(write(w, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE));
+
+			// then
+			assertThat(json.get(PRED_SIZE)).isEqualTo(Json.createValue(47));
+		}
+
+		@Test
+		void shouldWriteJsonLdForLdJsonWithProfileParameter() throws Exception {
+			// given
+			var config = defaultConfig();
+			when(config.jsonLdNativeTypes()).thenReturn(true);
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), config);
+			var withProfile = MediaType.valueOf("application/ld+json; profile=\"https://www.w3.org/ns/lws/v1\"");
+
+			// when
+			var writeable = w.isWriteable(createSizedProxy().getClass(), TestPerson.class, new Annotation[0], withProfile);
+			var json = parseJson(write(w, withProfile));
+
+			// then
+			assertThat(writeable).isTrue();
+			assertThat(json.get(PRED_SIZE)).isEqualTo(Json.createValue(47));
+		}
+	}
+
+	@Nested
 	class ContextResolution {
 
 		private static final String SCHEMA_NAME = "http://schema.org/name";
@@ -456,6 +522,124 @@ class RdfMessageBodyWriterTest {
 					new MultivaluedHashMap<>(), output))
 					.isInstanceOf(IllegalStateException.class)
 					.hasMessageContaining("Cannot extract RdfProxy from entity");
+		}
+	}
+
+	@Nested
+	class FrameResolution {
+
+		private static final String PRED_EXTRA = "urn:test:extra";
+
+		@SuppressWarnings("unchecked")
+		private Instance<JsonLdFrameResolver> frameResolverInstance(JsonLdFrameResolver resolver) {
+			Instance<JsonLdFrameResolver> instance = mock(Instance.class);
+			when(instance.isUnsatisfied()).thenReturn(false);
+			when(instance.get()).thenReturn(resolver);
+			return instance;
+		}
+
+		private String write(RdfMessageBodyWriter w, MediaType mediaType) throws Exception {
+			var output = new ByteArrayOutputStream();
+			w.writeTo(createTestProxy(), TestPerson.class, TestPerson.class,
+					new Annotation[0], mediaType, new MultivaluedHashMap<>(), output);
+			return output.toString(StandardCharsets.UTF_8);
+		}
+
+		@Test
+		void shouldFrameWithResolvedFrameWhenPresent() throws Exception {
+			// given
+			JsonLdFrameResolver resolver = (rdfType, model, context) -> Optional.of(Json.createObjectBuilder()
+					.add("@id", SUBJECT)
+					.add(PRED_EXTRA, Json.createObjectBuilder().add("@default", "none"))
+					.build());
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), frameResolverInstance(resolver),
+					defaultConfig());
+
+			// when
+			var json = parseJson(write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE));
+
+			// then
+			assertThat(json.getString("@id")).isEqualTo(SUBJECT);
+			assertThat(json.getString(PRED_NAME)).isEqualTo("Alice");
+			assertThat(json.getString(PRED_EXTRA)).isEqualTo("none");
+		}
+
+		@Test
+		void shouldRejectResolverReturningNull() {
+			// given: a resolver breaking its contract (it must return an Optional, never null)
+			JsonLdFrameResolver resolver = (rdfType, model, context) -> null;
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), frameResolverInstance(resolver),
+					defaultConfig());
+
+			// when / then
+			assertThatThrownBy(() -> write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE))
+					.isInstanceOf(NullPointerException.class)
+					.hasMessageContaining("JsonLdFrameResolver");
+		}
+
+		@Test
+		void shouldPassRdfTypeModelAndResolvedContextToResolver() throws Exception {
+			// given
+			var calls = new java.util.ArrayList<Object[]>();
+			JsonLdFrameResolver resolver = (rdfType, model, context) -> {
+				calls.add(new Object[]{rdfType, model, context});
+				return Optional.empty();
+			};
+			JsonLdContextResolver contextResolver = rdfType -> new String[]{"urn:ctx:a", "urn:ctx:b"};
+			@SuppressWarnings("unchecked")
+			Instance<JsonLdContextResolver> contextInstance = mock(Instance.class);
+			when(contextInstance.isUnsatisfied()).thenReturn(false);
+			when(contextInstance.get()).thenReturn(contextResolver);
+			var w = new RdfMessageBodyWriter(bodyHandler, contextInstance, frameResolverInstance(resolver),
+					defaultConfig());
+
+			// when
+			try {
+				write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE);
+			} catch (RdfBodyException expected) {
+				// the urn:ctx contexts cannot be loaded; only the resolver arguments matter here
+			}
+
+			// then
+			assertThat(calls).hasSize(1);
+			assertThat(calls.getFirst()[0]).isEqualTo(TestPerson.class);
+			assertThat(((org.hypersona.sdk.rdf.ModelWithId) calls.getFirst()[1]).getIdResource())
+					.isEqualTo(VF.createIRI(SUBJECT));
+			assertThat(((RdfToJsonLdConverter.Context) calls.getFirst()[2]).asJson())
+					.isEqualTo(Json.createArrayBuilder().add("urn:ctx:a").add("urn:ctx:b").build());
+		}
+
+		@Test
+		void shouldUseGeneratedFrameWhenResolverReturnsEmpty() throws Exception {
+			// given
+			JsonLdFrameResolver resolver = (rdfType, model, context) -> Optional.empty();
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), frameResolverInstance(resolver),
+					defaultConfig());
+
+			// when
+			var json = parseJson(write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE));
+
+			// then
+			assertThat(json).isEqualTo(parseJson("""
+					{"@id":"urn:test:person1","urn:test:name":"Alice"}
+					"""));
+		}
+
+		@Test
+		void shouldNotConsultResolverForNonJsonLdFormats() throws Exception {
+			// given
+			JsonLdFrameResolver resolver = (rdfType, model, context) -> {
+				throw new AssertionError("frame resolver must not be called for Turtle");
+			};
+			var w = new RdfMessageBodyWriter(bodyHandler, noResolverInstance(), frameResolverInstance(resolver),
+					defaultConfig());
+
+			// when
+			var turtle = write(w, RdfMediaTypes.TEXT_TURTLE_TYPE);
+
+			// then
+			assertThatModel(parseRdf(turtle.getBytes(StandardCharsets.UTF_8), RDFFormat.TURTLE))
+					.hasSize(1).hasObjectLiteral("Alice");
 		}
 	}
 }

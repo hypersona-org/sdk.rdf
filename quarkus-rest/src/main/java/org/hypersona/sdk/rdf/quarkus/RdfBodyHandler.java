@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.quarkus;
 
+import jakarta.json.JsonStructure;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
@@ -50,8 +51,19 @@ public class RdfBodyHandler {
 	 */
 	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
 						   String[] contextUris, boolean isJsonLd) {
+		writeModel(model, subject, output, mediaType, contextUris, isJsonLd, false);
+	}
+
+	/**
+	 * Writes an RDF4J Model like {@link #writeModel(Model, Resource, OutputStream, MediaType, String[], boolean)}.
+	 * When {@code nativeTypes} is {@code true}, JSON-LD output emits {@code xsd:integer}, {@code xsd:double} and
+	 * {@code xsd:boolean} literals as JSON natives; when {@code false}, the converter's own setting applies.
+	 */
+	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
+						   String[] contextUris, boolean isJsonLd, boolean nativeTypes) {
 		if (isJsonLd) {
-			writeJsonLd(model, subject, output, contextUris);
+			var converter = nativeTypes ? rdfToJsonLdConverter.withNativeTypes(true) : rdfToJsonLdConverter;
+			writeJsonLd(converter, model, subject, output, contextUris);
 		} else {
 			var rdfFormat = RdfMediaTypes.toRdfFormat(mediaType);
 			try {
@@ -60,6 +72,35 @@ public class RdfBodyHandler {
 				throw new RdfBodyException("Failed to write RDF content as " + mediaType, e);
 			}
 		}
+	}
+
+	/**
+	 * Writes an RDF4J Model as JSON-LD framed with the given frame instead of the generated one.
+	 * When {@code nativeTypes} is {@code true}, {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean}
+	 * literals become JSON natives; when {@code false}, the converter's own setting applies.
+	 */
+	public void writeFramedJsonLd(Model model, JsonStructure frame, OutputStream output, boolean nativeTypes) {
+		try {
+			var converter = nativeTypes ? rdfToJsonLdConverter.withNativeTypes(true) : rdfToJsonLdConverter;
+			write(converter.convert(model, frame), output);
+		} catch (Exception e) {
+			throw new RdfBodyException("Failed to write JSON-LD content", e);
+		}
+	}
+
+	/**
+	 * Builds the JSON-LD context for the given context URIs: an array of the URIs in order, or an empty array
+	 * when there are none.
+	 */
+	public RdfToJsonLdConverter.Context buildContext(String[] contextUris) {
+		if (contextUris == null || contextUris.length == 0) {
+			return RdfToJsonLdConverter.JsonStructureContext.of(jakarta.json.Json.createArrayBuilder().build());
+		}
+		var builder = rdfToJsonLdConverter.contextBuilder();
+		for (var uri : contextUris) {
+			builder.addContext(uri);
+		}
+		return builder.build();
 	}
 
 	private Model parseJsonLd(InputStream input) {
@@ -71,27 +112,20 @@ public class RdfBodyHandler {
 		}
 	}
 
-	private void writeJsonLd(Model model, Resource subject, OutputStream output, String[] contextUris) {
+	private void writeJsonLd(RdfToJsonLdConverter converter, Model model, Resource subject, OutputStream output,
+							 String[] contextUris) {
 		try {
 			var rdfProxy = new RdfProxy(model, subject);
 			var context = buildContext(contextUris);
-			var jsonStructure = rdfToJsonLdConverter.convert(rdfProxy, context);
-			var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
-			writer.write(jsonStructure.toString());
-			writer.flush();
+			write(converter.convert(rdfProxy, context), output);
 		} catch (Exception e) {
 			throw new RdfBodyException("Failed to write JSON-LD content", e);
 		}
 	}
 
-	private RdfToJsonLdConverter.Context buildContext(String[] contextUris) {
-		if (contextUris == null || contextUris.length == 0) {
-			return RdfToJsonLdConverter.JsonStructureContext.of(jakarta.json.Json.createArrayBuilder().build());
-		}
-		var builder = rdfToJsonLdConverter.contextBuilder();
-		for (var uri : contextUris) {
-			builder.addContext(uri);
-		}
-		return builder.build();
+	private static void write(JsonStructure json, OutputStream output) throws java.io.IOException {
+		var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
+		writer.write(json.toString());
+		writer.flush();
 	}
 }

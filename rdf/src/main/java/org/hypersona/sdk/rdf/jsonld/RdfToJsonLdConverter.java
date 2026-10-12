@@ -23,7 +23,7 @@ import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 
 import java.net.URI;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -35,9 +35,44 @@ import java.util.stream.Stream;
 @Slf4j
 public class RdfToJsonLdConverter {
     private final DocumentLoader loader;
-    
+    private final boolean useNativeTypes;
+
+    /**
+     * Creates a converter that keeps typed literals as JSON-LD value objects
+     * (e.g. {@code {"@value": "47", "@type": "xsd:integer"}}).
+     */
     public RdfToJsonLdConverter(DocumentLoader loader) {
+        this(loader, false);
+    }
+
+    /**
+     * Creates a converter.
+     *
+     * @param loader         document loader used to resolve remote contexts while framing
+     *                       ({@code null} disables context loading entirely)
+     * @param useNativeTypes when {@code true}, {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean}
+     *                       literals are emitted as JSON numbers and booleans (the JSON-LD 1.1
+     *                       {@code useNativeTypes} option of the RDF-to-JSON-LD algorithm). Other datatypes,
+     *                       including {@code xsd:int} and {@code xsd:long}, are left untouched.
+     */
+    public RdfToJsonLdConverter(DocumentLoader loader, boolean useNativeTypes) {
         this.loader = loader;
+        this.useNativeTypes = useNativeTypes;
+    }
+
+    /**
+     * Returns whether {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean} literals become JSON natives.
+     */
+    public boolean isUseNativeTypes() {
+        return useNativeTypes;
+    }
+
+    /**
+     * Returns a converter with the same document loader and the given native-types setting.
+     * Returns {@code this} when the setting is unchanged.
+     */
+    public RdfToJsonLdConverter withNativeTypes(boolean nativeTypes) {
+        return nativeTypes == useNativeTypes ? this : new RdfToJsonLdConverter(loader, nativeTypes);
     }
     
     public JsonStructure convert(RdfDataset rdf, Resource id, Context context) {
@@ -92,7 +127,7 @@ public class RdfToJsonLdConverter {
     
     private JsonArray fromRdf(RdfDataset rdf) {
         try {
-          var quadsToJsonld = JsonLd.fromRdf();
+          var quadsToJsonld = JsonLd.fromRdf().useNativeTypes(useNativeTypes);
           QuadEmitter.create(quadsToJsonld).emit(rdf);
           return quadsToJsonld.toJsonLd();
         } catch (RdfConsumerException | JsonLdError e) {
@@ -162,7 +197,8 @@ public class RdfToJsonLdConverter {
      * Context builder that creates a context that is a list or uri's
      */
     public static class SimpleContextBuilder {
-        private final Set<String> contexts = new HashSet<>();
+        // Insertion order matters: later JSON-LD contexts override (or are blocked by protected) earlier terms.
+        private final Set<String> contexts = new LinkedHashSet<>();
         
     	public SimpleContextBuilder addContext(String uri) {
     	    contexts.add(uri);
