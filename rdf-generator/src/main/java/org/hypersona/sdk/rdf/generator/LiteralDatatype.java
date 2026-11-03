@@ -18,9 +18,7 @@ import java.util.Set;
  *
  * <p>The rows follow Titanium 1.7: with native types on, framing turns only {@code xsd:boolean},
  * {@code xsd:integer}, {@code xsd:int}, {@code xsd:long}, {@code xsd:double} and {@code xsd:float} literals
- * into JSON natives, and those no longer compact under a coerced term. Every other datatype is coerced and
- * travels as its lexical form in a JSON string. A datatype without a row gets {@link #of}'s fallback: a
- * coerced string accepted only as a literal of that exact datatype.
+ * into JSON natives, so those cannot be coerced.
  *
  * @param iri      the datatype IRI
  * @param json     how JSON carries a value
@@ -35,19 +33,19 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
 
     /** How a value travels in JSON, both when a client writes it and when a stored literal is framed. */
     public enum JsonForm {
-        /** A JSON string, with no coercion. */
+        /** A JSON string. */
         TEXT(false),
-        /** A {@code {"@value", "@language"}} object, with no coercion. */
+        /** A {@code {"@value", "@language"}} object. */
         TAGGED_TEXT(false),
-        /** A JSON boolean, with no coercion. */
+        /** A JSON boolean. */
         BOOLEAN(false),
-        /** A JSON integer, with no coercion. JSON parses to {@code xsd:integer}. */
+        /** A JSON integer. JSON parses to {@code xsd:integer}. */
         INTEGER(false),
-        /** A JSON number, with no coercion. JSON parses to {@code xsd:double}, or {@code xsd:integer} without a fraction. */
+        /** A JSON number. JSON parses to {@code xsd:double}, or {@code xsd:integer} without a fraction. */
         NUMBER(false),
         /** The lexical form in a JSON string, coerced to the datatype. */
         LEXICAL(true),
-        /** A JSON integer or the lexical form in a JSON string when written, coerced, and the lexical form when framed. */
+        /** Written as a JSON integer or a lexical string, framed as the lexical string. Coerced. */
         LEXICAL_INTEGER(true);
 
         private final boolean coerced;
@@ -63,7 +61,7 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
     private static final String SIGNED = "^[+-]?[0-9]+$";
     private static final String UNSIGNED = "^\\+?[0-9]+$";
 
-    private static final Map<IRI, LiteralDatatype> TABLE = table(
+    private static final Map<IRI, LiteralDatatype> TABLE = indexByIri(
             new LiteralDatatype(XSD.STRING, JsonForm.TEXT, Optional.empty(), Optional.empty(),
                     Optional.empty(), Optional.empty(), Set.of(XSD.STRING)),
             new LiteralDatatype(RDF.LANGSTRING, JsonForm.TAGGED_TEXT, Optional.empty(), Optional.empty(),
@@ -94,7 +92,6 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
         return row != null ? row : lexical(iri, null, null);
     }
 
-    /** Returns every row of the table, in a stable order. */
     public static Collection<LiteralDatatype> table() {
         return TABLE.values();
     }
@@ -129,7 +126,7 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
                 Optional.ofNullable(maximum), Optional.of(pattern), Optional.empty(), Set.of(iri));
     }
 
-    private static Map<IRI, LiteralDatatype> table(LiteralDatatype... rows) {
+    private static Map<IRI, LiteralDatatype> indexByIri(LiteralDatatype... rows) {
         var table = new LinkedHashMap<IRI, LiteralDatatype>();
         for (var row : rows) {
             table.put(row.iri(), row);

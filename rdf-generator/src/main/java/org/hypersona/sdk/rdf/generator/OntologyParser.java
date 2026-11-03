@@ -133,8 +133,7 @@ public class OntologyParser {
 
     /**
      * Binds each property over the whole model. {@link HsdShape#properties()} copies a sub-model per
-     * property that follows every reachable shape, so on connected packages each read grew with the
-     * package and was repeated by every generator.
+     * property that follows every reachable shape, so on connected packages each read grows with the package.
      */
     private List<HsdPropertyDef> properties(Model model, Resource shape) {
         return model.filter(shape, VF.createIRI(HsdVocabulary.PROPERTY), null).objects().stream()

@@ -5,8 +5,8 @@ import org.eclipse.rdf4j.model.util.Values;
 import java.util.List;
 
 /**
- * Maps an XSD datatype IRI to the {@link JsonSchema} fragment its {@link LiteralDatatype} row describes.
- * A {@code null} datatype maps to a plain {@code "string"} schema.
+ * Maps an XSD datatype IRI to its {@link LiteralDatatype} row's {@link JsonSchema}. A {@code null} datatype maps
+ * to a plain {@code "string"} schema.
  */
 final class XsdToJsonSchemaType {
 

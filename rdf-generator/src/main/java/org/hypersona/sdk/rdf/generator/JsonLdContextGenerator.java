@@ -90,9 +90,6 @@ public class JsonLdContextGenerator {
         return generatedFiles;
     }
 
-    /**
-     * A shape's term definitions, inherited ones included, and the shapes its properties embed.
-     */
     private record ShapeTerms(String name, Optional<String> targetClass, Map<String, Object> mappings,
                               List<String> nested) {}
 
