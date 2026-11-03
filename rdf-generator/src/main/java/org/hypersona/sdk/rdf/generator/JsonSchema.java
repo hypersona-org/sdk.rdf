@@ -31,6 +31,7 @@ public class JsonSchema {
     Object constValue;
     Object defaultValue;
     List<String> enumValues;
+    JsonSchema not;
 
     BigInteger minimum;
     BigInteger maximum;
@@ -56,6 +57,9 @@ public class JsonSchema {
         add(json, "default", defaultValue);
         if (enumValues != null) {
             json.add("enum", BUILDERS.createArrayBuilder(enumValues));
+        }
+        if (not != null) {
+            json.add("not", not.toJson());
         }
         add(json, "minimum", minimum);
         add(json, "maximum", maximum);
