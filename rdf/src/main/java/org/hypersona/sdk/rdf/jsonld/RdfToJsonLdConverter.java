@@ -52,10 +52,14 @@ public class RdfToJsonLdConverter {
      *
      * @param loader         document loader used to resolve remote contexts while framing
      *                       ({@code null} disables context loading entirely)
-     * @param useNativeTypes when {@code true}, {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean}
-     *                       literals are emitted as JSON numbers and booleans (the JSON-LD 1.1
-     *                       {@code useNativeTypes} option of the RDF-to-JSON-LD algorithm). Other datatypes,
-     *                       including {@code xsd:int} and {@code xsd:long}, are left untouched.
+     * @param useNativeTypes when {@code true}, {@code xsd:integer}, {@code xsd:int}, {@code xsd:long},
+     *                       {@code xsd:double}, {@code xsd:float} and {@code xsd:boolean} literals are emitted as
+     *                       JSON numbers and booleans (the JSON-LD 1.1 {@code useNativeTypes} option of the
+     *                       RDF-to-JSON-LD algorithm, as Titanium implements it). Titanium throws
+     *                       {@link NumberFormatException} on an integer label outside the {@code xsd:long} range
+     *                       and on a double that is not finite. It keeps an {@code xsd:boolean} label other than
+     *                       {@code true} or {@code false}, ignoring case, as a typed value object. Literals of
+     *                       other datatypes, except {@code xsd:string}, stay typed value objects.
      */
     public RdfToJsonLdConverter(DocumentLoader loader, boolean useNativeTypes) {
         this.loader = loader;
@@ -63,7 +67,8 @@ public class RdfToJsonLdConverter {
     }
 
     /**
-     * Returns whether {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean} literals become JSON natives.
+     * Returns whether {@code xsd:integer}, {@code xsd:int}, {@code xsd:long}, {@code xsd:double}, {@code xsd:float}
+     * and {@code xsd:boolean} literals become JSON natives.
      */
     public boolean isUseNativeTypes() {
         return useNativeTypes;
