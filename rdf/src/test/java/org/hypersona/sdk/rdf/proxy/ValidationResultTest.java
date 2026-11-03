@@ -321,6 +321,33 @@ class ValidationResultTest {
         }
 
         @Test
+        void proxyErrorsCarryNoShapeLocation() {
+            var error = new ValidationError("a", "missing a", ErrorKind.MISSING, null);
+
+            assertThat(error.property()).isNull();
+            assertThat(error.focus()).isNull();
+            assertThat(error.value()).isNull();
+        }
+
+        @Test
+        void withPathPrefixKeepsShapeLocation() {
+            var vf = org.eclipse.rdf4j.model.impl.SimpleValueFactory.getInstance();
+            var property = vf.createIRI("urn:shape:Todo_name");
+            var focus = vf.createIRI("urn:todo:1");
+            var value = vf.createLiteral("two");
+            var result = ValidationResult.invalid(List.of(new ValidationError(
+                    "name", "expected at most 1 value, found 2", ErrorKind.CARDINALITY, null, property, focus, value)));
+
+            var error = result.withPathPrefix("checklist.").errors().getFirst();
+
+            assertThat(error.path()).isEqualTo("checklist.name");
+            assertThat(error.kind()).isEqualTo(ErrorKind.CARDINALITY);
+            assertThat(error.property()).isEqualTo(property);
+            assertThat(error.focus()).isEqualTo(focus);
+            assertThat(error.value()).isEqualTo(value);
+        }
+
+        @Test
         void mergeCombinesErrorsFromBothResults() {
             var first = ValidationResult.invalid(List.of(
                     new ValidationError("a", "missing a", ErrorKind.MISSING, null)));

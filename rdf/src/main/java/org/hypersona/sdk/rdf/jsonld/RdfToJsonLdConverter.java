@@ -5,7 +5,9 @@ import com.apicatalog.jsonld.JsonLdError;
 import com.apicatalog.jsonld.document.Document;
 import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.jsonld.serialization.QuadsToJsonld;
 import com.apicatalog.rdf.api.RdfConsumerException;
+import com.apicatalog.rdf.api.RdfQuadConsumer;
 import com.apicatalog.rdf.model.RdfDataset;
 import com.apicatalog.rdf.model.RdfResource;
 import com.apicatalog.rdf.model.RdfTriple;
@@ -50,19 +52,21 @@ public class RdfToJsonLdConverter {
      *
      * @param loader         document loader used to resolve remote contexts while framing
      *                       ({@code null} disables context loading entirely)
-     * @param useNativeTypes when {@code true}, {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean}
-     *                       literals are emitted as JSON numbers and booleans (the JSON-LD 1.1
-     *                       {@code useNativeTypes} option of the RDF-to-JSON-LD algorithm). Other datatypes,
-     *                       including {@code xsd:int} and {@code xsd:long}, are left untouched.
+     * @param useNativeTypes when {@code true}, {@code xsd:integer}, {@code xsd:int}, {@code xsd:long},
+     *                       {@code xsd:double}, {@code xsd:float} and {@code xsd:boolean} literals are emitted as
+     *                       JSON numbers and booleans (the JSON-LD 1.1 {@code useNativeTypes} option as Titanium
+     *                       1.7 implements it). Conversion then throws an unwrapped {@link NumberFormatException}
+     *                       on an integer label {@link Long#parseLong} cannot read, on a double label
+     *                       {@link Double#parseDouble} cannot read, and on a non-finite double. An
+     *                       {@code xsd:boolean} label other than {@code true} or {@code false}, ignoring case,
+     *                       stays a typed value object, as do literals of every other datatype except
+     *                       {@code xsd:string}.
      */
     public RdfToJsonLdConverter(DocumentLoader loader, boolean useNativeTypes) {
         this.loader = loader;
         this.useNativeTypes = useNativeTypes;
     }
 
-    /**
-     * Returns whether {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean} literals become JSON natives.
-     */
     public boolean isUseNativeTypes() {
         return useNativeTypes;
     }
@@ -127,7 +131,7 @@ public class RdfToJsonLdConverter {
     
     private JsonArray fromRdf(RdfDataset rdf) {
         try {
-          var quadsToJsonld = JsonLd.fromRdf().useNativeTypes(useNativeTypes);
+          var quadsToJsonld = new LanguagePreservingQuadsToJsonld().useNativeTypes(useNativeTypes);
           QuadEmitter.create(quadsToJsonld).emit(rdf);
           return quadsToJsonld.toJsonLd();
         } catch (RdfConsumerException | JsonLdError e) {
@@ -168,6 +172,27 @@ public class RdfToJsonLdConverter {
     
     private boolean isGraphTriple(RdfTriple triple, RdfDataset rdf) {
         return rdf.graphNames().contains(triple.object());
+    }
+
+    /**
+     * Titanium 1.7.0 applies its native-types conversion to every literal with a datatype, and a
+     * language-tagged string arrives typed {@code rdf:langString}, so its {@code @language} is lost.
+     */
+    private static final class LanguagePreservingQuadsToJsonld extends QuadsToJsonld {
+
+        @Override
+        public RdfQuadConsumer quad(String subject, String predicate, String object, String datatype,
+                                    String language, String direction, String graph) throws RdfConsumerException {
+            if (language == null || !useNativeTypes) {
+                return super.quad(subject, predicate, object, datatype, language, direction, graph);
+            }
+            useNativeTypes = false;
+            try {
+                return super.quad(subject, predicate, object, datatype, language, direction, graph);
+            } finally {
+                useNativeTypes = true;
+            }
+        }
     }
 
     public interface Context {

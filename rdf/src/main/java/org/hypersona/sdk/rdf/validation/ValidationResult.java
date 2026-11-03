@@ -50,7 +50,7 @@ public final class ValidationResult implements Serializable {
 
     public ValidationResult withPathPrefix(String prefix) {
         var prefixed = errors.stream()
-                .map(e -> new ValidationError(prefix + e.path(), e.message(), e.kind(), e.cause()))
+                .map(e -> e.withPath(prefix + e.path()))
                 .toList();
         return new ValidationResult(prefixed);
     }
