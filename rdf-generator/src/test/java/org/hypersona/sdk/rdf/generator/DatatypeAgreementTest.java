@@ -211,6 +211,7 @@ class DatatypeAgreementTest {
             "double  | NaN                  | double  | finite number",
             "double  | 1e400                | double  | finite number",
             "float   | INF                  | float   | finite number",
+            "float   | 1e308                | double  | Not a valid http://www.w3.org/2001/XMLSchema#float",
             "boolean | 1                    | boolean | true or false",
             "boolean | 0                    | boolean | true or false",
             "dateTime | 2026-11-05T10:00:00 | dateTime | does not match",

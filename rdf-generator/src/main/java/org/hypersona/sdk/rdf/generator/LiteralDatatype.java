@@ -66,7 +66,8 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
     private static final String SIGNED = "^[+-]?[0-9]+$";
     private static final String UNSIGNED = "^\\+?[0-9]+$";
     private static final String RFC_3339 =
-            "^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$";
+            "^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?"
+                    + "(Z|\\+[0-9]{2}:[0-9]{2}|-(0[1-9]|[1-9][0-9]):[0-9]{2}|-00:(0[1-9]|[1-9][0-9]))$";
 
     private static final Map<IRI, LiteralDatatype> TABLE = indexByIri(
             new LiteralDatatype(XSD.STRING, JsonForm.TEXT, Optional.empty(), Optional.empty(),
