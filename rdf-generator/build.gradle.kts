@@ -24,8 +24,9 @@ dependencies {
     // JavaPoet for type-safe Java source generation
     implementation(libs.javapoet)
 
-    // Core rdf module — used at build time for RdfReader-based ontology parsing
-    implementation(project(":rdf"))
+    // Core rdf module: ontology parsing, and the Model, IRI, JsonObject and ValidationResult
+    // types that the runtime artefact and ShapeValidator signatures expose
+    api(project(":rdf"))
 
     // Test dependencies
     testImplementation(libs.junit.jupiter.engine)

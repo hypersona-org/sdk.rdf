@@ -312,14 +312,31 @@ Contexts are JSON-LD 1.1 **type-scoped** — each shape's property mappings are 
     "Person": {
       "@id": "https://example.org/ontology#Person",
       "@context": {
+        "xsd": "http://www.w3.org/2001/XMLSchema#",
         "name": "https://example.org/ontology#name",
-        "age": "https://example.org/ontology#age",
+        "age": { "@id": "https://example.org/ontology#age", "@type": "xsd:integer" },
         "emails": "https://example.org/ontology#email"
       }
     }
   }
 }
 ```
+
+The mappings follow these rules:
+
+- A literal property whose `hsd:datatype` is not `xsd:string` is coerced to that datatype, so `"age": "42"` becomes `"42"^^xsd:integer`. The context defines the `xsd` prefix only when a coercion uses it.
+- A shape's mappings include every property it inherits through `hsd:extends`, so a document typed `UrgentTodo` needs only the `UrgentTodo` context. A property the child redefines replaces the parent's mapping.
+- An enumeration property maps each member's short name to the member IRI through a property-scoped context, so `"status": "OPEN"` becomes the member IRI. A full member IRI still works:
+
+  ```json
+  "status": {
+    "@id": "https://schema.org/actionStatus",
+    "@type": "@vocab",
+    "@context": { "OPEN": "https://example.org/todo#status_open", "DONE": "https://example.org/todo#status_done" }
+  }
+  ```
+
+- Nested-shape, `hsd:uri`, and `hsd:oneOf` properties map with `"@type": "@id"`.
 
 A shape without `hsd:targetClass` falls back to a flat property-mapping context (no type scope).
 
@@ -353,10 +370,30 @@ When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted p
 - **`@context` unconstrained** — JSON-LD permits `@context` as a string IRI, an inline object, an array, or `null`. The schema leaves the value-shape open and only carries a `default` derived from the shape's `hsd:jsonLdContext` declarations (single string when one is declared, array when multiple).
 - **`$id` is the schema's own filename** — relative URI matching the file (`Person.schema.json`), not the entity's `targetClass` IRI. This lets `$ref` resolution work and avoids confusion with the entity's `@id`.
 - **Nested-shape and union references accept either an IRI string or an embedded object** — modelled as a `oneOf` between `{ type: "string", format: "uri" }` and a `$ref` to the embedded type's schema, matching JSON-LD's compact form where an entity can appear by IRI or inline.
-- **Enum schemas** are URI-formatted strings constrained to the member IRIs.
+- **Enum schemas** are URI-formatted strings constrained to the member IRIs. In a self-contained schema (see [Runtime artefacts](#runtime-artefacts)) an enumeration also accepts its members' short names, because the generated context maps them to the member IRIs.
 - **Synthetic unions** (from `hsd:oneOf`) get their own `<Shape><Property>Value.schema.json` document — a `oneOf` over each member shape's schema. Same naming convention as the synthetic Java sealed interface.
 - **Inherited properties** (`hsd:extends`) flatten into the child schema, mirroring the Java interface's superinterface chain.
 - **Unresolved references fall back to `{ type: "string", format: "uri" }`** — consistent across nested-shape, enumeration, and union reference failures (the missing referent could only have been an IRI).
+
+## Runtime artefacts
+
+An application that loads `hsd:` packages at runtime gets the same artefacts in memory, with no files:
+
+```java
+ParsedOntology ontology = new OntologyParser().parse(in, RDFFormat.TURTLE, baseIri);
+
+Map<IRI, JsonObject> contexts = new JsonLdContextGenerator().contexts(ontology);
+Map<IRI, JsonObject> schemas = new JsonSchemaGenerator().schemas(ontology, Bundling.SELF_CONTAINED);
+
+JsonObject todoSchema = schemas.get(Values.iri("https://example.org/todo#TodoShape"));
+```
+
+- `contexts` returns one `{"@context": ...}` document per shape, keyed by the shape IRI. It is the content that `generate(ontology, dir)` writes to `<Shape>.context.jsonld`.
+- `schemas` returns one schema per shape and per enumeration, keyed by the shape or enumeration IRI. Synthetic unions have no IRI, so they have no entry of their own.
+- `Bundling.FILE_REFS` returns the schemas that `generate(ontology, dir)` writes, with `"$ref": "<Name>.schema.json"`.
+- `Bundling.SELF_CONTAINED` copies every schema that a schema references, directly or indirectly, under its own `$defs` and rewrites each `$ref` to `#/$defs/<Name>`. One schema then stands alone, for example as the `inputSchema` of an MCP tool. Its enumerations accept member short names as well as member IRIs.
+
+Both generators build JSON as `jakarta.json` trees. They run with the jackson-annotations 2.21 that Quarkus 3.40 applications enforce. The `jacksonAnnotationsFloorTest` task checks this on every build.
 
 ## Architecture
 
@@ -369,8 +406,10 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── JsonSchemaGenerator           ParsedOntology → JSON Schema documents (orchestrator)
 │   ├── ShapeSchemaWriter         Per-shape schema (framing + property dispatch + inheritance walk)
 │   ├── EnumSchemaWriter          Per-enumeration schema (URI-string with member-IRI enum)
-│   └── UnionSchemaWriter         Per-synthetic-union schema (oneOf over member refs)
-├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder, Jackson serialised)
+│   ├── UnionSchemaWriter         Per-synthetic-union schema (oneOf over member refs)
+│   └── SchemaBundler             Inlines referenced schemas under $defs for Bundling.SELF_CONTAINED
+├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder) with a jakarta.json tree form
+├── PrettyJson                    Writes generated JSON files with Jackson's pretty printer
 ├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment
 ├── UnionPlan                     Computes synthetic sealed unions for hsd:oneOf properties
 ├── RdfGenerator                  Facade orchestrating the full pipeline

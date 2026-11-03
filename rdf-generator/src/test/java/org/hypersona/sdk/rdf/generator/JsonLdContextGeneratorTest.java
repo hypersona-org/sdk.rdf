@@ -1,7 +1,9 @@
 package org.hypersona.sdk.rdf.generator;
 
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
+import org.eclipse.rdf4j.model.util.Values;
 import org.eclipse.rdf4j.rio.RDFFormat;
-import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,7 +12,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,79 +35,83 @@ class JsonLdContextGeneratorTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void contextIsTypeScopedUnderShapeShortName() {
-        var context = generator.buildContext(findShape("Person"));
+        var context = context(ontology, "Person");
 
         assertThat(context).containsOnlyKeys("Person");
-        var personScope = (Map<String, Object>) context.get("Person");
-        assertThat(personScope).containsEntry("@id", "https://example.org/ontology#Person");
+        var personScope = context.getJsonObject("Person");
+        assertThat(personScope.getString("@id")).isEqualTo("https://example.org/ontology#Person");
         assertThat(personScope).containsKey("@context");
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void typeScopedContextHoldsPropertyMappings() {
-        var personScope = (Map<String, Object>) generator.buildContext(findShape("Person")).get("Person");
-        var inner = (Map<String, Object>) personScope.get("@context");
+        var inner = scope(ontology, "Person");
 
-        assertThat(inner)
-                .containsEntry("name", "https://example.org/ontology#name")
-                .containsEntry("age", "https://example.org/ontology#age")
-                .containsEntry("emails", "https://example.org/ontology#email");
+        assertThat(inner.getString("name")).isEqualTo("https://example.org/ontology#name");
+        assertThat(inner.getString("emails")).isEqualTo("https://example.org/ontology#email");
     }
 
     @Test
-    @SuppressWarnings("unchecked")
+    void nonStringLiteralPropertyIsCoercedToItsDatatype() {
+        var inner = scope(ontology, "Person");
+
+        assertThat(inner.getString("xsd")).isEqualTo("http://www.w3.org/2001/XMLSchema#");
+        assertThat(inner.getJsonObject("age")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#age", "@type": "xsd:integer"}"""));
+    }
+
+    @Test
+    void contextWithoutCoercionsHasNoXsdPrefix() {
+        assertThat(scope(ontology, "Address")).doesNotContainKey("xsd");
+    }
+
+    @Test
     void nestedShapePropertyUsesIdType() {
-        var personScope = (Map<String, Object>) generator.buildContext(findShape("Person")).get("Person");
-        var inner = (Map<String, Object>) personScope.get("@context");
-
-        var addressDef = (Map<String, String>) inner.get("address");
-        assertThat(addressDef)
-                .containsEntry("@id", "https://example.org/ontology#address")
-                .containsEntry("@type", "@id");
+        assertThat(scope(ontology, "Person").getJsonObject("address")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#address", "@type": "@id"}"""));
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void uriPropertyUsesIdType() {
-        var personScope = (Map<String, Object>) generator.buildContext(findShape("Person")).get("Person");
-        var inner = (Map<String, Object>) personScope.get("@context");
-
-        var employerDef = (Map<String, String>) inner.get("employer");
-        assertThat(employerDef)
-                .containsEntry("@id", "https://example.org/ontology#employer")
-                .containsEntry("@type", "@id");
+        assertThat(scope(ontology, "Person").getJsonObject("employer")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#employer", "@type": "@id"}"""));
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void enumerationPropertyMappedAsIdType() {
-        var personScope = (Map<String, Object>) generator.buildContext(findShape("Person")).get("Person");
-        var inner = (Map<String, Object>) personScope.get("@context");
-
-        var statusDef = (Map<String, String>) inner.get("status");
-        assertThat(statusDef)
-                .containsEntry("@id", "https://example.org/ontology#status")
-                .containsEntry("@type", "@id");
+    void enumerationPropertyMapsMemberShortNamesToMemberIris() {
+        assertThat(scope(ontology, "Person").getJsonObject("status")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#status", "@type": "@vocab", "@context": {
+                    "active": "https://example.org/ontology#Active",
+                    "inactive": "https://example.org/ontology#Inactive",
+                    "pending": "https://example.org/ontology#Pending"}}"""));
     }
 
     @Test
-    @SuppressWarnings("unchecked")
+    void unresolvableEnumerationPropertyFallsBackToIdType() throws IOException {
+        var unresolvable = parse("/unresolvable-enum-ontology.ttl");
+        var shape = unresolvable.shapes().getFirst();
+        var context = new JsonLdContextGenerator().contexts(unresolvable)
+                .get(Values.iri(shape.getId().toString())).getJsonObject("@context");
+
+        assertThat(context.toString()).doesNotContain("@vocab");
+    }
+
+    @Test
     void unionPropertyMappedAsIdType() throws IOException {
         var unionOntology = parse("/union-ontology.ttl");
-        var collectionScope = (Map<String, Object>) generator.buildContext(
-                unionOntology.shapes().stream()
-                        .filter(s -> s.name().equals("Collection"))
-                        .findFirst().orElseThrow())
-                .get("Collection");
-        var inner = (Map<String, Object>) collectionScope.get("@context");
 
-        var itemsDef = (Map<String, String>) inner.get("items");
-        assertThat(itemsDef)
-                .containsEntry("@id", "https://example.org/ontology#items")
-                .containsEntry("@type", "@id");
+        assertThat(scope(unionOntology, "Collection").getJsonObject("items")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#items", "@type": "@id"}"""));
+    }
+
+    @Test
+    void childShapeInheritsParentMappings() throws IOException {
+        var extended = parse("/extended-ontology.ttl");
+        var parent = scope(extended, "BaseEvent");
+        var child = scope(extended, "Meeting");
+
+        assertThat(child.keySet()).containsAll(parent.keySet());
     }
 
     @Test
@@ -122,31 +127,18 @@ class JsonLdContextGeneratorTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void shapeWithoutTargetClassFallsBackToFlatPropertyContext() throws IOException {
-        var coverage = parse("/coverage-ontology.ttl");
-        var ghost = coverage.shapes().stream()
-                .filter(s -> s.name().equals("Ghost"))
-                .findFirst().orElseThrow();
-        var context = generator.buildContext(ghost);
+        var context = context(parse("/coverage-ontology.ttl"), "Ghost");
 
-        // No targetClass → no type-scoping; properties live at the top level.
         assertThat(context).doesNotContainKey("Ghost");
-        var choiceDef = (Map<String, String>) context.get("choice");
-        assertThat(choiceDef)
-                .containsEntry("@id", "https://example.org/ontology#choice")
-                .containsEntry("@type", "@id");
+        assertThat(context.getJsonObject("choice")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#choice", "@type": "@id"}"""));
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void skipsPropertiesWithNullPathIri() throws IOException {
-        var extended = parse("/extended-ontology.ttl");
-        var metadata = extended.shapes().stream()
-                .filter(s -> s.name().equals("Metadata")).findFirst().orElseThrow();
-        var metadataScope = (Map<String, Object>) generator.buildContext(metadata).get("Metadata");
+        var metadataScope = context(parse("/extended-ontology.ttl"), "Metadata").getJsonObject("Metadata");
 
-        // Metadata's only property has no path IRI → @context inner map is omitted.
         assertThat(metadataScope).doesNotContainKey("@context");
     }
 
@@ -162,11 +154,20 @@ class JsonLdContextGeneratorTest {
         assertThat(tempDir.resolve("CollectionPrimaryValue.context.jsonld")).doesNotExist();
     }
 
-    private HsdShape findShape(String name) {
-        return ontology.shapes().stream()
-                .filter(s -> s.name().equals(name))
+    private JsonObject context(ParsedOntology parsed, String shapeName) {
+        var shape = parsed.shapes().stream()
+                .filter(s -> s.name().equals(shapeName))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("Shape not found: " + name));
+                .orElseThrow(() -> new AssertionError("Shape not found: " + shapeName));
+        return generator.contexts(parsed).get(Values.iri(shape.getId().toString())).getJsonObject("@context");
+    }
+
+    private JsonObject scope(ParsedOntology parsed, String shapeName) {
+        return context(parsed, shapeName).getJsonObject(shapeName).getJsonObject("@context");
+    }
+
+    private static JsonObject json(String value) {
+        return Json.createReader(new java.io.StringReader(value)).readObject();
     }
 
     private static ParsedOntology parse(String resource) throws IOException {

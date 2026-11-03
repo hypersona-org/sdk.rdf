@@ -38,6 +38,17 @@ class JacksonAnnotationsFloorTest {
         assertThat(files).isNotEmpty();
     }
 
+    @Test
+    void buildsRuntimeArtefactsWithJacksonAnnotationsFloor() throws IOException {
+        var ontology = parse("/todo-ontology.ttl");
+
+        var schemas = new JsonSchemaGenerator().schemas(ontology, JsonSchemaGenerator.Bundling.SELF_CONTAINED);
+        var contexts = new JsonLdContextGenerator().contexts(ontology);
+
+        assertThat(schemas).isNotEmpty();
+        assertThat(contexts).isNotEmpty();
+    }
+
     private static org.hypersona.sdk.rdf.generator.ontology.ParsedOntology parse(String resource) throws IOException {
         try (var in = JacksonAnnotationsFloorTest.class.getResourceAsStream(resource)) {
             return new OntologyParser().parse(in, RDFFormat.TURTLE, "https://example.org/");
