@@ -8,6 +8,7 @@ import org.eclipse.rdf4j.model.Value;
 import org.eclipse.rdf4j.model.datatypes.XMLDatatypeUtil;
 import org.eclipse.rdf4j.model.util.Values;
 import org.eclipse.rdf4j.model.vocabulary.RDF;
+import org.hypersona.sdk.rdf.generator.LiteralDatatype;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
@@ -144,18 +145,15 @@ public final class ShapeValidator {
         }
     }
 
-    private static void checkLiteral(IRI datatype, Value value, Location location, List<ValidationError> errors) {
+    private static void checkLiteral(LiteralDatatype datatype, Value value, Location location,
+                                     List<ValidationError> errors) {
         if (!(value instanceof Literal literal)) {
-            errors.add(location.error(ErrorKind.DATATYPE, "Expected a literal of type " + datatype, value));
-            return;
-        }
-        var actual = literal.getDatatype();
-        var compatible = actual.equals(datatype)
-                || XMLDatatypeUtil.isIntegerDatatype(actual) && XMLDatatypeUtil.isIntegerDatatype(datatype);
-        if (!compatible) {
-            errors.add(location.error(ErrorKind.DATATYPE, "Expected " + datatype + ", found " + actual, value));
-        } else if (!XMLDatatypeUtil.isValidValue(literal.getLabel(), datatype)) {
-            errors.add(location.error(ErrorKind.UNPARSEABLE, "Not a valid " + datatype, value));
+            errors.add(location.error(ErrorKind.DATATYPE, "Expected a literal of type " + datatype.iri(), value));
+        } else if (!datatype.accepts(literal.getDatatype())) {
+            errors.add(location.error(ErrorKind.DATATYPE,
+                    "Expected " + datatype.iri() + ", found " + literal.getDatatype(), value));
+        } else if (!XMLDatatypeUtil.isValidValue(literal.getLabel(), datatype.iri())) {
+            errors.add(location.error(ErrorKind.UNPARSEABLE, "Not a valid " + datatype.iri(), value));
         }
     }
 
@@ -207,7 +205,7 @@ public final class ShapeValidator {
                     .orElseGet(ValueKind.AnyIri::new);
         }
         return property.datatype()
-                .<ValueKind>map(datatype -> new ValueKind.Typed(Values.iri(datatype)))
+                .<ValueKind>map(datatype -> new ValueKind.Typed(LiteralDatatype.of(Values.iri(datatype))))
                 .orElseGet(ValueKind.Unconstrained::new);
     }
 
@@ -217,7 +215,7 @@ public final class ShapeValidator {
                                     ValueKind kind) {}
 
     private sealed interface ValueKind {
-        record Typed(IRI datatype) implements ValueKind {}
+        record Typed(LiteralDatatype datatype) implements ValueKind {}
         record Member(String enumeration, Set<IRI> members) implements ValueKind {}
         record AnyIri() implements ValueKind {}
         record Node(String shape) implements ValueKind {}

@@ -150,6 +150,25 @@ Example:
 | `xsd:dateTime` | `OffsetDateTime` |
 | `xsd:boolean` | `Boolean` |
 
+### XSD datatype to JSON
+
+`LiteralDatatype` holds one row per literal datatype. The JSON-LD context, the JSON Schema and `ShapeValidator` all read it, so they agree on every datatype. The rows follow Titanium 1.7. With native types on, framing turns only `xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double` and `xsd:float` literals into JSON natives, and a term coerced to one of those types no longer compacts them. Every other datatype is coerced and travels as its lexical form in a JSON string.
+
+| Datatype | JSON when written | JSON when framed | Context coerces | JSON Schema | Literals the validator accepts |
+|----------|-------------------|------------------|-----------------|-------------|--------------------------------|
+| `xsd:string` | string | string | no | `string` | `xsd:string` |
+| `rdf:langString` | `{"@value", "@language"}` | `{"@value", "@language"}` | no | object with required `@value` and `@language` strings | `rdf:langString` |
+| `xsd:boolean` | `true` or `false` | `true` or `false` | no | `boolean` | `xsd:boolean` |
+| `xsd:integer`, `xsd:long` | integer | integer | no | `integer` in the `xsd:long` range | `xsd:integer`, `xsd:long`, `xsd:int` |
+| `xsd:int` | integer | integer | no | `integer` in the `xsd:int` range | `xsd:integer`, `xsd:long`, `xsd:int` |
+| `xsd:double`, `xsd:float` | number | number | no | `number` | `xsd:double`, `xsd:float`, `xsd:integer`, `xsd:long`, `xsd:int` |
+| `xsd:decimal` | string | string | yes | `string` with a decimal `pattern` | `xsd:decimal` |
+| `xsd:nonNegativeInteger`, `xsd:positiveInteger`, `xsd:nonPositiveInteger`, `xsd:negativeInteger`, `xsd:unsignedLong`, `xsd:unsignedInt`, `xsd:unsignedShort`, `xsd:unsignedByte`, `xsd:short`, `xsd:byte` | integer or string | string | yes | `oneOf` an `integer` in the type's range and a `string` with a sign `pattern` | the declared type |
+| `xsd:dateTime` | string | string | yes | `string` with `format: date-time` | `xsd:dateTime` |
+| any other datatype | string | string | yes | `string` | the declared type |
+
+The validator also checks that the label is valid for the declared datatype, so `"9000000000"^^xsd:long` fails a property declared `xsd:int`. JSON parses a number with a fraction to `xsd:double` and one without to `xsd:integer`, which is why `xsd:double` and `xsd:float` accept integer literals. Known gaps: framing throws on an `xsd:integer` beyond the `xsd:long` range (a Titanium limit, so the schema bounds the value), an `xsd:boolean` stored as `"1"` or `"0"` frames as a typed value object, `xsd:double` `INF` and `NaN` do not frame, and an `xsd:dateTime` without a time zone fails `format: date-time` when a client asserts formats.
+
 ### Non-Literal Property Types
 
 | Property flag | Java Type |
@@ -323,7 +342,7 @@ Contexts are JSON-LD 1.1 **type-scoped** — each shape's property mappings are 
 
 The mappings follow these rules:
 
-- A literal property is coerced to its `hsd:datatype` when JSON cannot carry that datatype natively, so `"due": "2026-11-05T10:00:00Z"` becomes an `xsd:dateTime` literal. JSON numbers and booleans already map to `xsd:integer`, `xsd:double` and `xsd:boolean`, and the RDF-to-JSON-LD native-types option turns them back into JSON natives. So integer types (`xsd:integer` and every type derived from it), `xsd:boolean`, `xsd:double`, `xsd:float`, `xsd:string` and `rdf:langString` are not coerced, and a framed document keeps `"age": 42` under its short key. The context defines the `xsd` prefix only when a coercion uses it.
+- A literal property is coerced to its `hsd:datatype` when its [datatype row](#xsd-datatype-to-json) says so, so `"due": "2026-11-05T10:00:00Z"` becomes an `xsd:dateTime` literal. Datatypes that framing with native types turns into JSON natives (`xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double`, `xsd:float`) are not coerced, nor are `xsd:string` and `rdf:langString`, so a framed document keeps `"age": 42` under its short key. Other integer types, such as `xsd:nonNegativeInteger`, are coerced and frame as strings (`"score": "7"`). The context defines the `xsd` prefix only when a coercion uses it.
 - A multi-valued property (no `hsd:maxCount`, or one above 1) maps with `"@container": "@set"`, so a framed document keeps an array even for one value, as its schema requires.
 - A shape's mappings include every property it inherits through `hsd:extends`, so a document typed `UrgentTodo` needs only the `UrgentTodo` context. A property the child redefines replaces the parent's mapping.
 - An enumeration property maps each member's short name to the member IRI through a property-scoped context, so `"status": "OPEN"` becomes the member IRI. A full member IRI still works:
@@ -411,8 +430,8 @@ The validator checks the focus node against every shape whose `hsd:targetClass` 
 |-------------|---------------|
 | `MISSING` | A property with `hsd:minCount` 1 or more has no value, or no shape targets the focus node's `rdf:type`. |
 | `CARDINALITY` | A property has fewer values than `hsd:minCount` (but at least one), or more than `hsd:maxCount`. A `hsd:maxCount` of 0 or less means no limit. |
-| `DATATYPE` | A value of an `hsd:datatype` property is not a literal of that datatype. Integer types accept each other (an `xsd:int` literal satisfies `xsd:integer`), provided the value is valid for the declared type. |
-| `UNPARSEABLE` | A literal has the right datatype but an invalid lexical form, such as `"tomorrow"^^xsd:dateTime`. |
+| `DATATYPE` | A value of an `hsd:datatype` property is not a literal that its [datatype row](#xsd-datatype-to-json) accepts. For example, an `xsd:int` literal satisfies `xsd:integer`, and an `xsd:integer` literal satisfies `xsd:double`. |
+| `UNPARSEABLE` | A literal has an accepted datatype but its label is not valid for the declared datatype, such as `"tomorrow"^^xsd:dateTime`, or `"9000000000"^^xsd:integer` for an `xsd:int` property. |
 | `NOT_IN_ENUMERATION` | A value of an `hsd:enumeration` property is an IRI that is not a member. |
 | `NOT_AN_IRI` | A value of an `hsd:uri`, `hsd:enumeration`, `hsd:nodeShape`, or `hsd:oneOf` property is a literal, or an `hsd:uri` value is a blank node. |
 | `INVALID_SUBPROXY` | A value of an `hsd:oneOf` property has the `hsd:targetClass` of none of the permitted shapes. |
@@ -441,7 +460,8 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── PrettyJson                    Writes generated JSON files with Jackson's pretty printer
 ├── validation/
 │   └── ShapeValidator            Checks RDF nodes against hsd: shapes at runtime → ValidationResult
-├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment
+├── LiteralDatatype               Datatype table read by the context, the schema and the validator
+├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment from its LiteralDatatype row
 ├── UnionPlan                     Computes synthetic sealed unions for hsd:oneOf properties
 ├── RdfGenerator                  Facade orchestrating the full pipeline
 ├── RdfGeneratorOptions           Record + builder for generator configuration

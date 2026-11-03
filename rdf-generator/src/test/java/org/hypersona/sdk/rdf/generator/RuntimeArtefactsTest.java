@@ -232,7 +232,7 @@ class RuntimeArtefactsTest {
         var framed = frame(model, "urn:p:1", context);
 
         assertThat(framed.get("age")).isEqualTo(Json.createValue(42));
-        assertThat(framed.get("score")).isEqualTo(Json.createValue(7));
+        assertThat(framed.get("score")).isEqualTo(Json.createValue("7"));
         assertThat(framed.getJsonArray("emails")).containsExactly(Json.createValue("ada@example.org"));
         assertThat(framed.getString("status")).isEqualTo("active");
         assertThat(framed.getJsonObject("address").getString("city")).isEqualTo("Ghent");

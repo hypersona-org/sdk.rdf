@@ -2,14 +2,11 @@ package org.hypersona.sdk.rdf.generator;
 
 import jakarta.json.JsonObject;
 import org.eclipse.rdf4j.model.IRI;
-import org.eclipse.rdf4j.model.datatypes.XMLDatatypeUtil;
 import org.eclipse.rdf4j.model.util.Values;
-import org.eclipse.rdf4j.model.vocabulary.XSD;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
-import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -64,7 +61,6 @@ public class JsonLdContextGenerator {
 
     private static final String XSD_PREFIX = "xsd";
     private static final String XSD_NAMESPACE = "http://www.w3.org/2001/XMLSchema#";
-    private static final String RDF_LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString";
 
     /**
      * Returns one context document, {@code {"@context": ...}}, per shape, keyed by the shape IRI.
@@ -172,8 +168,8 @@ public class JsonLdContextGenerator {
         } else if (prop.isUnion() || prop.isUri() || prop.isEnumeration() || prop.isNestedShape()) {
             definition.put("@type", "@id");
         } else {
-            prop.datatype().filter(JsonLdContextGenerator::isCoerced)
-                    .ifPresent(datatype -> definition.put("@type", compactXsd(datatype)));
+            prop.datatype().map(Values::iri).map(LiteralDatatype::of).filter(LiteralDatatype::coerced)
+                    .ifPresent(datatype -> definition.put("@type", compactXsd(datatype.iri().stringValue())));
         }
         if (prop.isMultiValued()) {
             definition.put("@container", "@set");
@@ -184,20 +180,6 @@ public class JsonLdContextGenerator {
             definition.put("@context", terms);
         });
         return definition.size() == 1 ? path : definition;
-    }
-
-    /**
-     * JSON carries numbers and booleans natively, and the RDF-to-JSON-LD native-types option turns those
-     * literals back into JSON natives, which a coerced term would no longer compact.
-     */
-    private static boolean isCoerced(String datatype) {
-        var iri = Values.iri(datatype);
-        return !(datatype.equals(HsdVocabulary.XSD_STRING)
-                || datatype.equals(RDF_LANG_STRING)
-                || XMLDatatypeUtil.isIntegerDatatype(iri)
-                || iri.equals(XSD.BOOLEAN)
-                || iri.equals(XSD.DOUBLE)
-                || iri.equals(XSD.FLOAT));
     }
 
     private static String compactXsd(String datatype) {

@@ -22,6 +22,7 @@ import org.hypersona.sdk.rdf.generator.validation.ShapeValidator;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.utils.RdfUtils;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -84,6 +85,12 @@ class DatatypeAgreementTest {
         return SAMPLES.stream().flatMap(sample -> Stream.of(
                 Arguments.of(sample, "one"),
                 Arguments.of(sample, "many")));
+    }
+
+    @Test
+    void everyRowOfTheDatatypeTableHasASample() {
+        assertThat(SAMPLES).extracting(Sample::datatype)
+                .containsAll(LiteralDatatype.table().stream().map(LiteralDatatype::iri).toList());
     }
 
     @ParameterizedTest(name = "{0} {1}")

@@ -1,13 +1,12 @@
 package org.hypersona.sdk.rdf.generator;
 
-import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
+import org.eclipse.rdf4j.model.util.Values;
+
+import java.util.List;
 
 /**
- * Maps XSD datatype IRIs to a {@link JsonSchema} fragment.
- *
- * <p>Concentrates the XSD knowledge that previously lived inline in
- * {@link JsonSchemaGenerator}; unrecognised IRIs (and {@code null}) fall back
- * to a plain {@code "string"} schema.
+ * Maps an XSD datatype IRI to the {@link JsonSchema} fragment its {@link LiteralDatatype} row describes.
+ * A {@code null} datatype maps to a plain {@code "string"} schema.
  */
 final class XsdToJsonSchemaType {
 
@@ -17,17 +16,38 @@ final class XsdToJsonSchemaType {
         if (datatypeIri == null) {
             return JsonSchema.string();
         }
-        return switch (datatypeIri) {
-            case HsdVocabulary.XSD_STRING -> JsonSchema.string();
-            case HsdVocabulary.XSD_INTEGER, HsdVocabulary.XSD_INT ->
-                    JsonSchema.builder().type("integer").build();
-            case HsdVocabulary.XSD_NON_NEGATIVE_INTEGER ->
-                    JsonSchema.builder().type("integer").minimum(0).build();
-            case HsdVocabulary.XSD_BOOLEAN ->
-                    JsonSchema.builder().type("boolean").build();
-            case HsdVocabulary.XSD_DATE_TIME ->
-                    JsonSchema.builder().type("string").format("date-time").build();
-            default -> JsonSchema.string();
+        var datatype = LiteralDatatype.of(Values.iri(datatypeIri));
+        return switch (datatype.json()) {
+            case TEXT -> JsonSchema.string();
+            case TAGGED_TEXT -> taggedText();
+            case BOOLEAN -> JsonSchema.builder().type("boolean").build();
+            case INTEGER -> integer(datatype);
+            case NUMBER -> JsonSchema.builder().type("number").build();
+            case LEXICAL -> lexical(datatype);
+            case LEXICAL_INTEGER -> JsonSchema.oneOf(List.of(integer(datatype), lexical(datatype)));
         };
+    }
+
+    private static JsonSchema taggedText() {
+        var properties = JsonSchema.newPropertyMap();
+        properties.put("@value", JsonSchema.string());
+        properties.put("@language", JsonSchema.string());
+        return JsonSchema.builder().type("object").properties(properties).required(List.of("@value", "@language")).build();
+    }
+
+    private static JsonSchema integer(LiteralDatatype datatype) {
+        return JsonSchema.builder()
+                .type("integer")
+                .minimum(datatype.minimum().orElse(null))
+                .maximum(datatype.maximum().orElse(null))
+                .build();
+    }
+
+    private static JsonSchema lexical(LiteralDatatype datatype) {
+        return JsonSchema.builder()
+                .type("string")
+                .pattern(datatype.pattern().orElse(null))
+                .format(datatype.format().orElse(null))
+                .build();
     }
 }

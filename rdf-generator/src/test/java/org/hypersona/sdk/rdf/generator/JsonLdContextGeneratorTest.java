@@ -63,14 +63,20 @@ class JsonLdContextGeneratorTest {
     @Test
     void literalPropertyWithAJsonNativeDatatypeIsNotCoerced() throws IOException {
         assertThat(scope(ontology, "Person").getString("age")).isEqualTo("https://example.org/ontology#age");
-        assertThat(scope(ontology, "Person").getString("score")).isEqualTo("https://example.org/ontology#score");
         assertThat(scope(parse("/extended-ontology.ttl"), "BaseEvent").get("active").toString())
                 .doesNotContain("xsd:boolean");
     }
 
     @Test
+    void integerSubtypeThatFramesAsATypedLiteralIsCoerced() {
+        assertThat(scope(ontology, "Person").getJsonObject("score")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#score", "@type": "xsd:nonNegativeInteger"}"""));
+        assertThat(scope(ontology, "Person").getString("xsd")).isEqualTo("http://www.w3.org/2001/XMLSchema#");
+    }
+
+    @Test
     void contextWithoutCoercionsHasNoXsdPrefix() {
-        assertThat(scope(ontology, "Person")).doesNotContainKey("xsd");
+        assertThat(scope(ontology, "Address")).doesNotContainKey("xsd");
     }
 
     @Test

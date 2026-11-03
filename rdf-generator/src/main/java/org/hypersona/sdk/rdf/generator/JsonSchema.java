@@ -5,6 +5,7 @@ import jakarta.json.JsonObjectBuilder;
 import lombok.Builder;
 import lombok.Value;
 
+import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +26,14 @@ public class JsonSchema {
     String title;
     String type;
     String format;
+    String pattern;
 
     Object constValue;
     Object defaultValue;
     List<String> enumValues;
 
-    Integer minimum;
+    BigInteger minimum;
+    BigInteger maximum;
     Integer minItems;
     Integer maxItems;
 
@@ -48,10 +51,12 @@ public class JsonSchema {
         add(json, "title", title);
         add(json, "type", type);
         add(json, "format", format);
+        add(json, "pattern", pattern);
         add(json, "const", constValue);
         add(json, "default", defaultValue);
         add(json, "enum", enumValues);
         add(json, "minimum", minimum);
+        add(json, "maximum", maximum);
         if (items != null) {
             json.add("items", items.toJson());
         }
@@ -79,6 +84,7 @@ public class JsonSchema {
             case List<?> list when list.isEmpty() -> { }
             case String s -> json.add(key, s);
             case Integer i -> json.add(key, i);
+            case BigInteger i -> json.add(key, i);
             case List<?> list -> json.add(key, BUILDERS.createArrayBuilder(list));
             default -> throw new IllegalArgumentException("Unsupported JSON Schema value: " + value);
         }
