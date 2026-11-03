@@ -2,6 +2,7 @@ package org.hypersona.sdk.rdf.generator;
 
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
+import org.eclipse.rdf4j.model.Value;
 import org.eclipse.rdf4j.model.ValueFactory;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.rio.RDFFormat;
@@ -12,6 +13,7 @@ import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -124,8 +126,54 @@ public class OntologyParser {
 
     private List<HsdShape> extractShapes(Model model) {
         return findSubjects(model, HsdVocabulary.SHAPE).stream()
-                .map(subject -> new RdfProxy(model, subject).as(HsdShape.class))
+                .<HsdShape>map(subject -> new ParsedShape(new RdfProxy(model, subject).as(HsdShape.class),
+                        properties(model, subject)))
                 .toList();
+    }
+
+    /**
+     * Binds each property over the whole model. {@link HsdShape#properties()} copies a sub-model per
+     * property that follows every reachable shape, so on connected packages each read grew with the
+     * package and was repeated by every generator.
+     */
+    private List<HsdPropertyDef> properties(Model model, Resource shape) {
+        return model.filter(shape, VF.createIRI(HsdVocabulary.PROPERTY), null).objects().stream()
+                .filter(Value::isResource)
+                .map(property -> new RdfProxy(model, (Resource) property).as(HsdPropertyDef.class))
+                .toList();
+    }
+
+    private record ParsedShape(HsdShape shape, List<HsdPropertyDef> properties) implements HsdShape {
+
+        @Override
+        public URI getId() {
+            return shape.getId();
+        }
+
+        @Override
+        public Optional<String> hsdName() {
+            return shape.hsdName();
+        }
+
+        @Override
+        public Optional<String> label() {
+            return shape.label();
+        }
+
+        @Override
+        public Optional<String> targetClass() {
+            return shape.targetClass();
+        }
+
+        @Override
+        public List<String> jsonLdContexts() {
+            return shape.jsonLdContexts();
+        }
+
+        @Override
+        public Optional<String> extendsShape() {
+            return shape.extendsShape();
+        }
     }
 
     private List<HsdEnumeration> extractEnumerations(Model model) {
