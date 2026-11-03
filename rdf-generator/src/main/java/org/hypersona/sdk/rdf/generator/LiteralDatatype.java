@@ -18,14 +18,12 @@ import java.util.Set;
 
 /**
  * One row of the literal datatype table that {@link JsonLdContextGenerator}, {@link JsonSchemaGenerator} and
- * {@code ShapeValidator} read. {@link #rejection(Literal)} accepts a literal only if framing it with native types
- * against the generated context yields JSON that the generated schema accepts.
+ * {@code ShapeValidator} read.
  *
  * <p>The rows follow Titanium 1.7: with native types on, framing turns only {@code xsd:boolean},
  * {@code xsd:integer}, {@code xsd:int}, {@code xsd:long}, {@code xsd:double} and {@code xsd:float} literals
- * into JSON natives, so those cannot be coerced. It reads {@code true} and {@code false} as booleans, parses
- * integers with {@link Long#parseLong} and doubles with {@link Double#parseDouble}, and throws on a label those
- * cannot read or on a non-finite double.
+ * into JSON natives, so those cannot be coerced. {@link #rejection(Literal)} refuses every label that
+ * {@link org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter} cannot frame to a JSON native.
  *
  * @param iri      the datatype IRI
  * @param json     how JSON carries a value
@@ -130,20 +128,20 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
                 .filter(type -> !XMLDatatypeUtil.isValidValue(label, type))
                 .findFirst()
                 .map(type -> "Not a valid " + type)
-                .or(() -> of(datatype).framingProblem(label))
+                .or(() -> framingProblem(of(datatype), label))
                 .map(message -> new Rejection(ErrorKind.UNPARSEABLE, message));
     }
 
-    /** Why framing a valid literal of this datatype yields JSON this row's schema rejects, if it does. */
-    private Optional<String> framingProblem(String label) {
-        return switch (json) {
+    private Optional<String> framingProblem(LiteralDatatype stored, String label) {
+        return switch (stored.json) {
             case TEXT, TAGGED_TEXT -> Optional.empty();
             case BOOLEAN -> label.equals("true") || label.equals("false") ? Optional.empty()
-                    : Optional.of("Not true or false, so JSON-LD frames this " + iri + " as a value object");
+                    : Optional.of("Not true or false, so JSON-LD frames this " + stored.iri + " as a value object");
             case INTEGER -> isLong(label) ? Optional.empty()
-                    : Optional.of("Not a 64-bit integer without whitespace, so JSON-LD cannot frame this " + iri);
+                    : Optional.of("Not a 64-bit integer without whitespace, so JSON-LD cannot frame this "
+                            + stored.iri);
             case NUMBER -> isFiniteDouble(label) ? Optional.empty()
-                    : Optional.of("Not a finite number, so JSON-LD cannot frame this " + iri);
+                    : Optional.of("Not a finite number, so JSON-LD cannot frame this " + stored.iri);
             case LEXICAL, LEXICAL_INTEGER -> pattern.filter(regex -> !label.matches(regex))
                     .map(regex -> "The lexical form does not match " + regex + ", which the schema for " + iri
                             + " requires");
@@ -167,7 +165,6 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
         }
     }
 
-    /** Why a property rejects a literal: the {@link ErrorKind} and a message for the client. */
     public record Rejection(ErrorKind kind, String message) {}
 
     private static LiteralDatatype nativeInteger(IRI iri, long minimum, long maximum) {

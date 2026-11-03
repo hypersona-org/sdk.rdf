@@ -54,22 +54,19 @@ public class RdfToJsonLdConverter {
      *                       ({@code null} disables context loading entirely)
      * @param useNativeTypes when {@code true}, {@code xsd:integer}, {@code xsd:int}, {@code xsd:long},
      *                       {@code xsd:double}, {@code xsd:float} and {@code xsd:boolean} literals are emitted as
-     *                       JSON numbers and booleans (the JSON-LD 1.1 {@code useNativeTypes} option of the
-     *                       RDF-to-JSON-LD algorithm, as Titanium implements it). Titanium throws
-     *                       {@link NumberFormatException} on an integer label outside the {@code xsd:long} range
-     *                       and on a double that is not finite. It keeps an {@code xsd:boolean} label other than
-     *                       {@code true} or {@code false}, ignoring case, as a typed value object. Literals of
-     *                       other datatypes, except {@code xsd:string}, stay typed value objects.
+     *                       JSON numbers and booleans (the JSON-LD 1.1 {@code useNativeTypes} option as Titanium
+     *                       1.7 implements it). Conversion then throws an unwrapped {@link NumberFormatException}
+     *                       on an integer label {@link Long#parseLong} cannot read, on a double label
+     *                       {@link Double#parseDouble} cannot read, and on a non-finite double. An
+     *                       {@code xsd:boolean} label other than {@code true} or {@code false}, ignoring case,
+     *                       stays a typed value object, as do literals of every other datatype except
+     *                       {@code xsd:string}.
      */
     public RdfToJsonLdConverter(DocumentLoader loader, boolean useNativeTypes) {
         this.loader = loader;
         this.useNativeTypes = useNativeTypes;
     }
 
-    /**
-     * Returns whether {@code xsd:integer}, {@code xsd:int}, {@code xsd:long}, {@code xsd:double}, {@code xsd:float}
-     * and {@code xsd:boolean} literals become JSON natives.
-     */
     public boolean isUseNativeTypes() {
         return useNativeTypes;
     }

@@ -48,11 +48,6 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * {@link ShapeValidator} accepts a literal only if framing it with native types against the generated context
- * yields JSON that the generated schema accepts, in both bundlings. The rule is checked from both ends of a
- * round trip: literals stored as imported RDF, and JSON a client writes through the context.
- */
 class DatatypeAgreementTest {
 
     private static final String EX = "https://example.org/datatypes#";
