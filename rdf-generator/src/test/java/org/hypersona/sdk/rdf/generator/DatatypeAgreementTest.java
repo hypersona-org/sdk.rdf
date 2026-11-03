@@ -192,6 +192,15 @@ class DatatypeAgreementTest {
         assertThat(violations).isEmpty();
     }
 
+    @Test
+    void schemaRejectsTheUnknownOffsetThatStrictDateTimeEnginesReject() {
+        var artefacts = artefacts(XSD.DATETIME);
+
+        assertThat(artefacts.schemaFailures(document("one", "\"2026-11-05T10:00:00-00:00\""))).isNotEmpty();
+        assertThat(artefacts.schemaFailures(document("one", "\"2026-11-05T10:00:00+00:00\""))).isEmpty();
+        assertThat(artefacts.schemaFailures(document("one", "\"2026-11-05T10:00:00-00:30\""))).isEmpty();
+    }
+
     @ParameterizedTest(name = "{1}^^{2} for {0}")
     @CsvSource(delimiter = '|', value = {
             "integer | 9223372036854775808  | integer | 64-bit integer",
@@ -206,6 +215,7 @@ class DatatypeAgreementTest {
             "boolean | 0                    | boolean | true or false",
             "dateTime | 2026-11-05T10:00:00 | dateTime | does not match",
             "dateTime | 2026-11-05T24:00:00Z | dateTime | does not match",
+            "dateTime | 2026-11-05T10:00:00-00:00 | dateTime | does not match",
             "nonNegativeInteger | -0      | nonNegativeInteger | does not match"})
     void validatorRejectsALiteralThatCannotFrameWithItsReason(String declared, String label, String stored,
                                                               String reason) {
@@ -244,7 +254,8 @@ class DatatypeAgreementTest {
         stored.put(XSD.SHORT, List.of("-32768", "32767", " 7", "32768", "-32769"));
         stored.put(XSD.BYTE, List.of("-128", "127", "128", "-129"));
         stored.put(XSD.DATETIME, List.of("2026-11-05T10:00:00Z", "2026-11-05T10:00:00+01:00",
-                "2026-11-05T10:00:00+14:00", "2026-11-05T10:00:00.123Z", "2026-11-05T10:00:00.123456789012Z",
+                "2026-11-05T10:00:00+14:00", "2026-11-05T10:00:00+00:00", "2026-11-05T10:00:00-00:00",
+                "2026-11-05T10:00:00-00:30", "2026-11-05T10:00:00.123Z", "2026-11-05T10:00:00.123456789012Z",
                 "2026-11-05T10:00:00", "2026-11-05T24:00:00Z", "10000-11-05T10:00:00Z", "-0001-11-05T10:00:00Z",
                 " 2026-11-05T10:00:00Z", "2026-11-05", "notadate", "2026-13-45T25:00:00Z"));
         stored.put(XSD.DATE, List.of("2026-11-03", "2026-11-03Z", "2026-02-30", "11/03/2026"));
