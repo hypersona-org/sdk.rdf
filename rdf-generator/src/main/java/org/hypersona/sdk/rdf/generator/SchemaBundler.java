@@ -14,21 +14,15 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX;
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_URI;
 
-/**
- * Turns file-referencing schemas into standalone ones: every schema a root references, directly
- * or through another schema, is copied under the root's {@code $defs}, and each
- * {@code "$ref": "<Name>.schema.json"} becomes {@code "#/$defs/<Name>"}, or {@code "#"} for the
- * root itself.
- */
 final class SchemaBundler {
 
     private static final String DEFS = "$defs";
 
-    /** Schema bodies by name, without {@code $schema} and {@code $id}. */
-    private final Map<String, JsonObject> definitions;
+    private final Map<String, JsonObject> definitions = new LinkedHashMap<>();
 
-    SchemaBundler(Map<String, JsonObject> definitions) {
-        this.definitions = definitions;
+    SchemaBundler(Map<String, JsonObject> schemasByName) {
+        schemasByName.forEach((name, schema) -> definitions.put(name,
+                BUILDERS.createObjectBuilder(schema).remove("$schema").remove("$id").build()));
     }
 
     JsonObject bundle(String rootName) {

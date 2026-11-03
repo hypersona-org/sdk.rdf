@@ -175,7 +175,6 @@ public class RdfToJsonLdConverter {
     /**
      * Titanium 1.7.0 applies its native-types conversion to every literal with a datatype, and a
      * language-tagged string arrives typed {@code rdf:langString}, so its {@code @language} is lost.
-     * Native types never apply to language-tagged strings, so they are switched off for those quads.
      */
     private static final class LanguagePreservingQuadsToJsonld extends QuadsToJsonld {
 

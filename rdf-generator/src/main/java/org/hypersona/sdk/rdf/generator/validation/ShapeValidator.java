@@ -216,7 +216,6 @@ public final class ShapeValidator {
     private record CompiledProperty(String name, IRI id, IRI path, int minCount, Optional<Integer> maxCount,
                                     ValueKind kind) {}
 
-    /** What a property's values must be, in the precedence the JSON Schema writers use. */
     private sealed interface ValueKind {
         record Typed(IRI datatype) implements ValueKind {}
         record Member(String enumeration, Set<IRI> members) implements ValueKind {}

@@ -29,10 +29,6 @@ final class EnumSchemaWriter {
                 .build();
     }
 
-    /**
-     * Builds the schema for documents written with the generated context: a string that is
-     * either a member's short name (a context term) or a member IRI.
-     */
     JsonSchema buildWithMemberTerms(HsdEnumeration enumeration) {
         var values = new ArrayList<String>();
         for (var member : enumeration.members()) {

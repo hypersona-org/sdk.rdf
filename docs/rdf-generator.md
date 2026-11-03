@@ -324,7 +324,7 @@ Contexts are JSON-LD 1.1 **type-scoped** — each shape's property mappings are 
 
 The mappings follow these rules:
 
-- A literal property whose `hsd:datatype` is not `xsd:string` is coerced to that datatype, so `"age": "42"` becomes `"42"^^xsd:integer`. The context defines the `xsd` prefix only when a coercion uses it.
+- A literal property whose `hsd:datatype` is neither `xsd:string` nor `rdf:langString` is coerced to that datatype, so `"age": "42"` becomes `"42"^^xsd:integer`. The context defines the `xsd` prefix only when a coercion uses it.
 - A shape's mappings include every property it inherits through `hsd:extends`, so a document typed `UrgentTodo` needs only the `UrgentTodo` context. A property the child redefines replaces the parent's mapping.
 - An enumeration property maps each member's short name to the member IRI through a property-scoped context, so `"status": "OPEN"` becomes the member IRI. A full member IRI still works:
 

@@ -31,7 +31,7 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  * in the {@code @type} const of the corresponding JSON Schema.
  *
  * <p>A shape's mappings include those it inherits through {@code hsd:extends}. A literal
- * property whose datatype is not {@code xsd:string} is coerced to its datatype, so a plain
+ * property whose datatype is neither {@code xsd:string} nor {@code rdf:langString} is coerced to its datatype, so a plain
  * JSON string becomes a typed literal. An enumeration property maps each member's short name
  * to the member IRI, so a document can say {@code "status": "OPEN"}.
  *
@@ -87,11 +87,6 @@ public class JsonLdContextGenerator {
         return generatedFiles;
     }
 
-    /**
-     * If the shape has a {@code targetClass}, the result is a single-entry map keyed by the
-     * shape's short name with a type-scoped value carrying the property mappings. Otherwise
-     * it is a flat property-mapping context (no type scope).
-     */
     private Map<String, Object> buildContext(HsdShape shape,
                                              Map<String, HsdShape> shapes,
                                              Map<String, HsdEnumeration> enumerations) {

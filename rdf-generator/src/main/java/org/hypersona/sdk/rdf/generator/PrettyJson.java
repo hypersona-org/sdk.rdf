@@ -14,10 +14,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Writes generated JSON files with Jackson's default pretty printer. It prints a Jackson tree,
- * never a bean, so it runs with the jackson-annotations 2.21 that Quarkus 3.40 apps enforce.
- */
 final class PrettyJson {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();

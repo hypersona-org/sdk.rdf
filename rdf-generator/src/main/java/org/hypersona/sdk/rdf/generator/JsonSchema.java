@@ -13,10 +13,6 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 
 /**
  * Typed in-memory model of a single JSON Schema document (or fragment).
- *
- * <p>Most fields are {@code null}-by-default and {@link #toJson()} omits null and
- * empty values; the writers populate only what each schema kind actually needs
- * (a property body, an array wrapper, a $ref, a top-level shape document, etc).
  * The {@link #empty()} factory yields a JSON {@code {}}, the JSON-LD-permissive
  * "any value" schema.
  */
@@ -45,9 +41,6 @@ public class JsonSchema {
 
     String ref;
 
-    /**
-     * Returns this schema as a JSON object, keys in a fixed order, null and empty values left out.
-     */
     JsonObject toJson() {
         var json = BUILDERS.createObjectBuilder();
         add(json, "$schema", schemaUri);

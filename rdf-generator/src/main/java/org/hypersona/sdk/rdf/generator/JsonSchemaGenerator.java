@@ -33,9 +33,7 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX
  * captures, in keeping with linked-data semantics.
  *
  * <p>{@link #schemas} returns the schemas in memory, either file-referencing or
- * self-contained; {@link #generate} writes the file-referencing ones. Construction is
- * delegated to {@link ShapeSchemaWriter}, {@link EnumSchemaWriter}, and
- * {@link UnionSchemaWriter}.
+ * self-contained; {@link #generate} writes the file-referencing ones.
  */
 public class JsonSchemaGenerator {
 
@@ -43,10 +41,6 @@ public class JsonSchemaGenerator {
     private final EnumSchemaWriter enumWriter = new EnumSchemaWriter();
     private final UnionSchemaWriter unionWriter = new UnionSchemaWriter();
 
-    /**
-     * Bundle of indexes built once per {@link #schemas} call so per-shape and
-     * per-property methods don't carry several positional parameters.
-     */
     record GenerationContext(ParsedOntology ontology,
                              Map<String, HsdShape> shapeIndex,
                              Map<String, HsdEnumeration> enumerationIndex,
@@ -80,7 +74,9 @@ public class JsonSchemaGenerator {
 
     /**
      * Returns one schema per shape and per enumeration, keyed by the shape or enumeration IRI.
-     * Synthetic union schemas have no IRI: with {@link Bundling#SELF_CONTAINED} they are inlined.
+     * Synthetic union schemas have no IRI and no entry. With {@link Bundling#FILE_REFS} the schemas
+     * can reference {@code <Union>.schema.json} files that only {@link #generate} writes;
+     * {@link Bundling#SELF_CONTAINED} inlines them.
      */
     public Map<IRI, JsonObject> schemas(ParsedOntology ontology, Bundling bundling) {
         var ctx = GenerationContext.of(ontology);
@@ -134,19 +130,15 @@ public class JsonSchemaGenerator {
     private Map<String, JsonObject> selfContainedDefinitions(GenerationContext ctx) {
         var definitions = new LinkedHashMap<String, JsonObject>();
         for (var shape : ctx.ontology().shapes()) {
-            definitions.put(shape.name(), withoutDocumentKeys(shapeWriter.build(shape, ctx).toJson()));
+            definitions.put(shape.name(), shapeWriter.build(shape, ctx).toJson());
         }
         for (var enumeration : ctx.ontology().enumerations()) {
             definitions.put(enumeration.name(), enumWriter.buildWithMemberTerms(enumeration).toJson());
         }
         for (var union : ctx.unionPlan().unions()) {
-            definitions.put(union.name(), withoutDocumentKeys(unionWriter.build(union).toJson()));
+            definitions.put(union.name(), unionWriter.build(union).toJson());
         }
         return definitions;
-    }
-
-    private static JsonObject withoutDocumentKeys(JsonObject schema) {
-        return BUILDERS.createObjectBuilder(schema).remove("$schema").remove("$id").build();
     }
 
     private static IRI iri(HsdNamed resource) {
