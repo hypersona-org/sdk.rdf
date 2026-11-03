@@ -20,7 +20,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -71,12 +70,11 @@ public class JsonLdContextGenerator {
      * Returns one context document, {@code {"@context": ...}}, per shape, keyed by the shape IRI.
      */
     public Map<IRI, JsonObject> contexts(ParsedOntology ontology) {
-        var shapes = ontology.shapesByIri();
-        var enumerations = ontology.enumerationsByIri();
+        var terms = shapeTerms(ontology);
         var contexts = new LinkedHashMap<IRI, JsonObject>();
         for (var shape : ontology.shapes()) {
             var document = new LinkedHashMap<String, Object>();
-            document.put("@context", buildContext(shape, shapes, enumerations));
+            document.put("@context", buildContext(shape, terms));
             contexts.put(Values.iri(shape.getId().toString()), BUILDERS.createObjectBuilder(document).build());
         }
         return contexts;
@@ -96,35 +94,51 @@ public class JsonLdContextGenerator {
         return generatedFiles;
     }
 
-    private Map<String, Object> buildContext(HsdShape shape,
-                                             Map<String, HsdShape> shapes,
-                                             Map<String, HsdEnumeration> enumerations) {
-        var context = new LinkedHashMap<String, Object>();
-        var pending = new ArrayDeque<HsdShape>();
-        pending.add(shape);
-        var seen = new HashSet<String>();
-        while (!pending.isEmpty()) {
-            var current = pending.poll();
-            if (!seen.add(current.getId().toString())) {
-                continue;
-            }
+    /**
+     * A shape's term definitions, inherited ones included, and the shapes its properties embed.
+     */
+    private record ShapeTerms(String name, Optional<String> targetClass, Map<String, Object> mappings,
+                              List<String> nested) {}
+
+    private Map<String, ShapeTerms> shapeTerms(ParsedOntology ontology) {
+        var shapes = ontology.shapesByIri();
+        var enumerations = ontology.enumerationsByIri();
+        var terms = new LinkedHashMap<String, ShapeTerms>();
+        for (var shape : ontology.shapes()) {
             var properties = new LinkedHashMap<String, Object>();
             var nested = new ArrayList<String>();
-            collectMappings(current, shapes, enumerations, properties, nested, new HashSet<>());
-            var mappings = withXsdPrefixIfUsed(properties);
+            collectMappings(shape, shapes, enumerations, properties, nested, new HashSet<>());
+            terms.put(shape.getId().toString(),
+                    new ShapeTerms(shape.name(), shape.targetClass(), withXsdPrefixIfUsed(properties), nested));
+        }
+        return terms;
+    }
+
+    private Map<String, Object> buildContext(HsdShape shape, Map<String, ShapeTerms> terms) {
+        var context = new LinkedHashMap<String, Object>();
+        var root = shape.getId().toString();
+        var pending = new ArrayDeque<String>();
+        pending.add(root);
+        var seen = new HashSet<String>();
+        while (!pending.isEmpty()) {
+            var id = pending.poll();
+            var current = terms.get(id);
+            if (current == null || !seen.add(id)) {
+                continue;
+            }
             if (current.targetClass().isPresent()) {
                 var typeScoped = new LinkedHashMap<String, Object>();
                 typeScoped.put("@id", current.targetClass().get());
-                if (!mappings.isEmpty()) {
-                    typeScoped.put("@context", mappings);
+                if (!current.mappings().isEmpty()) {
+                    typeScoped.put("@context", current.mappings());
                 }
                 context.put(current.name(), typeScoped);
-            } else if (current == shape) {
-                context.putAll(mappings);
+            } else if (id.equals(root)) {
+                context.putAll(current.mappings());
             } else {
                 continue;
             }
-            nested.stream().map(shapes::get).filter(Objects::nonNull).forEach(pending::add);
+            pending.addAll(current.nested());
         }
         return context;
     }
