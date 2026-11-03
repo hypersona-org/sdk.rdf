@@ -1,5 +1,6 @@
 package org.hypersona.sdk.rdf.validation;
 
+import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.Value;
 
@@ -17,7 +18,7 @@ public record ValidationError(
         String message,
         ErrorKind kind,
         Throwable cause,
-        Resource property,
+        IRI property,
         Resource focus,
         Value value
 ) implements Serializable {

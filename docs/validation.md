@@ -57,8 +57,8 @@ public record ValidationError(
     String path,         // e.g. "name", "addresses[0].street"
     String message,
     ErrorKind kind,
-    Throwable cause,     // nullable — set for UNPARSEABLE
-    Resource property,   // nullable — the hsd:Property that failed (runtime shape validation)
+    Throwable cause,     // nullable — set for UNPARSEABLE from proxy validation
+    IRI property,        // nullable — the hsd:Property that failed (runtime shape validation)
     Resource focus,      // nullable — the node that was checked (runtime shape validation)
     Value value          // nullable — the offending value (runtime shape validation)
 ) implements Serializable {
