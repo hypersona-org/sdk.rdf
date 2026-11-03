@@ -5,7 +5,6 @@ import org.eclipse.rdf4j.model.Literal;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
 import org.eclipse.rdf4j.model.Value;
-import org.eclipse.rdf4j.model.datatypes.XMLDatatypeUtil;
 import org.eclipse.rdf4j.model.util.Values;
 import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.hypersona.sdk.rdf.generator.LiteralDatatype;
@@ -147,13 +146,11 @@ public final class ShapeValidator {
 
     private static void checkLiteral(LiteralDatatype datatype, Value value, Location location,
                                      List<ValidationError> errors) {
-        if (!(value instanceof Literal literal)) {
+        if (value instanceof Literal literal) {
+            datatype.rejection(literal).ifPresent(rejection ->
+                    errors.add(location.error(rejection.kind(), rejection.message(), value)));
+        } else {
             errors.add(location.error(ErrorKind.DATATYPE, "Expected a literal of type " + datatype.iri(), value));
-        } else if (!datatype.accepts(literal.getDatatype())) {
-            errors.add(location.error(ErrorKind.DATATYPE,
-                    "Expected " + datatype.iri() + ", found " + literal.getDatatype(), value));
-        } else if (!XMLDatatypeUtil.isValidValue(literal.getLabel(), datatype.iri())) {
-            errors.add(location.error(ErrorKind.UNPARSEABLE, "Not a valid " + datatype.iri(), value));
         }
     }
 
