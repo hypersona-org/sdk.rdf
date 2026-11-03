@@ -1,0 +1,24 @@
+{
+  "@context": {
+    "UrgentTodo": {
+      "@id": "https://shapehub.hypersona.org/todo/1.0.0#UrgentTodo",
+      "@context": {
+        "xsd": "http://www.w3.org/2001/XMLSchema#",
+        "name": "https://schema.org/name",
+        "due": { "@id": "https://schema.org/endTime", "@type": "xsd:dateTime" },
+        "status": {
+          "@id": "https://schema.org/actionStatus",
+          "@type": "@vocab",
+          "@context": {
+            "OPEN": "https://shapehub.hypersona.org/todo/1.0.0#status_open",
+            "DOING": "https://shapehub.hypersona.org/todo/1.0.0#status_doing",
+            "DONE": "https://shapehub.hypersona.org/todo/1.0.0#status_done"
+          }
+        },
+        "assignee": { "@id": "https://schema.org/agent", "@type": "@id" },
+        "checklist": { "@id": "https://schema.org/result", "@type": "@id" },
+        "reminder": { "@id": "https://shapehub.hypersona.org/todo/1.0.0#reminderAt", "@type": "xsd:dateTime" }
+      }
+    }
+  }
+}

@@ -1,0 +1,182 @@
+package org.hypersona.sdk.rdf.generator;
+
+import com.github.erosb.jsonsKema.JsonParser;
+import com.github.erosb.jsonsKema.SchemaLoader;
+import com.github.erosb.jsonsKema.ValidationFailure;
+import com.github.erosb.jsonsKema.Validator;
+import jakarta.json.Json;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonValue;
+import org.eclipse.rdf4j.model.IRI;
+import org.eclipse.rdf4j.model.Literal;
+import org.eclipse.rdf4j.model.Model;
+import org.eclipse.rdf4j.model.util.Models;
+import org.eclipse.rdf4j.model.util.Values;
+import org.eclipse.rdf4j.model.vocabulary.XSD;
+import org.eclipse.rdf4j.rio.RDFFormat;
+import org.hypersona.sdk.rdf.generator.JsonSchemaGenerator.Bundling;
+import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
+import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class RuntimeArtefactsTest {
+
+    private static final String TODO = "https://shapehub.hypersona.org/todo/1.0.0#";
+    private static final IRI TODO_SHAPE = Values.iri(TODO + "TodoShape");
+    private static final IRI URGENT_TODO_SHAPE = Values.iri(TODO + "UrgentTodoShape");
+    private static final IRI CHECKLIST_SHAPE = Values.iri(TODO + "ChecklistShape");
+    private static final IRI STATUS_ENUM = Values.iri(TODO + "StatusEnum");
+    private static final IRI END_TIME = Values.iri("https://schema.org/endTime");
+
+    private static ParsedOntology ontology;
+    private static Map<IRI, JsonObject> contexts;
+    private static Map<IRI, JsonObject> bundled;
+
+    @BeforeAll
+    static void generate() throws IOException {
+        try (var in = RuntimeArtefactsTest.class.getResourceAsStream("/todo-ontology.ttl")) {
+            ontology = new OntologyParser().parse(in, RDFFormat.TURTLE, "https://example.org/");
+        }
+        contexts = new JsonLdContextGenerator().contexts(ontology);
+        bundled = new JsonSchemaGenerator().schemas(ontology, Bundling.SELF_CONTAINED);
+    }
+
+    @Test
+    void contextsMatchGoldens() throws IOException {
+        assertThat(contexts).containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE);
+        assertThat(contexts.get(TODO_SHAPE)).isEqualTo(golden("Todo.context.jsonld"));
+        assertThat(contexts.get(URGENT_TODO_SHAPE)).isEqualTo(golden("UrgentTodo.context.jsonld"));
+        assertThat(contexts.get(CHECKLIST_SHAPE)).isEqualTo(golden("Checklist.context.jsonld"));
+    }
+
+    @Test
+    void selfContainedSchemaMatchesGolden() throws IOException {
+        assertThat(bundled).containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE, STATUS_ENUM);
+        assertThat(bundled.get(TODO_SHAPE)).isEqualTo(golden("Todo.schema.json"));
+    }
+
+    @Test
+    void selfContainedSchemasHaveOnlyLocalRefs() {
+        for (var schema : bundled.values()) {
+            assertThat(refs(schema)).allMatch(ref -> ref.startsWith("#/$defs/"));
+        }
+    }
+
+    @Test
+    void fileRefSchemasMatchTheFilesTheGeneratorWrites() throws IOException {
+        var dir = java.nio.file.Files.createTempDirectory("schemas");
+        new JsonSchemaGenerator().generate(ontology, dir);
+        var inMemory = new JsonSchemaGenerator().schemas(ontology, Bundling.FILE_REFS);
+
+        assertThat(inMemory.get(TODO_SHAPE)).isEqualTo(read(java.nio.file.Files.readString(dir.resolve("Todo.schema.json"))));
+        assertThat(inMemory.get(STATUS_ENUM)).isEqualTo(read(java.nio.file.Files.readString(dir.resolve("Status.schema.json"))));
+    }
+
+    @Test
+    void selfContainedSchemaAcceptsATodoWithMemberShortName() {
+        var todo = """
+                {"@type": "Todo", "name": "Pay rent", "status": "OPEN", "due": "2026-11-05T10:00:00Z",
+                 "checklist": {"@type": "Checklist", "title": "Bills", "items": ["rent"]}}""";
+
+        assertThat(validate(bundled.get(TODO_SHAPE), todo)).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"@type\": \"Todo\", \"name\": \"Pay rent\", \"status\": \"MAYBE\"}",
+            "{\"@type\": \"Todo\", \"status\": \"OPEN\"}",
+            "{\"@type\": \"Todo\", \"name\": \"Pay rent\", \"checklist\": {\"@type\": \"Checklist\"}}"
+    })
+    void selfContainedSchemaRejectsAnInvalidTodo(String todo) {
+        assertThat(validate(bundled.get(TODO_SHAPE), todo)).isNotNull();
+    }
+
+    @Test
+    void contextCoercesDueToDateTime() {
+        var model = parse(TODO_SHAPE, """
+                {"@id": "urn:todo:1", "@type": "Todo", "name": "Pay rent", "due": "2026-11-05T10:00:00Z"}""");
+
+        var due = Models.getPropertyLiteral(model, Values.iri("urn:todo:1"), END_TIME).orElseThrow();
+        assertThat(due.getDatatype()).isEqualTo(XSD.DATETIME);
+    }
+
+    @Test
+    void childContextCarriesInheritedProperties() {
+        var model = parse(URGENT_TODO_SHAPE, """
+                {"@id": "urn:todo:2", "@type": "UrgentTodo", "name": "Call", "reminder": "2026-11-04T09:00:00Z"}""");
+
+        assertThat(Models.getPropertyString(model, Values.iri("urn:todo:2"), Values.iri("https://schema.org/name")))
+                .contains("Call");
+        assertThat(Models.getPropertyLiteral(model, Values.iri("urn:todo:2"), Values.iri(TODO + "reminderAt"))
+                .map(Literal::getDatatype)).contains(XSD.DATETIME);
+    }
+
+    @Test
+    void contextMapsMemberShortNameToMemberIri() {
+        var model = parse(TODO_SHAPE, """
+                {"@id": "urn:todo:3", "@type": "Todo", "name": "Pay rent", "status": "OPEN"}""");
+
+        assertThat(Models.getPropertyIRI(model, Values.iri("urn:todo:3"), Values.iri("https://schema.org/actionStatus")))
+                .contains(Values.iri(TODO + "status_open"));
+    }
+
+    @Test
+    void contextStillAcceptsMemberIri() {
+        var model = parse(TODO_SHAPE, """
+                {"@id": "urn:todo:4", "@type": "Todo", "name": "Pay rent", "status": "%sstatus_done"}""".formatted(TODO));
+
+        assertThat(Models.getPropertyIRI(model, Values.iri("urn:todo:4"), Values.iri("https://schema.org/actionStatus")))
+                .contains(Values.iri(TODO + "status_done"));
+    }
+
+    private static Model parse(IRI shape, String document) {
+        var json = Json.createObjectBuilder(read(document))
+                .add("@context", contexts.get(shape).get("@context"))
+                .build();
+        return new JsonLdToRdfConverter(null).toRdf4jModel(json.toString());
+    }
+
+    private static ValidationFailure validate(JsonObject schema, String instance) {
+        var loaded = new SchemaLoader(schema.toString(), URI.create("urn:test:Todo.schema.json")).load();
+        return Validator.forSchema(loaded).validate(new JsonParser(instance).parse());
+    }
+
+    private static List<String> refs(JsonValue value) {
+        var found = new ArrayList<String>();
+        switch (value) {
+            case JsonObject object -> object.forEach((key, child) -> {
+                if (key.equals("$ref")) {
+                    found.add(((jakarta.json.JsonString) child).getString());
+                } else {
+                    found.addAll(refs(child));
+                }
+            });
+            case JsonArray array -> array.forEach(child -> found.addAll(refs(child)));
+            default -> { }
+        }
+        return found;
+    }
+
+    private static JsonObject golden(String name) throws IOException {
+        try (var in = RuntimeArtefactsTest.class.getResourceAsStream("/expected/runtime/todo/" + name)) {
+            return read(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    private static JsonObject read(String json) {
+        return Json.createReader(new StringReader(json)).readObject();
+    }
+}

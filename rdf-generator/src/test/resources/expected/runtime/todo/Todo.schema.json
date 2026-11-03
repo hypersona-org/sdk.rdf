@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Todo.schema.json",
+  "title": "Todo",
+  "type": "object",
+  "properties": {
+    "@context": {},
+    "@id": { "type": "string", "format": "uri" },
+    "@type": { "const": "Todo" },
+    "name": { "type": "string" },
+    "due": { "type": "string", "format": "date-time" },
+    "status": { "$ref": "#/$defs/Status" },
+    "assignee": { "type": "string", "format": "uri" },
+    "checklist": { "oneOf": [ { "type": "string", "format": "uri" }, { "$ref": "#/$defs/Checklist" } ] }
+  },
+  "required": [ "@type", "name" ],
+  "$defs": {
+    "Status": {
+      "title": "Status",
+      "type": "string",
+      "enum": [
+        "OPEN", "DOING", "DONE",
+        "https://shapehub.hypersona.org/todo/1.0.0#status_open",
+        "https://shapehub.hypersona.org/todo/1.0.0#status_doing",
+        "https://shapehub.hypersona.org/todo/1.0.0#status_done"
+      ]
+    },
+    "Checklist": {
+      "title": "Checklist",
+      "type": "object",
+      "properties": {
+        "@context": {},
+        "@id": { "type": "string", "format": "uri" },
+        "@type": { "const": "Checklist" },
+        "title": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": [ "@type", "title" ]
+    }
+  }
+}
