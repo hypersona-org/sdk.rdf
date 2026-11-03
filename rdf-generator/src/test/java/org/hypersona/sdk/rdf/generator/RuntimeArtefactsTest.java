@@ -212,7 +212,7 @@ class RuntimeArtefactsTest {
     }
 
     private static ValidationFailure validate(JsonObject schema, String instance) {
-        var loaded = new SchemaLoader(schema.toString(), URI.create("urn:test:Todo.schema.json")).load();
+        var loaded = new SchemaLoader(schema.toString(), URI.create("https://client.example/input-schema.json")).load();
         return Validator.forSchema(loaded).validate(new JsonParser(instance).parse());
     }
 

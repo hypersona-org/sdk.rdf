@@ -66,7 +66,8 @@ public class JsonSchemaGenerator {
         FILE_REFS,
         /**
          * Every referenced schema is copied under the schema's own {@code $defs}, so one schema
-         * stands alone. An enumeration accepts its members' short names, which the generated
+         * stands alone. It has no {@code $id}, because a relative {@code $id} has no base to
+         * resolve against when the schema stands alone. An enumeration accepts its members' short names, which the generated
          * context maps to the member IRIs, as well as the member IRIs.
          */
         SELF_CONTAINED

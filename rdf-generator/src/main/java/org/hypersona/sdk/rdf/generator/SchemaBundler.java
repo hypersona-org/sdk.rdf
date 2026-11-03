@@ -28,9 +28,7 @@ final class SchemaBundler {
     JsonObject bundle(String rootName) {
         var defs = new LinkedHashMap<String, JsonObject>();
         var pending = new ArrayDeque<String>();
-        var root = BUILDERS.createObjectBuilder()
-                .add("$schema", SCHEMA_URI)
-                .add("$id", rootName + SCHEMA_FILE_SUFFIX);
+        var root = BUILDERS.createObjectBuilder().add("$schema", SCHEMA_URI);
         localize(definitions.get(rootName), rootName, defs, pending).forEach(root::add);
         while (!pending.isEmpty()) {
             var name = pending.poll();

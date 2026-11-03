@@ -391,7 +391,7 @@ JsonObject todoSchema = schemas.get(Values.iri("https://example.org/todo#TodoSha
 - `contexts` returns one `{"@context": ...}` document per shape, keyed by the shape IRI. It is the content that `generate(ontology, dir)` writes to `<Shape>.context.jsonld`.
 - `schemas` returns one schema per shape and per enumeration, keyed by the shape or enumeration IRI. Synthetic unions have no IRI, so they have no entry of their own.
 - `Bundling.FILE_REFS` returns the schemas that `generate(ontology, dir)` writes, with `"$ref": "<Name>.schema.json"`.
-- `Bundling.SELF_CONTAINED` copies every schema that a schema references, directly or indirectly, under its own `$defs` and rewrites each `$ref` to `#/$defs/<Name>`. One schema then stands alone, for example as the `inputSchema` of an MCP tool. Its enumerations accept member short names as well as member IRIs.
+- `Bundling.SELF_CONTAINED` copies every schema that a schema references, directly or indirectly, under its own `$defs` and rewrites each `$ref` to `#/$defs/<Name>`. One schema then stands alone, for example as the `inputSchema` of an MCP tool. It has no `$id`, because a relative `$id` has no base to resolve against. Its enumerations accept member short names as well as member IRIs.
 
 Both generators build JSON as `jakarta.json` trees. They run with the jackson-annotations 2.21 that Quarkus 3.40 applications enforce. The `jacksonAnnotationsFloorTest` task checks this on every build.
 
