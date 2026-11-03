@@ -54,7 +54,9 @@ public class JsonSchema {
         add(json, "pattern", pattern);
         add(json, "const", constValue);
         add(json, "default", defaultValue);
-        add(json, "enum", enumValues);
+        if (enumValues != null) {
+            json.add("enum", BUILDERS.createArrayBuilder(enumValues));
+        }
         add(json, "minimum", minimum);
         add(json, "maximum", maximum);
         if (items != null) {
