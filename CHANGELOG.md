@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.0.0](https://github.com/thundr-be/sdk.rdf/compare/v3.6.0...v4.0.0) (2026-11-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **rdf-generator:** make hsd artefacts usable at runtime ([#118](https://github.com/thundr-be/sdk.rdf/issues/118))
+* **rdf-generator:** framing with generated contexts changes the JSON that existing users of Path-generated contexts receive. Enumeration values frame as member short names instead of member IRIs. A multi-valued property (@container @set) frames a single value as a one-item array. Nested objects use their shape's short keys. Datatypes that Titanium does not frame natively (such as xsd:decimal, xsd:date, xsd:nonNegativeInteger and xsd:unsignedLong) are coerced, so plain JSON strings parse to typed literals and those literals frame as strings. Generated schemas change to match: xsd:integer and xsd:long are bounded to the xsd:long range, xsd:double and xsd:float are numbers, and integer subtypes accept an integer or its lexical form. The release also adds public API that can break exhaustive switches and record deconstruction: in-memory contexts() and schemas(), ShapeValidator, LiteralDatatype, the ErrorKind constants CARDINALITY, DATATYPE, NOT_IN_ENUMERATION and NOT_AN_IRI, and the ValidationError fields property, focus and value.
+
+### Features
+
+* **rdf-generator:** make hsd artefacts usable at runtime ([#118](https://github.com/thundr-be/sdk.rdf/issues/118)) ([1d5d76d](https://github.com/thundr-be/sdk.rdf/commit/1d5d76d104935c1ce2fde948dbb5eef343d295c5))
+* **rdf-generator:** Path-generated contexts coerce non-native datatypes, map enumerations with [@vocab](https://github.com/vocab) and member short names, and define nested shapes' terms ([1d5d76d](https://github.com/thundr-be/sdk.rdf/commit/1d5d76d104935c1ce2fde948dbb5eef343d295c5))
+
 ## [3.6.0](https://github.com/thundr-be/sdk.rdf/compare/v3.5.0...v3.6.0) (2026-10-12)
 
 
