@@ -395,6 +395,34 @@ JsonObject todoSchema = schemas.get(Values.iri("https://example.org/todo#TodoSha
 
 Both generators build JSON as `jakarta.json` trees. They run with the jackson-annotations 2.21 that Quarkus 3.40 applications enforce. The `jacksonAnnotationsFloorTest` task checks this on every build.
 
+## Runtime shape validation
+
+`ShapeValidator` checks a node against its `hsd:` shapes at runtime, with no generated Java interface:
+
+```java
+ShapeValidator validator = ShapeValidator.of(ontology);
+ValidationResult result = validator.validate(model, Values.iri("urn:todo:1"));
+```
+
+The validator checks the focus node against every shape whose `hsd:targetClass` is one of the node's `rdf:type`s, including the properties that shape inherits through `hsd:extends`. It reports every problem at once, through the same [`ValidationResult`](validation.md) as proxy validation:
+
+| `ErrorKind` | Reported when |
+|-------------|---------------|
+| `MISSING` | A property with `hsd:minCount` 1 or more has no value, or no shape targets the focus node's `rdf:type`. |
+| `CARDINALITY` | A property has fewer values than `hsd:minCount` (but at least one), or more than `hsd:maxCount`. A `hsd:maxCount` of 0 or less means no limit. |
+| `DATATYPE` | A value of an `hsd:datatype` property is not a literal of that datatype. Integer types accept each other (an `xsd:int` literal satisfies `xsd:integer`), provided the value is valid for the declared type. |
+| `UNPARSEABLE` | A literal has the right datatype but an invalid lexical form, such as `"tomorrow"^^xsd:dateTime`. |
+| `NOT_IN_ENUMERATION` | A value of an `hsd:enumeration` property is an IRI that is not a member. |
+| `NOT_AN_IRI` | A value of an `hsd:uri`, `hsd:enumeration`, `hsd:nodeShape`, or `hsd:oneOf` property is a literal, or an `hsd:uri` value is a blank node. |
+| `INVALID_SUBPROXY` | A value of an `hsd:oneOf` property has the `hsd:targetClass` of none of the permitted shapes. |
+
+Each error carries the `hsd:Property` (`property`), the node checked (`focus`), and the offending value (`value`, null for a missing value). Its `path` is the property name. Errors in a nested node have the path `<property>.<nested property>` and that node as `focus`.
+
+Follow these rules when you load data for validation:
+
+- The validator checks a value of an `hsd:nodeShape` or `hsd:oneOf` property with the triples that `data` holds for it. If the referenced node lives in another document, load that document into `data` first. Otherwise the validator reports the node's required properties as missing.
+- JSON-LD drops a string that is not a valid IRI under `"@type": "@id"` before any RDF exists. So `NOT_AN_IRI` only reaches data that arrives as a literal, for example in Turtle.
+
 ## Architecture
 
 ```
@@ -410,6 +438,8 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 │   └── SchemaBundler             Inlines referenced schemas under $defs for Bundling.SELF_CONTAINED
 ├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder) with a jakarta.json tree form
 ├── PrettyJson                    Writes generated JSON files with Jackson's pretty printer
+├── validation/
+│   └── ShapeValidator            Checks RDF nodes against hsd: shapes at runtime → ValidationResult
 ├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment
 ├── UnionPlan                     Computes synthetic sealed unions for hsd:oneOf properties
 ├── RdfGenerator                  Facade orchestrating the full pipeline

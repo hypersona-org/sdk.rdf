@@ -121,6 +121,8 @@ Code generation pipeline that reads RDF ontology files and produces Java interfa
 - **JsonSchema** — typed in-memory JSON Schema model (Lombok `@Value @Builder`); `toJson()` builds a `jakarta.json` tree with a stable key order, omitting null and empty values. No Jackson bean serialization: Jackson 3.2 beans need jackson-annotations 2.22, and Quarkus 3.40 apps enforce 2.21. `PrettyJson` pretty-prints parsed trees for the Path outputs; the `jacksonAnnotationsFloorTest` task runs `JacksonAnnotationsFloorTest` on 2.21
 - **XsdToJsonSchemaType** — XSD datatype IRI → `JsonSchema` fragment; unrecognised IRIs and `null` fall back to `{ "type": "string" }`
 
+- **validation/ShapeValidator** — `ShapeValidator.of(ParsedOntology).validate(Model, Resource focus)` checks a node against the shapes targeting its `rdf:type` (inherited properties included) and nested `hsd:nodeShape`/`hsd:oneOf` values, reporting `MISSING`, `CARDINALITY`, `DATATYPE`, `UNPARSEABLE`, `NOT_IN_ENUMERATION`, `NOT_AN_IRI` and `INVALID_SUBPROXY` errors with the `hsd:Property`, focus node and value on each `ValidationError`. Shapes compile once into a sealed `ValueKind` per property
+
 #### Ontology model (`ontology/`)
 `@Rdf` proxy interfaces for reading `hsd:` ontology resources:
 - **HsdNamed** — common base with name resolution: `hsd:name` → `rdfs:label` → IRI local-name fallback
