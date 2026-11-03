@@ -49,21 +49,42 @@ class JsonLdContextGeneratorTest {
         var inner = scope(ontology, "Person");
 
         assertThat(inner.getString("name")).isEqualTo("https://example.org/ontology#name");
-        assertThat(inner.getString("emails")).isEqualTo("https://example.org/ontology#email");
     }
 
     @Test
-    void nonStringLiteralPropertyIsCoercedToItsDatatype() {
-        var inner = scope(ontology, "Person");
+    void literalPropertyIsCoercedToADatatypeJsonCannotCarry() throws IOException {
+        var inner = scope(parse("/extended-ontology.ttl"), "BaseEvent");
 
         assertThat(inner.getString("xsd")).isEqualTo("http://www.w3.org/2001/XMLSchema#");
-        assertThat(inner.getJsonObject("age")).isEqualTo(json("""
-                {"@id": "https://example.org/ontology#age", "@type": "xsd:integer"}"""));
+        assertThat(inner.getJsonObject("startedAt")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#startedAt", "@type": "xsd:dateTime"}"""));
+    }
+
+    @Test
+    void literalPropertyWithAJsonNativeDatatypeIsNotCoerced() throws IOException {
+        assertThat(scope(ontology, "Person").getString("age")).isEqualTo("https://example.org/ontology#age");
+        assertThat(scope(ontology, "Person").getString("score")).isEqualTo("https://example.org/ontology#score");
+        assertThat(scope(parse("/extended-ontology.ttl"), "BaseEvent").get("active").toString())
+                .doesNotContain("xsd:boolean");
     }
 
     @Test
     void contextWithoutCoercionsHasNoXsdPrefix() {
-        assertThat(scope(ontology, "Address")).doesNotContainKey("xsd");
+        assertThat(scope(ontology, "Person")).doesNotContainKey("xsd");
+    }
+
+    @Test
+    void multiValuedPropertyKeepsAnArray() {
+        assertThat(scope(ontology, "Person").getJsonObject("emails")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#email", "@container": "@set"}"""));
+    }
+
+    @Test
+    void contextEmbedsTheTypeScopedTermsOfNestedShapes() {
+        var context = context(ontology, "Person");
+
+        assertThat(context).containsOnlyKeys("Person", "Address");
+        assertThat(context.getJsonObject("Address").getString("@id")).isEqualTo("https://example.org/ontology#Address");
     }
 
     @Test

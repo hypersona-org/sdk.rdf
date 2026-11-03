@@ -18,6 +18,8 @@ import org.eclipse.rdf4j.rio.RDFFormat;
 import org.hypersona.sdk.rdf.generator.JsonSchemaGenerator.Bundling;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
+import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
+import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -198,6 +200,48 @@ class RuntimeArtefactsTest {
                 .containsExactlyInAnyOrder("a", "b");
     }
 
+    @Test
+    void framedTodoKeepsShortKeysAndValidatesAgainstItsSchema() {
+        var model = parse(TODO_SHAPE, """
+                {"@id": "urn:todo:5", "@type": "Todo", "name": "Pay rent", "due": "2026-11-05T10:00:00Z", "status": "OPEN",
+                 "checklist": {"@id": "urn:checklist:5", "@type": "Checklist", "title": "Bills", "items": ["rent"]}}""");
+
+        var framed = frame(model, "urn:todo:5", contexts.get(TODO_SHAPE));
+
+        assertThat(framed.getString("name")).isEqualTo("Pay rent");
+        assertThat(framed.getString("due")).isEqualTo("2026-11-05T10:00:00Z");
+        assertThat(framed.getString("status")).isEqualTo("OPEN");
+        assertThat(framed.getJsonObject("checklist").getString("title")).isEqualTo("Bills");
+        assertThat(framed.getJsonObject("checklist").getJsonArray("items")).containsExactly(Json.createValue("rent"));
+        assertThat(validate(bundled.get(TODO_SHAPE), framed.toString())).isNull();
+    }
+
+    @Test
+    void framedPersonKeepsNativeValuesUnderShortKeysAndValidatesAgainstItsSchema() throws IOException {
+        var sample = parseFixture("/sample-ontology.ttl");
+        var person = Values.iri("https://example.org/ontology#PersonShape");
+        var context = new JsonLdContextGenerator().contexts(sample).get(person);
+        var model = parse(context, """
+                {"@id": "urn:p:1", "@type": "Person", "name": "Ada", "age": 42, "score": 7,
+                 "emails": ["ada@example.org"], "status": "active",
+                 "address": {"@id": "urn:a:1", "@type": "Address", "street": "Main St", "city": "Ghent"}}""");
+
+        var framed = frame(model, "urn:p:1", context);
+
+        assertThat(framed.get("age")).isEqualTo(Json.createValue(42));
+        assertThat(framed.get("score")).isEqualTo(Json.createValue(7));
+        assertThat(framed.getJsonArray("emails")).containsExactly(Json.createValue("ada@example.org"));
+        assertThat(framed.getString("status")).isEqualTo("active");
+        assertThat(framed.getJsonObject("address").getString("city")).isEqualTo("Ghent");
+        var schema = new JsonSchemaGenerator().schemas(sample, Bundling.SELF_CONTAINED).get(person);
+        assertThat(validate(schema, framed.toString())).isNull();
+    }
+
+    private static JsonObject frame(Model model, String id, JsonObject contextDocument) {
+        var context = RdfToJsonLdConverter.JsonStructureContext.of((jakarta.json.JsonStructure) contextDocument.get("@context"));
+        return new RdfToJsonLdConverter(null, true).convert(RdfUtils.fromModel(model), id, context).asJsonObject();
+    }
+
     private static ParsedOntology parseFixture(String resource) throws IOException {
         try (var in = RuntimeArtefactsTest.class.getResourceAsStream(resource)) {
             return new OntologyParser().parse(in, RDFFormat.TURTLE, "https://example.org/");
@@ -205,8 +249,12 @@ class RuntimeArtefactsTest {
     }
 
     private static Model parse(IRI shape, String document) {
+        return parse(contexts.get(shape), document);
+    }
+
+    private static Model parse(JsonObject contextDocument, String document) {
         var json = Json.createObjectBuilder(read(document))
-                .add("@context", contexts.get(shape).get("@context"))
+                .add("@context", contextDocument.get("@context"))
                 .build();
         return new JsonLdToRdfConverter(null).toRdf4jModel(json.toString());
     }

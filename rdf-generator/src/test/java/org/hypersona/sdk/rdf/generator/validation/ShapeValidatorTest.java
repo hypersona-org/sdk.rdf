@@ -64,7 +64,8 @@ class ShapeValidatorTest {
 
         assertThat(error.kind()).isEqualTo(ErrorKind.MISSING);
         assertThat(error.path()).isEqualTo("name");
-        assertThat(error.property()).isEqualTo(Values.iri(TODO + "TodoShape_name"));
+        IRI property = error.property();
+        assertThat(property).isEqualTo(Values.iri(TODO + "TodoShape_name"));
         assertThat(error.focus()).isEqualTo(TODO_1);
         assertThat(error.value()).isNull();
     }
@@ -176,6 +177,20 @@ class ShapeValidatorTest {
             var error = onlyError(validator.validate(model, TODO_1));
             assertThat(error.kind()).isEqualTo(ErrorKind.MISSING);
             assertThat(error.path()).isEqualTo("name");
+        }
+
+        @Test
+        void embeddedChecklistValidatesWithTheTodoContextAlone() {
+            var todoContext = new JsonLdContextGenerator().contexts(todo).get(Values.iri(TODO + "TodoShape"));
+            var json = Json.createObjectBuilder(Json.createReader(new StringReader("""
+                    {"@id": "urn:todo:1", "@type": "Todo", "name": "Buy milk",
+                     "checklist": {"@id": "urn:checklist:1", "@type": "Checklist", "title": "Groceries", "items": ["milk"]}}""")).readObject())
+                    .add("@context", todoContext.get("@context"))
+                    .build();
+            var model = new JsonLdToRdfConverter(null).toRdf4jModel(json.toString());
+
+            assertThat(model.filter(Values.iri("urn:checklist:1"), Values.iri("https://schema.org/name"), null)).hasSize(1);
+            assertThat(validator.validate(model, TODO_1).isValid()).isTrue();
         }
 
         private Model jsonLd(String document) {

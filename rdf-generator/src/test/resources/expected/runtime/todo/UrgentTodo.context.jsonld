@@ -19,6 +19,13 @@
         "checklist": { "@id": "https://schema.org/result", "@type": "@id" },
         "reminder": { "@id": "https://shapehub.hypersona.org/todo/1.0.0#reminderAt", "@type": "xsd:dateTime" }
       }
+    },
+    "Checklist": {
+      "@id": "https://shapehub.hypersona.org/todo/1.0.0#Checklist",
+      "@context": {
+        "title": "https://schema.org/name",
+        "items": { "@id": "https://schema.org/itemListElement", "@container": "@set" }
+      }
     }
   }
 }
