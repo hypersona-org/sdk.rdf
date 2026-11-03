@@ -3,8 +3,6 @@ package org.hypersona.sdk.rdf.generator;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,8 +30,6 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX
  * and {@link UnionSchemaWriter}; this class iterates the ontology and writes files.
  */
 public class JsonSchemaGenerator {
-
-    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     private final ShapeSchemaWriter shapeWriter = new ShapeSchemaWriter();
     private final EnumSchemaWriter enumWriter = new EnumSchemaWriter();
@@ -77,9 +73,6 @@ public class JsonSchemaGenerator {
     }
 
     private Path write(Path dir, String stem, JsonSchema document) throws IOException {
-        var path = dir.resolve(stem + SCHEMA_FILE_SUFFIX);
-        var json = MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(document);
-        Files.writeString(path, json);
-        return path;
+        return PrettyJson.write(dir.resolve(stem + SCHEMA_FILE_SUFFIX), document.toJson());
     }
 }
