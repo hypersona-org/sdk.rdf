@@ -154,7 +154,7 @@ Example:
 
 `LiteralDatatype` holds one row per literal datatype, and the JSON-LD context, the JSON Schema and `ShapeValidator` all read it. The guarantee is one rule: `ShapeValidator` accepts a literal only if framing it with native types against the generated context yields JSON that the generated schema accepts, in both bundlings. So data a write accepted can always be read back. The rule does not run the other way. Where the schema is looser than the validator, a client can send JSON the schema accepts and the validator rejects, which fails safe.
 
-The rows follow Titanium 1.7. With native types on, framing turns only `xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double` and `xsd:float` literals into JSON natives, and a term coerced to one of those types no longer compacts them. Every other datatype is coerced and travels as its lexical form in a JSON string. Titanium reads only `true` and `false` as booleans, reads integers with `Long.parseLong` and doubles with `Double.parseDouble`, and throws on a label those cannot read or on a double that is not finite.
+The rows follow Titanium 1.7. With native types on, framing turns only `xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double` and `xsd:float` literals into JSON natives, and a term coerced to one of those types no longer compacts them. Every other datatype is coerced and travels as its lexical form in a JSON string. Titanium reads `true` and `false` as booleans ignoring case, but XSD already rejects other casings such as `TRUE`, so only the two lowercase labels reach it. It reads integers with `Long.parseLong` and doubles with `Double.parseDouble`, and throws on a label those cannot read or on a double that is not finite.
 
 | Datatype | JSON when written | JSON when framed | Context coerces | JSON Schema | Literals the validator accepts |
 |----------|-------------------|------------------|-----------------|-------------|--------------------------------|
@@ -166,13 +166,14 @@ The rows follow Titanium 1.7. With native types on, framing turns only `xsd:bool
 | `xsd:double`, `xsd:float` | number | number | no | `number` | finite `xsd:double` and `xsd:float`, and `xsd:integer`, `xsd:long`, `xsd:int` in the `xsd:long` range with no whitespace |
 | `xsd:decimal` | string | string | yes | `string` with a decimal `pattern` | `xsd:decimal` matching the pattern |
 | `xsd:nonNegativeInteger`, `xsd:positiveInteger`, `xsd:nonPositiveInteger`, `xsd:negativeInteger`, `xsd:unsignedLong`, `xsd:unsignedInt`, `xsd:unsignedShort`, `xsd:unsignedByte`, `xsd:short`, `xsd:byte` | integer or string | string | yes | `oneOf` an `integer` in the type's range and a `string` with a sign `pattern` | the declared type, matching the sign pattern |
-| `xsd:dateTime` | string | string | yes | `string` with `format: date-time` and an RFC 3339 `pattern` | `xsd:dateTime` matching the pattern |
+| `xsd:dateTime` | string | string | yes | `string` with `format: date-time` and an RFC 3339 `pattern` that excludes the `-00:00` offset | `xsd:dateTime` matching the pattern |
 | any other datatype | string | string | yes | `string` | the declared type |
 
 The validator also checks that the label is a valid value of both the declared datatype and the literal's own datatype, so `"9000000000"^^xsd:long` fails a property declared `xsd:int` and `"5.0"^^xsd:integer` fails a property declared `xsd:double`. A literal that is valid XSD but cannot frame fails with `UNPARSEABLE` and a message that names the reason. The validator is stricter than XSD in these cases:
 
 - `xsd:boolean` accepts only `true` and `false`. Titanium frames `"1"` and `"0"` as typed value objects, which the `boolean` schema rejects. Rewriting them on read would change the stored data, so the validator rejects them on write instead.
 - `xsd:dateTime` needs a time zone, a four-digit year, an hour below 24 and at most nine fraction digits. The framed string must pass `format: date-time`, which follows RFC 3339. Dropping the format would hide the timestamp format from clients, so the validator rejects the other XSD forms instead.
+- `xsd:dateTime` cannot use the `-00:00` offset. RFC 3339 allows it as an unknown offset and XSD accepts it, but the `date-time` format of networknt (1.5.8 and 2.0.7) rejects it, so a stored value would frame to a string that those engines refuse. The pattern leaves it out, which makes the schema and `ShapeValidator` reject it together. `+00:00` and `Z` stay valid.
 - `xsd:integer` must fit the `xsd:long` range, and native integer types must have no surrounding whitespace, because Titanium reads them with `Long.parseLong`.
 - `xsd:double` and `xsd:float` must be finite, so `INF`, `-INF`, `NaN` and `1e400` fail.
 - Coerced datatypes with a pattern must match it, so `"-0"^^xsd:nonNegativeInteger` and labels with surrounding whitespace fail.
@@ -183,7 +184,12 @@ The schema is looser than the validator in these cases. The schema accepts the J
 - The `string` branch of an integer subtype checks only the sign, so an out-of-range digit string such as `"32768"` for `xsd:short` passes the schema.
 - The `integer` branch of `xsd:nonNegativeInteger` and `xsd:positiveInteger` has no maximum. JSON-LD writes a very large JSON integer in exponent form, which is not a valid integer label.
 - For `xsd:double` and `xsd:float`, JSON-LD parses a number without a fraction below 10^21 to `xsd:integer`. A value beyond the `xsd:long` range in that span, such as `100000000000000000000`, cannot frame. The `number` schema cannot exclude it without also excluding valid doubles, so the validator is the guard. The validator also rejects a JSON number that parses to a double beyond the double range, such as `1e400`.
-- The `xsd:dateTime` pattern does not check the calendar or the XSD offset range, so `2026-02-30T10:00:00Z` passes the pattern.
+- The `xsd:dateTime` pattern checks only the shape of the string, and a schema that asserts `format: date-time` still rejects a calendar date such as `2026-02-30`. The pattern and the format accept these values, and the validator rejects them:
+  - an offset beyond `±14:00`, such as `+15:00` or `+14:01`;
+  - year `0000`, which RDF4J rejects as an XSD 1.0 year;
+  - the leap second `23:59:60Z`, which the format accepts on a real leap-second date such as `2016-12-31T23:59:60Z`.
+- For `xsd:float`, the `number` schema accepts a JSON number beyond the float range, such as `1e308`, and the validator rejects the literal it parses to. The check is RDF4J's, which does not reject every value beyond the range, so `1e39` passes both.
+- A JSON number whose exponent no double can hold, such as `1e999999999999` on an `xsd:double` property, passes the `number` schema, but the JSON-LD parser throws on it before the validator runs.
 
 ### Non-Literal Property Types
 
