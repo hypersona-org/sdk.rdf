@@ -67,8 +67,7 @@ public class JsonSchemaGenerator {
         /**
          * Every referenced schema is copied under the schema's own {@code $defs}, so one schema
          * stands alone. It has no {@code $id}, because a relative {@code $id} has no base to
-         * resolve against when the schema stands alone. An enumeration accepts its members' short names, which the generated
-         * context maps to the member IRIs, as well as the member IRIs.
+         * resolve against when the schema stands alone.
          */
         SELF_CONTAINED
     }
@@ -134,7 +133,7 @@ public class JsonSchemaGenerator {
             definitions.put(shape.name(), shapeWriter.build(shape, ctx).toJson());
         }
         for (var enumeration : ctx.ontology().enumerations()) {
-            definitions.put(enumeration.name(), enumWriter.buildWithMemberTerms(enumeration).toJson());
+            definitions.put(enumeration.name(), enumWriter.build(enumeration).toJson());
         }
         for (var union : ctx.unionPlan().unions()) {
             definitions.put(union.name(), unionWriter.build(union).toJson());
