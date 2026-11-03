@@ -1,6 +1,5 @@
 package org.hypersona.sdk.rdf.generator;
 
-import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.util.Values;
@@ -17,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX;
 
 /**
@@ -84,17 +84,11 @@ public class JsonSchemaGenerator {
      */
     public Map<IRI, JsonObject> schemas(ParsedOntology ontology, Bundling bundling) {
         var ctx = GenerationContext.of(ontology);
-        var schemas = new LinkedHashMap<IRI, JsonObject>();
         if (bundling == Bundling.FILE_REFS) {
-            for (var shape : ontology.shapes()) {
-                schemas.put(iri(shape), shapeWriter.build(shape, ctx).toJson());
-            }
-            for (var enumeration : ontology.enumerations()) {
-                schemas.put(iri(enumeration), enumWriter.build(enumeration).toJson());
-            }
-            return schemas;
+            return fileRefSchemas(ctx);
         }
 
+        var schemas = new LinkedHashMap<IRI, JsonObject>();
         var bundler = new SchemaBundler(selfContainedDefinitions(ctx));
         for (var shape : ontology.shapes()) {
             schemas.put(iri(shape), bundler.bundle(shape.name()));
@@ -111,18 +105,30 @@ public class JsonSchemaGenerator {
      */
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
         Files.createDirectories(outputDir);
+        var ctx = GenerationContext.of(ontology);
         var names = new LinkedHashMap<String, String>();
         ontology.shapes().forEach(shape -> names.put(shape.getId().toString(), shape.name()));
         ontology.enumerations().forEach(enumeration -> names.put(enumeration.getId().toString(), enumeration.name()));
 
         var generated = new ArrayList<Path>();
-        for (var schema : schemas(ontology, Bundling.FILE_REFS).entrySet()) {
+        for (var schema : fileRefSchemas(ctx).entrySet()) {
             generated.add(write(outputDir, names.get(schema.getKey().stringValue()), schema.getValue()));
         }
-        for (var union : UnionPlan.build(ontology, ontology.shapesByIri()).unions()) {
+        for (var union : ctx.unionPlan().unions()) {
             generated.add(write(outputDir, union.name(), unionWriter.build(union).toJson()));
         }
         return generated;
+    }
+
+    private Map<IRI, JsonObject> fileRefSchemas(GenerationContext ctx) {
+        var schemas = new LinkedHashMap<IRI, JsonObject>();
+        for (var shape : ctx.ontology().shapes()) {
+            schemas.put(iri(shape), shapeWriter.build(shape, ctx).toJson());
+        }
+        for (var enumeration : ctx.ontology().enumerations()) {
+            schemas.put(iri(enumeration), enumWriter.build(enumeration).toJson());
+        }
+        return schemas;
     }
 
     private Map<String, JsonObject> selfContainedDefinitions(GenerationContext ctx) {
@@ -140,7 +146,7 @@ public class JsonSchemaGenerator {
     }
 
     private static JsonObject withoutDocumentKeys(JsonObject schema) {
-        return Json.createObjectBuilder(schema).remove("$schema").remove("$id").build();
+        return BUILDERS.createObjectBuilder(schema).remove("$schema").remove("$id").build();
     }
 
     private static IRI iri(HsdNamed resource) {

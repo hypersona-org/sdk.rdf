@@ -1,6 +1,5 @@
 package org.hypersona.sdk.rdf.generator;
 
-import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonString;
@@ -11,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Queue;
 
+import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX;
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_URI;
 
@@ -34,7 +34,7 @@ final class SchemaBundler {
     JsonObject bundle(String rootName) {
         var defs = new LinkedHashMap<String, JsonObject>();
         var pending = new ArrayDeque<String>();
-        var root = Json.createObjectBuilder()
+        var root = BUILDERS.createObjectBuilder()
                 .add("$schema", SCHEMA_URI)
                 .add("$id", rootName + SCHEMA_FILE_SUFFIX);
         localize(definitions.get(rootName), rootName, defs, pending).forEach(root::add);
@@ -43,7 +43,7 @@ final class SchemaBundler {
             defs.put(name, localize(definitions.get(name), rootName, defs, pending).asJsonObject());
         }
         if (!defs.isEmpty()) {
-            var defsJson = Json.createObjectBuilder();
+            var defsJson = BUILDERS.createObjectBuilder();
             defs.forEach(defsJson::add);
             root.add(DEFS, defsJson);
         }
@@ -52,7 +52,7 @@ final class SchemaBundler {
 
     private static JsonObject localize(JsonObject schema, String rootName,
                                        Map<String, JsonObject> defs, Queue<String> pending) {
-        var result = Json.createObjectBuilder();
+        var result = BUILDERS.createObjectBuilder();
         schema.forEach((key, value) -> {
             if (key.equals("$ref")) {
                 result.add(key, localRef(((JsonString) value).getString(), rootName, defs, pending));
@@ -68,7 +68,7 @@ final class SchemaBundler {
         return switch (value) {
             case JsonObject object -> localize(object, rootName, defs, pending);
             case JsonArray array -> {
-                var result = Json.createArrayBuilder();
+                var result = BUILDERS.createArrayBuilder();
                 array.forEach(item -> result.add(localize(item, rootName, defs, pending)));
                 yield result.build();
             }

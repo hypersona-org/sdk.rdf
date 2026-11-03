@@ -1,6 +1,5 @@
 package org.hypersona.sdk.rdf.generator;
 
-import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonObjectBuilder;
 import lombok.Builder;
@@ -9,6 +8,8 @@ import lombok.Value;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 
 /**
  * Typed in-memory model of a single JSON Schema document (or fragment).
@@ -48,7 +49,7 @@ public class JsonSchema {
      * Returns this schema as a JSON object, keys in a fixed order, null and empty values left out.
      */
     JsonObject toJson() {
-        var json = Json.createObjectBuilder();
+        var json = BUILDERS.createObjectBuilder();
         add(json, "$schema", schemaUri);
         add(json, "$id", id);
         add(json, "title", title);
@@ -64,13 +65,13 @@ public class JsonSchema {
         add(json, "minItems", minItems);
         add(json, "maxItems", maxItems);
         if (properties != null && !properties.isEmpty()) {
-            var props = Json.createObjectBuilder();
+            var props = BUILDERS.createObjectBuilder();
             properties.forEach((name, schema) -> props.add(name, schema.toJson()));
             json.add("properties", props);
         }
         add(json, "required", required);
         if (oneOf != null && !oneOf.isEmpty()) {
-            var alternatives = Json.createArrayBuilder();
+            var alternatives = BUILDERS.createArrayBuilder();
             oneOf.forEach(schema -> alternatives.add(schema.toJson()));
             json.add("oneOf", alternatives);
         }
@@ -85,7 +86,7 @@ public class JsonSchema {
             case List<?> list when list.isEmpty() -> { }
             case String s -> json.add(key, s);
             case Integer i -> json.add(key, i);
-            case List<?> list -> json.add(key, Json.createArrayBuilder(list));
+            case List<?> list -> json.add(key, BUILDERS.createArrayBuilder(list));
             default -> throw new IllegalArgumentException("Unsupported JSON Schema value: " + value);
         }
     }

@@ -1,6 +1,5 @@
 package org.hypersona.sdk.rdf.generator;
 
-import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.util.Values;
@@ -19,6 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 
 /**
  * Generates JSON-LD context documents from a {@link ParsedOntology}.
@@ -67,7 +68,7 @@ public class JsonLdContextGenerator {
         for (var shape : ontology.shapes()) {
             var document = new LinkedHashMap<String, Object>();
             document.put("@context", buildContext(shape, shapes, enumerations));
-            contexts.put(Values.iri(shape.getId().toString()), Json.createObjectBuilder(document).build());
+            contexts.put(Values.iri(shape.getId().toString()), BUILDERS.createObjectBuilder(document).build());
         }
         return contexts;
     }
