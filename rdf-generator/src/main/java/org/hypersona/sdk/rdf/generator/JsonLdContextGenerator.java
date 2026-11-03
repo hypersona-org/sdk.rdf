@@ -2,7 +2,9 @@ package org.hypersona.sdk.rdf.generator;
 
 import jakarta.json.JsonObject;
 import org.eclipse.rdf4j.model.IRI;
+import org.eclipse.rdf4j.model.datatypes.XMLDatatypeUtil;
 import org.eclipse.rdf4j.model.util.Values;
+import org.eclipse.rdf4j.model.vocabulary.XSD;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
@@ -12,11 +14,14 @@ import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
@@ -31,9 +36,12 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  * in the {@code @type} const of the corresponding JSON Schema.
  *
  * <p>A shape's mappings include those it inherits through {@code hsd:extends}. A literal
- * property whose datatype is neither {@code xsd:string} nor {@code rdf:langString} is coerced to its datatype, so a plain
+ * property is coerced to its datatype when JSON cannot carry that datatype natively, so a plain
  * JSON string becomes a typed literal. An enumeration property maps each member's short name
- * to the member IRI, so a document can say {@code "status": "OPEN"}.
+ * to the member IRI, so a document can say {@code "status": "OPEN"}. A multi-valued property is a
+ * {@code @set}, so it stays an array when framed. The context also defines the type-scoped terms of
+ * every shape reached through {@code hsd:nodeShape} or {@code hsd:oneOf}, so an embedded node keeps
+ * its properties.
  *
  * <pre>{@code
  * {
@@ -43,11 +51,12 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  *       "@context": {
  *         "xsd": "http://www.w3.org/2001/XMLSchema#",
  *         "name": "https://example.org/ontology#name",
- *         "age": { "@id": "https://example.org/ontology#age", "@type": "xsd:integer" },
+ *         "born": { "@id": "https://example.org/ontology#born", "@type": "xsd:date" },
  *         "address": { "@id": "...", "@type": "@id" },
  *         "status": { "@id": "...", "@type": "@vocab", "@context": { "active": "..." } }
  *       }
- *     }
+ *     },
+ *     "Address": { "@id": "https://example.org/ontology#Address", "@context": { "city": "..." } }
  *   }
  * }
  * }</pre>
@@ -90,66 +99,91 @@ public class JsonLdContextGenerator {
     private Map<String, Object> buildContext(HsdShape shape,
                                              Map<String, HsdShape> shapes,
                                              Map<String, HsdEnumeration> enumerations) {
-        var properties = new LinkedHashMap<String, Object>();
-        collectMappings(shape, shapes, enumerations, properties, new HashSet<>());
-        var mappings = withXsdPrefixIfUsed(properties);
-
-        return shape.targetClass()
-                .<Map<String, Object>>map(targetClass -> {
-                    var typeScoped = new LinkedHashMap<String, Object>();
-                    typeScoped.put("@id", targetClass);
-                    if (!mappings.isEmpty()) {
-                        typeScoped.put("@context", mappings);
-                    }
-
-                    var outer = new LinkedHashMap<String, Object>();
-                    outer.put(shape.name(), typeScoped);
-                    return outer;
-                })
-                .orElse(mappings);
+        var context = new LinkedHashMap<String, Object>();
+        var pending = new ArrayDeque<HsdShape>();
+        pending.add(shape);
+        var seen = new HashSet<String>();
+        while (!pending.isEmpty()) {
+            var current = pending.poll();
+            if (!seen.add(current.getId().toString())) {
+                continue;
+            }
+            var properties = new LinkedHashMap<String, Object>();
+            var nested = new ArrayList<String>();
+            collectMappings(current, shapes, enumerations, properties, nested, new HashSet<>());
+            var mappings = withXsdPrefixIfUsed(properties);
+            if (current.targetClass().isPresent()) {
+                var typeScoped = new LinkedHashMap<String, Object>();
+                typeScoped.put("@id", current.targetClass().get());
+                if (!mappings.isEmpty()) {
+                    typeScoped.put("@context", mappings);
+                }
+                context.put(current.name(), typeScoped);
+            } else if (current == shape) {
+                context.putAll(mappings);
+            } else {
+                continue;
+            }
+            nested.stream().map(shapes::get).filter(Objects::nonNull).forEach(pending::add);
+        }
+        return context;
     }
 
     private void collectMappings(HsdShape shape,
                                  Map<String, HsdShape> shapes,
                                  Map<String, HsdEnumeration> enumerations,
                                  Map<String, Object> mappings,
+                                 List<String> nested,
                                  Set<String> visited) {
         if (!visited.add(shape.getId().toString())) {
             return;
         }
         shape.extendsShape().map(shapes::get)
-                .ifPresent(parent -> collectMappings(parent, shapes, enumerations, mappings, visited));
+                .ifPresent(parent -> collectMappings(parent, shapes, enumerations, mappings, nested, visited));
         for (var prop : shape.properties()) {
             prop.pathIri().ifPresent(path -> mappings.put(prop.name(), mapping(prop, path, enumerations)));
+            prop.nodeShapeRef().ifPresent(nested::add);
+            nested.addAll(prop.oneOfRefs());
         }
     }
 
     private Object mapping(HsdPropertyDef prop, String path, Map<String, HsdEnumeration> enumerations) {
-        if (prop.isUnion() || prop.isUri()) {
-            return termDefinition(path, "@id");
-        }
-        var enumeration = prop.enumerationRef().map(enumerations::get);
-        if (enumeration.isPresent()) {
-            var members = new LinkedHashMap<String, Object>();
-            enumeration.get().members().forEach(member -> members.put(member.name(), member.getId().toString()));
-            var definition = termDefinition(path, "@vocab");
-            definition.put("@context", members);
-            return definition;
-        }
-        if (prop.isEnumeration() || prop.isNestedShape()) {
-            return termDefinition(path, "@id");
-        }
-        return prop.datatype()
-                .filter(datatype -> !datatype.equals(HsdVocabulary.XSD_STRING) && !datatype.equals(RDF_LANG_STRING))
-                .<Object>map(datatype -> termDefinition(path, compactXsd(datatype)))
-                .orElse(path);
-    }
-
-    private static Map<String, Object> termDefinition(String path, String type) {
         var definition = new LinkedHashMap<String, Object>();
         definition.put("@id", path);
-        definition.put("@type", type);
-        return definition;
+        var enumeration = prop.isUnion() || prop.isUri()
+                ? Optional.<HsdEnumeration>empty()
+                : prop.enumerationRef().map(enumerations::get);
+        if (enumeration.isPresent()) {
+            definition.put("@type", "@vocab");
+        } else if (prop.isUnion() || prop.isUri() || prop.isEnumeration() || prop.isNestedShape()) {
+            definition.put("@type", "@id");
+        } else {
+            prop.datatype().filter(JsonLdContextGenerator::isCoerced)
+                    .ifPresent(datatype -> definition.put("@type", compactXsd(datatype)));
+        }
+        if (prop.isMultiValued()) {
+            definition.put("@container", "@set");
+        }
+        enumeration.ifPresent(members -> {
+            var terms = new LinkedHashMap<String, Object>();
+            members.members().forEach(member -> terms.put(member.name(), member.getId().toString()));
+            definition.put("@context", terms);
+        });
+        return definition.size() == 1 ? path : definition;
+    }
+
+    /**
+     * JSON carries numbers and booleans natively, and the RDF-to-JSON-LD native-types option turns those
+     * literals back into JSON natives, which a coerced term would no longer compact.
+     */
+    private static boolean isCoerced(String datatype) {
+        var iri = Values.iri(datatype);
+        return !(datatype.equals(HsdVocabulary.XSD_STRING)
+                || datatype.equals(RDF_LANG_STRING)
+                || XMLDatatypeUtil.isIntegerDatatype(iri)
+                || iri.equals(XSD.BOOLEAN)
+                || iri.equals(XSD.DOUBLE)
+                || iri.equals(XSD.FLOAT));
     }
 
     private static String compactXsd(String datatype) {

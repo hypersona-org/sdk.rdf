@@ -216,7 +216,7 @@ public non-sealed interface Container extends CollectionItemsValue { ... }
 List<CollectionItemsValue> items();
 ```
 
-The synthetic union has no predicates of its own, so it does **not** get its own `.context.jsonld`. In the enclosing shape's context, the union property is mapped with `@type: @id` (same as nested shapes / URI / enum properties).
+The synthetic union has no predicates of its own, so it does **not** get its own `.context.jsonld`. In the enclosing shape's context, the union property is mapped with `@type: @id` (same as nested-shape and URI properties), and the context also defines the type-scoped terms of every member shape, so an embedded member keeps its properties.
 
 ### Runtime Dispatch
 
@@ -312,10 +312,9 @@ Contexts are JSON-LD 1.1 **type-scoped** — each shape's property mappings are 
     "Person": {
       "@id": "https://example.org/ontology#Person",
       "@context": {
-        "xsd": "http://www.w3.org/2001/XMLSchema#",
         "name": "https://example.org/ontology#name",
-        "age": { "@id": "https://example.org/ontology#age", "@type": "xsd:integer" },
-        "emails": "https://example.org/ontology#email"
+        "age": "https://example.org/ontology#age",
+        "emails": { "@id": "https://example.org/ontology#email", "@container": "@set" }
       }
     }
   }
@@ -324,7 +323,8 @@ Contexts are JSON-LD 1.1 **type-scoped** — each shape's property mappings are 
 
 The mappings follow these rules:
 
-- A literal property whose `hsd:datatype` is neither `xsd:string` nor `rdf:langString` is coerced to that datatype, so `"age": "42"` becomes `"42"^^xsd:integer`. The context defines the `xsd` prefix only when a coercion uses it.
+- A literal property is coerced to its `hsd:datatype` when JSON cannot carry that datatype natively, so `"due": "2026-11-05T10:00:00Z"` becomes an `xsd:dateTime` literal. JSON numbers and booleans already map to `xsd:integer`, `xsd:double` and `xsd:boolean`, and the RDF-to-JSON-LD native-types option turns them back into JSON natives. So integer types (`xsd:integer` and every type derived from it), `xsd:boolean`, `xsd:double`, `xsd:float`, `xsd:string` and `rdf:langString` are not coerced, and a framed document keeps `"age": 42` under its short key. The context defines the `xsd` prefix only when a coercion uses it.
+- A multi-valued property (no `hsd:maxCount`, or one above 1) maps with `"@container": "@set"`, so a framed document keeps an array even for one value, as its schema requires.
 - A shape's mappings include every property it inherits through `hsd:extends`, so a document typed `UrgentTodo` needs only the `UrgentTodo` context. A property the child redefines replaces the parent's mapping.
 - An enumeration property maps each member's short name to the member IRI through a property-scoped context, so `"status": "OPEN"` becomes the member IRI. A full member IRI still works:
 
@@ -337,6 +337,7 @@ The mappings follow these rules:
   ```
 
 - Nested-shape, `hsd:uri`, and `hsd:oneOf` properties map with `"@type": "@id"`.
+- The context also defines the type-scoped terms of every shape reached through `hsd:nodeShape` or `hsd:oneOf`, transitively. A Todo with an embedded `{"@type": "Checklist", "title": "Groceries"}` then keeps the checklist's properties with only the Todo context. A referenced shape without `hsd:targetClass` cannot be selected by `@type`, so its terms are not embedded.
 
 A shape without `hsd:targetClass` falls back to a flat property-mapping context (no type scope).
 
@@ -370,7 +371,7 @@ When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted p
 - **`@context` unconstrained** — JSON-LD permits `@context` as a string IRI, an inline object, an array, or `null`. The schema leaves the value-shape open and only carries a `default` derived from the shape's `hsd:jsonLdContext` declarations (single string when one is declared, array when multiple).
 - **`$id` is the schema's own filename** — relative URI matching the file (`Person.schema.json`), not the entity's `targetClass` IRI. This lets `$ref` resolution work and avoids confusion with the entity's `@id`.
 - **Nested-shape and union references accept either an IRI string or an embedded object** — modelled as a `oneOf` between `{ type: "string", format: "uri" }` and a `$ref` to the embedded type's schema, matching JSON-LD's compact form where an entity can appear by IRI or inline.
-- **Enum schemas** are URI-formatted strings constrained to the member IRIs. In a self-contained schema (see [Runtime artefacts](#runtime-artefacts)) an enumeration also accepts its members' short names, because the generated context maps them to the member IRIs.
+- **Enum schemas** are strings constrained to the members' short names, which the generated context maps to the member IRIs, and to the member IRIs themselves.
 - **Synthetic unions** (from `hsd:oneOf`) get their own `<Shape><Property>Value.schema.json` document — a `oneOf` over each member shape's schema. Same naming convention as the synthetic Java sealed interface.
 - **Inherited properties** (`hsd:extends`) flatten into the child schema, mirroring the Java interface's superinterface chain.
 - **Unresolved references fall back to `{ type: "string", format: "uri" }`** — consistent across nested-shape, enumeration, and union reference failures (the missing referent could only have been an IRI).
@@ -391,7 +392,7 @@ JsonObject todoSchema = schemas.get(Values.iri("https://example.org/todo#TodoSha
 - `contexts` returns one `{"@context": ...}` document per shape, keyed by the shape IRI. It is the content that `generate(ontology, dir)` writes to `<Shape>.context.jsonld`.
 - `schemas` returns one schema per shape and per enumeration, keyed by the shape or enumeration IRI. Synthetic unions have no IRI, so they have no entry of their own.
 - `Bundling.FILE_REFS` returns the schemas that `generate(ontology, dir)` writes, with `"$ref": "<Name>.schema.json"`.
-- `Bundling.SELF_CONTAINED` copies every schema that a schema references, directly or indirectly, under its own `$defs` and rewrites each `$ref` to `#/$defs/<Name>`. One schema then stands alone, for example as the `inputSchema` of an MCP tool. It has no `$id`, because a relative `$id` has no base to resolve against. Its enumerations accept member short names as well as member IRIs.
+- `Bundling.SELF_CONTAINED` copies every schema that a schema references, directly or indirectly, under its own `$defs` and rewrites each `$ref` to `#/$defs/<Name>`. One schema then stands alone, for example as the `inputSchema` of an MCP tool. It has no `$id`, because a relative `$id` has no base to resolve against.
 
 Both generators build JSON as `jakarta.json` trees. They run with the jackson-annotations 2.21 that Quarkus 3.40 applications enforce. The `jacksonAnnotationsFloorTest` task checks this on every build.
 

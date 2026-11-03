@@ -38,7 +38,7 @@ class JsonLdContextGeneratorTest {
     void contextIsTypeScopedUnderShapeShortName() {
         var context = context(ontology, "Person");
 
-        assertThat(context).containsOnlyKeys("Person");
+        assertThat(context).containsKey("Person");
         var personScope = context.getJsonObject("Person");
         assertThat(personScope.getString("@id")).isEqualTo("https://example.org/ontology#Person");
         assertThat(personScope).containsKey("@context");
@@ -123,7 +123,7 @@ class JsonLdContextGeneratorTest {
         var unionOntology = parse("/union-ontology.ttl");
 
         assertThat(scope(unionOntology, "Collection").getJsonObject("items")).isEqualTo(json("""
-                {"@id": "https://example.org/ontology#items", "@type": "@id"}"""));
+                {"@id": "https://example.org/ontology#items", "@type": "@id", "@container": "@set"}"""));
     }
 
     @Test
