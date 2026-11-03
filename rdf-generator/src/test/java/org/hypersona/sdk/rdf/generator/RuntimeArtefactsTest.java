@@ -142,6 +142,68 @@ class RuntimeArtefactsTest {
                 .contains(Values.iri(TODO + "status_done"));
     }
 
+    @Test
+    void selfContainedSchemaInlinesUnionsAndTheirMembers() throws IOException {
+        var unions = parseFixture("/union-ontology.ttl");
+        var schema = new JsonSchemaGenerator().schemas(unions, Bundling.SELF_CONTAINED)
+                .get(Values.iri("https://example.org/ontology#CollectionShape"));
+
+        assertThat(schema.getJsonObject("$defs").keySet())
+                .containsExactlyInAnyOrder("CollectionItemsValue", "CollectionPrimaryValue", "Container", "DataResource");
+        assertThat(validate(schema, """
+                {"@type": "Collection", "items": [{"@type": "Container", "label": "inbox"}, {"@type": "DataResource", "size": 3}]}"""))
+                .isNull();
+        assertThat(validate(schema, """
+                {"@type": "Collection", "items": [{"@type": "Container"}]}"""))
+                .isNotNull();
+    }
+
+    @Test
+    void selfReferenceBecomesARootRef() throws IOException {
+        var edge = new JsonSchemaGenerator().schemas(parseFixture("/edge-ontology.ttl"), Bundling.SELF_CONTAINED)
+                .get(Values.iri("https://example.org/edge#EdgeShape"));
+
+        assertThat(refs(edge)).contains("#").doesNotContain("#/$defs/Edge");
+    }
+
+    @Test
+    void nonXsdDatatypeIsCoercedWithItsFullIri() throws IOException {
+        var context = new JsonLdContextGenerator().contexts(parseFixture("/edge-ontology.ttl"))
+                .get(Values.iri("https://example.org/edge#EdgeShape"));
+
+        assertThat(context.getJsonObject("@context").getJsonObject("Edge").getJsonObject("@context").getJsonObject("markup"))
+                .isEqualTo(read("""
+                        {"@id": "https://example.org/edge#markup", "@type": "http://www.w3.org/1999/02/22-rdf-syntax-ns#HTML"}"""));
+    }
+
+    @Test
+    void cyclicExtendsTerminatesInSchemas() throws IOException {
+        var schemas = new JsonSchemaGenerator().schemas(parseFixture("/edge-ontology.ttl"), Bundling.FILE_REFS);
+
+        assertThat(schemas.get(Values.iri("https://example.org/edge#LoopAShape")).getJsonObject("properties").keySet())
+                .contains("a", "b");
+    }
+
+    @Test
+    void selfContainedSchemaHasNoRelativeId() {
+        assertThat(bundled.values()).allSatisfy(schema -> assertThat(schema).doesNotContainKey("$id"));
+    }
+
+    @Test
+    void cyclicExtendsTerminatesInContexts() throws IOException {
+        var context = new JsonLdContextGenerator().contexts(parseFixture("/edge-ontology.ttl"))
+                .get(Values.iri("https://example.org/edge#LoopAShape"));
+
+        assertThat(context.getJsonObject("@context").getJsonObject("LoopA").getJsonObject("@context").keySet())
+                .containsExactlyInAnyOrder("a", "b");
+    }
+
+    private static ParsedOntology parseFixture(String resource) throws IOException {
+        try (var in = RuntimeArtefactsTest.class.getResourceAsStream(resource)) {
+            return new OntologyParser().parse(in, RDFFormat.TURTLE, "https://example.org/");
+        }
+    }
+
     private static Model parse(IRI shape, String document) {
         var json = Json.createObjectBuilder(read(document))
                 .add("@context", contexts.get(shape).get("@context"))

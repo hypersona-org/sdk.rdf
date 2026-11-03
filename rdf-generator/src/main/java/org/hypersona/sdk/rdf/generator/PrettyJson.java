@@ -42,11 +42,7 @@ final class PrettyJson {
             case JsonNumber number -> number.isIntegral()
                     ? NODES.numberNode(number.bigIntegerValue())
                     : NODES.numberNode(number.bigDecimalValue());
-            default -> switch (value.getValueType()) {
-                case TRUE -> NODES.booleanNode(true);
-                case FALSE -> NODES.booleanNode(false);
-                default -> NODES.nullNode();
-            };
+            default -> MAPPER.readTree(value.toString());
         };
     }
 }

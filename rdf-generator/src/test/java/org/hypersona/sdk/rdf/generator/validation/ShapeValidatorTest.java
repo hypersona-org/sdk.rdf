@@ -242,6 +242,49 @@ class ShapeValidatorTest {
         }
     }
 
+    @Nested
+    class EdgeCases {
+
+        private final ShapeValidator edges = ShapeValidator.of(ontology("/edge-ontology.ttl"));
+
+        @Test
+        void reportsWrongValueKindsAndTooFewValues() {
+            var data = turtle("""
+                    @prefix edge: <https://example.org/edge#> .
+                    <urn:e:1> a edge:Edge ;
+                        edge:tag "one" ;
+                        edge:status "on" ;
+                        edge:child "a literal" ;
+                        edge:member "a literal" ;
+                        edge:count <urn:not:a:literal> ;
+                        edge:note "anything", <urn:anything> .
+                    """);
+
+            var errors = edges.validate(data, Values.iri("urn:e:1")).errors().stream()
+                    .map(error -> error.path() + "=" + error.kind())
+                    .toList();
+
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "tags=CARDINALITY",
+                    "status=NOT_AN_IRI",
+                    "child=NOT_AN_IRI",
+                    "member=NOT_AN_IRI",
+                    "count=DATATYPE");
+        }
+
+        @Test
+        void cyclicExtendsTerminatesWithBothShapesProperties() {
+            var data = turtle("""
+                    @prefix edge: <https://example.org/edge#> .
+                    <urn:l:1> a edge:LoopA .
+                    """);
+
+            var paths = edges.validate(data, Values.iri("urn:l:1")).errors().stream().map(ValidationError::path).toList();
+
+            assertThat(paths).containsExactlyInAnyOrder("a", "b");
+        }
+    }
+
     @Test
     void cyclicDataTerminates() {
         var cyclic = parseOntology("""
