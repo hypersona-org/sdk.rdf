@@ -35,6 +35,29 @@ dependencies {
     testImplementation(libs.json.skema)
 }
 
+// Quarkus 3.40 apps enforce jackson-annotations 2.21, older than the 2.22 that Jackson 3.2 asks for.
+val jacksonAnnotationsFloor: Configuration by configurations.creating {
+    isTransitive = false
+}
+
+dependencies {
+    jacksonAnnotationsFloor("com.fasterxml.jackson.core:jackson-annotations:2.21")
+}
+
+val jacksonAnnotationsFloorTest = tasks.register<Test>("jacksonAnnotationsFloorTest") {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+            .filter { !it.name.startsWith("jackson-annotations-") } + jacksonAnnotationsFloor
+    systemProperty("jackson.annotations.floor", "true")
+    filter {
+        includeTestsMatching("*JacksonAnnotationsFloorTest")
+    }
+}
+
+tasks.test {
+    dependsOn(jacksonAnnotationsFloorTest)
+}
+
 publishing {
     publications {
         create<MavenPublication>("mavenJava") {
