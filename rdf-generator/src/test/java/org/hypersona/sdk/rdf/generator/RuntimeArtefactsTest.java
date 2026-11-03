@@ -17,6 +17,7 @@ import org.eclipse.rdf4j.model.vocabulary.XSD;
 import org.eclipse.rdf4j.rio.RDFFormat;
 import org.hypersona.sdk.rdf.generator.JsonSchemaGenerator.Bundling;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
+import org.hypersona.sdk.rdf.generator.validation.ShapeValidator;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.utils.RdfUtils;
@@ -25,9 +26,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -235,6 +238,30 @@ class RuntimeArtefactsTest {
         assertThat(framed.getJsonObject("address").getString("city")).isEqualTo("Ghent");
         var schema = new JsonSchemaGenerator().schemas(sample, Bundling.SELF_CONTAINED).get(person);
         assertThat(validate(schema, framed.toString())).isNull();
+    }
+
+    @Test
+    void memberlessEnumerationAcceptsNoValueInTheSchemaOrTheValidator() throws IOException {
+        var turtle = """
+                @prefix hsd:  <https://hypersona.org/sdk/domain#> .
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                @prefix ex:   <https://example.org/empty#> .
+                ex:NothingEnum a hsd:Enumeration ; rdfs:label "Nothing" .
+                ex:BoxShape a hsd:Shape ; rdfs:label "Box" ; hsd:targetClass ex:Box ; hsd:property ex:BoxShape_state .
+                ex:BoxShape_state a hsd:Property ; rdfs:label "state" ; hsd:path ex:state ;
+                    hsd:enumeration ex:NothingEnum ; hsd:maxCount 1 .
+                """;
+        var empty = new OntologyParser().parse(new ByteArrayInputStream(turtle.getBytes(StandardCharsets.UTF_8)),
+                RDFFormat.TURTLE, "https://example.org/empty");
+        var box = Values.iri("https://example.org/empty#BoxShape");
+        var document = """
+                {"@id": "urn:box:1", "@type": "Box", "state": "https://example.org/empty#anything"}""";
+
+        var model = parse(new JsonLdContextGenerator().contexts(empty).get(box), document);
+
+        assertThat(validate(new JsonSchemaGenerator().schemas(empty, Bundling.SELF_CONTAINED).get(box), document)).isNotNull();
+        assertThat(ShapeValidator.of(empty).validate(model, Values.iri("urn:box:1")).isValid())
+                .isFalse();
     }
 
     private static JsonObject frame(Model model, String id, JsonObject contextDocument) {
