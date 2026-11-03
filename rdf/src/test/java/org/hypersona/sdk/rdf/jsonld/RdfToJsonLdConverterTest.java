@@ -8,18 +8,22 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.apicatalog.rdf.model.RdfQuad;
 import com.apicatalog.rdf.model.RdfTerm;
+import com.apicatalog.rdf.primitive.LangString;
 import com.apicatalog.rdf.primitive.Literal;
 import com.apicatalog.rdf.primitive.Quad;
 import com.apicatalog.rdf.primitive.Resource;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import jakarta.json.Json;
 import java.io.StringReader;
+import java.math.BigInteger;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
+import org.eclipse.rdf4j.model.util.Models;
 import org.hypersona.sdk.rdf.JsonLdHelper;
 import org.hypersona.sdk.rdf.ModelWithId;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter.JsonStructureContext;
+import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -426,6 +430,41 @@ class RdfToJsonLdConverterTest {
       assertThat(switchedOff.isUseNativeTypes(), is(false));
       assertThat(result.getJsonObject(0).getJsonArray("urn:p:size").getJsonObject(0), is(equalTo(json("""
           {"@value": "47", "@type": "http://www.w3.org/2001/XMLSchema#integer"}"""))));
+    }
+
+    @Test
+    void shouldKeepLanguageTagWhenNativeTypesEnabled() {
+      // given
+      var nativeConverter = new RdfToJsonLdConverter(null, true);
+      var rdf = new OrderedQuadDataset();
+      rdf.add(quad("https://example.org/r/1", "urn:p:greeting", LangString.of("Bonjour", "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString", "fr"), null));
+
+      // when
+      var result = nativeConverter.expanded(rdf);
+
+      // then
+      assertThat(result.getJsonObject(0).getJsonArray("urn:p:greeting").getJsonObject(0), is(equalTo(json("""
+          {"@value": "Bonjour", "@language": "fr"}"""))));
+    }
+
+    @Test
+    void shouldRoundTripLanguageTaggedStringWhenNativeTypesEnabled() {
+      // given
+      var vf = SimpleValueFactory.getInstance();
+      var subject = vf.createIRI("https://example.org/r/1");
+      var model = new ModelBuilder()
+          .subject(subject)
+          .add("urn:p:greeting", vf.createLiteral("Bonjour", "fr"))
+          .add("urn:p:size", vf.createLiteral(BigInteger.valueOf(47)))
+          .build();
+
+      // when
+      var written = converter.withNativeTypes(true)
+          .convert(RdfUtils.fromModel(model), subject, JsonStructureContext.of(Json.createArrayBuilder().build()));
+      var parsed = JsonLdHelper.getJsonLdToRdfConverter().toRdf4jModel(written.toString());
+
+      // then
+      assertThat(Models.isomorphic(parsed, model), is(true));
     }
 
     private static jakarta.json.JsonObject json(String value) {
