@@ -15,12 +15,14 @@
  *
  * Modified by Thundr: copied from com.apicatalog.jsonld.flattening.NodeMapBuilder
  * of titanium-json-ld 1.7.0. Property values, @type values and @list items
- * collect in mutable lists with a hash set for the duplicate checks, and the
- * node map receives each array once, when the build ends.
+ * collect in mutable lists with a hash set for the duplicate checks, keyed on
+ * a canonical form that is equal exactly when the JSON values are equal, and
+ * the node map receives each array once, when the build ends.
  */
 package org.hypersona.sdk.rdf.jsonld;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,6 +44,7 @@ import com.apicatalog.jsonld.lang.Utils;
 
 import jakarta.json.JsonArray;
 import jakarta.json.JsonArrayBuilder;
+import jakarta.json.JsonNumber;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonString;
 import jakarta.json.JsonStructure;
@@ -72,20 +75,63 @@ final class LinearNodeMapBuilder {
         private Set<String> seen;
 
         void addIfAbsent(JsonValue value) {
-            if (seen == null ? !items.contains(value) : seen.add(value.toString())) {
-                append(value);
+            if (seen == null) {
+                if (!items.contains(value)) {
+                    append(value);
+                }
+            } else if (seen.add(equalityKey(value))) {
+                items.add(value);
             }
         }
 
         void append(JsonValue value) {
             items.add(value);
             if (seen != null) {
-                seen.add(value.toString());
+                seen.add(equalityKey(value));
             } else if (items.size() > SCAN_LIMIT) {
                 seen = new HashSet<>();
-                items.forEach(item -> seen.add(item.toString()));
+                items.forEach(item -> seen.add(equalityKey(item)));
             }
         }
+    }
+
+    // Equal JsonValues map to equal keys: object keys sorted as Map.equals ignores their order,
+    // numbers as BigDecimal text as JsonNumber.equals compares BigDecimals. Strings carry their
+    // length so the key parses one way. String keys keep colliding HashSet bins treeified.
+    private static String equalityKey(JsonValue value) {
+        final StringBuilder key = new StringBuilder();
+        appendEqualityKey(value, key);
+        return key.toString();
+    }
+
+    private static void appendEqualityKey(JsonValue value, StringBuilder key) {
+        switch (value.getValueType()) {
+            case OBJECT -> {
+                final JsonObject object = value.asJsonObject();
+                final String[] names = object.keySet().toArray(String[]::new);
+                Arrays.sort(names);
+                key.append('{');
+                for (final String name : names) {
+                    appendString(name, key);
+                    appendEqualityKey(object.get(name), key);
+                }
+                key.append('}');
+            }
+            case ARRAY -> {
+                key.append('[');
+                value.asJsonArray().forEach(item -> appendEqualityKey(item, key));
+                key.append(']');
+            }
+            case STRING -> appendString(((JsonString) value).getString(), key);
+            case NUMBER -> key.append('n').append(((JsonNumber) value).bigDecimalValue()).append(';');
+            case TRUE -> key.append('T');
+            case FALSE -> key.append('F');
+            case NULL -> key.append('N');
+        }
+    }
+
+    private static void appendString(String string, StringBuilder key) {
+        key.append(string.length()).append('"').append(string);
     }
 
     private final JsonStructure element;
