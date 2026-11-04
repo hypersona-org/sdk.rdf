@@ -16,15 +16,14 @@
  * Modified by Thundr: copied from com.apicatalog.jsonld.flattening.NodeMapBuilder
  * of titanium-json-ld 1.7.0. Property values, @type values and @list items
  * collect in mutable lists with a hash set for the duplicate checks, keyed on
- * a canonical form that is equal exactly when the JSON values are equal, and
- * the node map receives each array once, when the build ends.
+ * a canonical form that is equal exactly when the JSON values are equal. The
+ * node map holds a placeholder per entry until the build ends, when each
+ * finished array replaces it.
  */
 package org.hypersona.sdk.rdf.jsonld;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,26 +52,26 @@ import jakarta.json.JsonValue.ValueType;
 
 final class LinearNodeMapBuilder {
 
-    private static final Comparator<String> NULLS_FIRST = Comparator.nullsFirst(Comparator.naturalOrder());
-
-    private static final Comparator<Key> KEY_ORDER = Comparator.comparing(Key::graph, NULLS_FIRST)
-            .thenComparing(Key::subject, NULLS_FIRST)
-            .thenComparing(Key::property, NULLS_FIRST);
-
-    private record Key(String graph, String subject, String property) implements Comparable<Key> {
-
-        @Override
-        public int compareTo(Key other) {
-            return KEY_ORDER.compare(this, other);
-        }
-    }
-
-    private static final class Values {
+    private static final class PendingArray implements JsonValue {
 
         private static final int SCAN_LIMIT = 16;
 
+        private final String graph;
+        private final String subject;
+        private final String property;
         private final List<JsonValue> items = new ArrayList<>();
         private Set<String> seen;
+
+        PendingArray(String graph, String subject, String property) {
+            this.graph = graph;
+            this.subject = subject;
+            this.property = property;
+        }
+
+        @Override
+        public ValueType getValueType() {
+            return ValueType.ARRAY;
+        }
 
         void addIfAbsent(JsonValue value) {
             if (seen == null) {
@@ -96,8 +95,8 @@ final class LinearNodeMapBuilder {
     }
 
     // Equal JsonValues map to equal keys: object keys sorted as Map.equals ignores their order,
-    // numbers as BigDecimal text as JsonNumber.equals compares BigDecimals. Strings carry their
-    // length so the key parses one way. String keys keep colliding HashSet bins treeified.
+    // numbers as BigDecimal text as JsonNumber.equals compares BigDecimals. String keys keep
+    // colliding HashSet bins treeified.
     private static String equalityKey(JsonValue value) {
         final StringBuilder key = new StringBuilder();
         appendEqualityKey(value, key);
@@ -112,7 +111,7 @@ final class LinearNodeMapBuilder {
                 Arrays.sort(names);
                 key.append('{');
                 for (final String name : names) {
-                    appendString(name, key);
+                    appendLengthPrefixed(name, key);
                     appendEqualityKey(object.get(name), key);
                 }
                 key.append('}');
@@ -122,7 +121,7 @@ final class LinearNodeMapBuilder {
                 value.asJsonArray().forEach(item -> appendEqualityKey(item, key));
                 key.append(']');
             }
-            case STRING -> appendString(((JsonString) value).getString(), key);
+            case STRING -> appendLengthPrefixed(((JsonString) value).getString(), key);
             case NUMBER -> key.append('n').append(((JsonNumber) value).bigDecimalValue()).append(';');
             case TRUE -> key.append('T');
             case FALSE -> key.append('F');
@@ -130,13 +129,13 @@ final class LinearNodeMapBuilder {
         }
     }
 
-    private static void appendString(String string, StringBuilder key) {
+    private static void appendLengthPrefixed(String string, StringBuilder key) {
         key.append(string.length()).append('"').append(string);
     }
 
     private final JsonStructure element;
     private final NodeMap nodeMap;
-    private final Map<Key, Values> values;
+    private final List<PendingArray> values;
 
     private String activeGraph;
     private String activeSubject;
@@ -144,7 +143,7 @@ final class LinearNodeMapBuilder {
     private Map<String, JsonValue> referencedNode;
     private List<JsonValue> list;
 
-    private LinearNodeMapBuilder(final JsonStructure element, final NodeMap nodeMap, final Map<Key, Values> values) {
+    private LinearNodeMapBuilder(final JsonStructure element, final NodeMap nodeMap, final List<PendingArray> values) {
         this.element = element;
         this.nodeMap = nodeMap;
         this.values = values;
@@ -158,12 +157,12 @@ final class LinearNodeMapBuilder {
 
     static NodeMap build(final JsonArray expanded) throws JsonLdError {
         final NodeMap nodeMap = new NodeMap();
-        final Map<Key, Values> values = new HashMap<>();
+        final List<PendingArray> values = new ArrayList<>();
 
         new LinearNodeMapBuilder(expanded, nodeMap, values).build();
 
-        for (final Map.Entry<Key, Values> entry : values.entrySet()) {
-            nodeMap.set(entry.getKey().graph(), entry.getKey().subject(), entry.getKey().property(), toJsonArray(entry.getValue().items));
+        for (final PendingArray entry : values) {
+            nodeMap.set(entry.graph, entry.subject, entry.property, toJsonArray(entry.items));
         }
         return nodeMap;
     }
@@ -197,15 +196,14 @@ final class LinearNodeMapBuilder {
         return this;
     }
 
-    private void addEntry(String graph, String subject, String property) {
-        if (!nodeMap.contains(graph, subject, property)) {
-            nodeMap.set(graph, subject, property, JsonValue.EMPTY_JSON_ARRAY);
+    private PendingArray values(String graph, String subject, String property) {
+        if (nodeMap.get(graph, subject, property) instanceof PendingArray existing) {
+            return existing;
         }
-    }
-
-    private Values values(String graph, String subject, String property) {
-        addEntry(graph, subject, property);
-        return values.computeIfAbsent(new Key(graph, subject, property), key -> new Values());
+        final PendingArray created = new PendingArray(graph, subject, property);
+        nodeMap.set(graph, subject, property, created);
+        values.add(created);
+        return created;
     }
 
     private static JsonArray toJsonArray(List<JsonValue> items) {
@@ -318,7 +316,7 @@ final class LinearNodeMapBuilder {
             }
 
             if (elementObject.containsKey(Keywords.TYPE)) {
-                final Values nodeType = values(activeGraph, id, Keywords.TYPE);
+                final PendingArray nodeType = values(activeGraph, id, Keywords.TYPE);
 
                 JsonUtils.toStream(elementObject.get(Keywords.TYPE)).filter(JsonUtils::isNotNull).forEach(nodeType::addIfAbsent);
 
@@ -381,7 +379,7 @@ final class LinearNodeMapBuilder {
                     property = nodeMap.createIdentifier(property);
                 }
 
-                addEntry(activeGraph, id, property);
+                values(activeGraph, id, property);
 
                 with((JsonStructure)value)
                         .activeGraph(activeGraph)
