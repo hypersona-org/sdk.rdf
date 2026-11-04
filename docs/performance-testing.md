@@ -41,6 +41,30 @@ This tests the optimization path that skips the expansion step, which can save ~
 |------|-----------|-----------------|
 | `timeCompactingOfLargeObject` | 5 | `JsonLd.compact()` with W3C Verifiable Credentials and Ed25519 contexts |
 
+## JSON-LD to RDF scaling
+
+[`JsonLdToRdfScalingTest`](../rdf/src/test/java/org/hypersona/sdk/rdf/jsonld/JsonLdToRdfScalingTest.java) converts one document shape at a time and doubles its size until a run takes longer than `JSONLD_SCALING_MAX_SECONDS` (default 5) or the document reaches `JSONLD_SCALING_MAX_BYTES` (default 10 MiB). Each run prints the shape, size, seconds and triple count on a `SCALING` line in the test report.
+
+```bash
+PROFILING_ENABLED=true TEST_MAX_HEAP=4g ./gradlew :rdf:test --rerun \
+  --tests "org.hypersona.sdk.rdf.jsonld.JsonLdToRdfScalingTest"
+```
+
+- `JSONLD_SCALING_SHAPES=PLAIN,LIST` runs only those shapes.
+- `JSONLD_SCALING_IMPL=titanium` times `JsonLd.toRdf` from Titanium instead of `JsonLdToRdfConverter`.
+- `TEST_MAX_HEAP` sets the test JVM heap. The default 512 MiB is too small for 10 MiB documents.
+
+The shapes are one array of values, nested arrays, an `@list`, distinct nodes, objects that share an `@id`, one node referenced from many keys, one node with many `@type` values, values and node ids whose `String.hashCode` collide, and a type-scoped context applied to many nodes.
+
+## W3C toRdf equivalence
+
+[`W3cToRdfEquivalenceTest`](../rdf/src/test/java/org/hypersona/sdk/rdf/jsonld/W3cToRdfEquivalenceTest.java) runs every `.jsonld` input of the W3C toRdf, expand, flatten and compact manifests through the SDK conversion and through Titanium's `ToRdfProcessor`, and expects the same quads in the same order or the same error code. Point `JSONLD_API_TESTS` at the `tests` folder of a [w3c/json-ld-api](https://github.com/w3c/json-ld-api) checkout:
+
+```bash
+JSONLD_API_TESTS=/path/to/json-ld-api/tests ./gradlew :rdf:test \
+  --tests "org.hypersona.sdk.rdf.jsonld.W3cToRdfEquivalenceTest"
+```
+
 ## WhitelistDocumentLoader Benchmark
 
 [`WhitelistDocumentLoaderTest.Benchmark`](../rdf/src/test/java/org/hypersona/sdk/rdf/jsonld/WhitelistDocumentLoaderTest.java) measures regex pattern matching throughput:
