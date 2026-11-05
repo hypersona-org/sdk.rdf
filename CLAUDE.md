@@ -75,7 +75,7 @@ Fluent API for constructing RDF graphs:
 
 #### JSON-LD (`jsonld/`)
 Bidirectional conversion between RDF4J models and JSON-LD:
-- **JsonLdToRdfConverter** — JSON-LD string/TreeNode → RDF4J Model
+- **JsonLdToRdfConverter** — JSON-LD string/TreeNode → RDF4J Model. It runs Titanium's expansion and `JsonLdToRdf` with `LinearNodeMapBuilder`, a patched copy of Titanium 1.7.0's `NodeMapBuilder` that collects values in lists with hash-set duplicate checks, so conversion is linear in the number of values (Titanium's own builder is quadratic). `W3cToRdfEquivalenceTest` (gated by `JSONLD_API_TESTS`) and `JsonLdToRdfEquivalenceTest` check the output equals `JsonLd.toRdf`
 - **RdfToJsonLdConverter** — RDF4J Model → framed JSON-LD with context builder (contexts keep insertion order); optional `useNativeTypes` (constructor flag or `withNativeTypes(boolean)`, default `false`) emits `xsd:integer`/`xsd:double`/`xsd:boolean` as JSON natives
 - **DocumentLoader variants** — `WhitelistDocumentLoader` (security), `CachingDocumentLoader`, `ResourceDocumentLoader` (classpath), `VerboseErrorDocumentLoader`
 
