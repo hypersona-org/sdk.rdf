@@ -8,24 +8,27 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_URI;
 
 /**
- * Builds a {@link JsonSchema} for a single {@link HsdEnumeration}: a URI-formatted
- * string constrained to the enumeration's member IRIs. Pair with the matching
- * type-scoped JSON-LD context to use member short names instead of full IRIs.
+ * Builds a {@link JsonSchema} for a single {@link HsdEnumeration}: a string that is a member's
+ * short name, which the generated context maps to the member IRI, or a member IRI. A memberless enumeration
+ * uses {@code "not": {}} because ajv throws on an empty {@code enum}.
  */
 final class EnumSchemaWriter {
 
     JsonSchema build(HsdEnumeration enumeration) {
         var values = new ArrayList<String>();
         for (var member : enumeration.members()) {
+            values.add(member.name());
+        }
+        for (var member : enumeration.members()) {
             values.add(member.getId().toString());
         }
-        return JsonSchema.builder()
+        var schema = JsonSchema.builder()
                 .schemaUri(SCHEMA_URI)
                 .id(enumeration.name() + SCHEMA_FILE_SUFFIX)
-                .title(enumeration.name())
-                .type("string")
-                .format("uri")
-                .enumValues(values)
-                .build();
+                .title(enumeration.name());
+        if (values.isEmpty()) {
+            return schema.not(JsonSchema.empty()).build();
+        }
+        return schema.type("string").enumValues(values).build();
     }
 }

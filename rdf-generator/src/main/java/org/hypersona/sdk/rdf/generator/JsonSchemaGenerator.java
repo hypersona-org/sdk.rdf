@@ -1,18 +1,22 @@
 package org.hypersona.sdk.rdf.generator;
 
+import jakarta.json.JsonObject;
+import org.eclipse.rdf4j.model.IRI;
+import org.eclipse.rdf4j.model.util.Values;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
+import org.hypersona.sdk.rdf.generator.ontology.HsdNamed;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX;
 
 /**
@@ -28,21 +32,15 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_FILE_SUFFIX
  * default {@code true} so documents may carry predicates beyond those the shape
  * captures, in keeping with linked-data semantics.
  *
- * <p>Construction is delegated to {@link ShapeSchemaWriter}, {@link EnumSchemaWriter},
- * and {@link UnionSchemaWriter}; this class iterates the ontology and writes files.
+ * <p>{@link #schemas} returns the schemas in memory, either file-referencing or
+ * self-contained; {@link #generate} writes the file-referencing ones.
  */
 public class JsonSchemaGenerator {
-
-    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     private final ShapeSchemaWriter shapeWriter = new ShapeSchemaWriter();
     private final EnumSchemaWriter enumWriter = new EnumSchemaWriter();
     private final UnionSchemaWriter unionWriter = new UnionSchemaWriter();
 
-    /**
-     * Bundle of indexes built once per {@link #generate} call so per-shape and
-     * per-property methods don't carry several positional parameters.
-     */
     record GenerationContext(ParsedOntology ontology,
                              Map<String, HsdShape> shapeIndex,
                              Map<String, HsdEnumeration> enumerationIndex,
@@ -58,28 +56,96 @@ public class JsonSchemaGenerator {
         }
     }
 
-    public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
-        var ctx = GenerationContext.of(ontology);
-        Files.createDirectories(outputDir);
-        var generated = new ArrayList<Path>();
+    /**
+     * How a schema refers to the schemas of the shapes, enumerations and unions it uses.
+     */
+    public enum Bundling {
+        /**
+         * {@code "$ref": "<Name>.schema.json"}, as in the files {@link #generate} writes.
+         */
+        FILE_REFS,
+        /**
+         * Every referenced schema is copied under the schema's own {@code $defs}, so one schema
+         * stands alone. It has no {@code $id}, because a relative {@code $id} has no base to
+         * resolve against when the schema stands alone.
+         */
+        SELF_CONTAINED
+    }
 
+    /**
+     * Returns one schema per shape and per enumeration, keyed by the shape or enumeration IRI.
+     * Synthetic union schemas have no IRI and no entry. With {@link Bundling#FILE_REFS} the schemas
+     * can reference {@code <Union>.schema.json} files that only {@link #generate} writes;
+     * {@link Bundling#SELF_CONTAINED} inlines them.
+     */
+    public Map<IRI, JsonObject> schemas(ParsedOntology ontology, Bundling bundling) {
+        var ctx = GenerationContext.of(ontology);
+        if (bundling == Bundling.FILE_REFS) {
+            return fileRefSchemas(ctx);
+        }
+
+        var schemas = new LinkedHashMap<IRI, JsonObject>();
+        var bundler = new SchemaBundler(selfContainedDefinitions(ctx));
         for (var shape : ontology.shapes()) {
-            generated.add(write(outputDir, shape.name(), shapeWriter.build(shape, ctx)));
+            schemas.put(iri(shape), bundler.bundle(shape.name()));
         }
         for (var enumeration : ontology.enumerations()) {
-            generated.add(write(outputDir, enumeration.name(), enumWriter.build(enumeration)));
+            schemas.put(iri(enumeration), bundler.bundle(enumeration.name()));
+        }
+        return schemas;
+    }
+
+    /**
+     * Writes {@link #schemas} with {@link Bundling#FILE_REFS}, plus one file per synthetic union,
+     * to {@code <Name>.schema.json} files under {@code outputDir}.
+     */
+    public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
+        Files.createDirectories(outputDir);
+        var ctx = GenerationContext.of(ontology);
+        var names = new LinkedHashMap<String, String>();
+        ontology.shapes().forEach(shape -> names.put(shape.getId().toString(), shape.name()));
+        ontology.enumerations().forEach(enumeration -> names.put(enumeration.getId().toString(), enumeration.name()));
+
+        var generated = new ArrayList<Path>();
+        for (var schema : fileRefSchemas(ctx).entrySet()) {
+            generated.add(write(outputDir, names.get(schema.getKey().stringValue()), schema.getValue()));
         }
         for (var union : ctx.unionPlan().unions()) {
-            generated.add(write(outputDir, union.name(), unionWriter.build(union)));
+            generated.add(write(outputDir, union.name(), unionWriter.build(union).toJson()));
         }
-
         return generated;
     }
 
-    private Path write(Path dir, String stem, JsonSchema document) throws IOException {
-        var path = dir.resolve(stem + SCHEMA_FILE_SUFFIX);
-        var json = MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(document);
-        Files.writeString(path, json);
-        return path;
+    private Map<IRI, JsonObject> fileRefSchemas(GenerationContext ctx) {
+        var schemas = new LinkedHashMap<IRI, JsonObject>();
+        for (var shape : ctx.ontology().shapes()) {
+            schemas.put(iri(shape), shapeWriter.build(shape, ctx).toJson());
+        }
+        for (var enumeration : ctx.ontology().enumerations()) {
+            schemas.put(iri(enumeration), enumWriter.build(enumeration).toJson());
+        }
+        return schemas;
+    }
+
+    private Map<String, JsonObject> selfContainedDefinitions(GenerationContext ctx) {
+        var definitions = new LinkedHashMap<String, JsonObject>();
+        for (var shape : ctx.ontology().shapes()) {
+            definitions.put(shape.name(), shapeWriter.build(shape, ctx).toJson());
+        }
+        for (var enumeration : ctx.ontology().enumerations()) {
+            definitions.put(enumeration.name(), enumWriter.build(enumeration).toJson());
+        }
+        for (var union : ctx.unionPlan().unions()) {
+            definitions.put(union.name(), unionWriter.build(union).toJson());
+        }
+        return definitions;
+    }
+
+    private static IRI iri(HsdNamed resource) {
+        return Values.iri(resource.getId().toString());
+    }
+
+    private Path write(Path dir, String stem, JsonObject document) throws IOException {
+        return PrettyJson.write(dir.resolve(stem + SCHEMA_FILE_SUFFIX), document);
     }
 }

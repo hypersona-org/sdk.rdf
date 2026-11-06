@@ -1,56 +1,40 @@
 package org.hypersona.sdk.rdf.generator;
 
-import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonObjectBuilder;
 import lombok.Builder;
 import lombok.Value;
 
+import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
+
 /**
  * Typed in-memory model of a single JSON Schema document (or fragment).
- *
- * <p>Most fields are {@code null}-by-default and Jackson omits them via
- * {@link JsonInclude.Include#NON_EMPTY}; the writers populate only what each
- * schema kind actually needs (a property body, an array wrapper, a $ref, a
- * top-level shape document, etc). The {@link #empty()} factory yields a JSON
- * {@code {}} — the JSON-LD-permissive "any value" schema.
- *
- * <p>{@code @JsonAutoDetect} is set to field-only access so Lombok's getters
- * stay invisible to Jackson — the {@code @JsonProperty} renames on fields are
- * the single source of truth for the wire format.
+ * The {@link #empty()} factory yields a JSON {@code {}}, the JSON-LD-permissive
+ * "any value" schema.
  */
 @Value
 @Builder
-@JsonInclude(JsonInclude.Include.NON_EMPTY)
-@JsonAutoDetect(
-        fieldVisibility = JsonAutoDetect.Visibility.ANY,
-        getterVisibility = JsonAutoDetect.Visibility.NONE,
-        isGetterVisibility = JsonAutoDetect.Visibility.NONE
-)
-@JsonPropertyOrder({
-        "$schema", "$id", "title", "type", "format",
-        "const", "default", "enum",
-        "minimum", "items", "minItems", "maxItems",
-        "properties", "required", "oneOf", "$ref"
-})
 public class JsonSchema {
 
-    @JsonProperty("$schema") String schemaUri;
-    @JsonProperty("$id") String id;
+    String schemaUri;
+    String id;
     String title;
     String type;
     String format;
+    String pattern;
 
-    @JsonProperty("const") Object constValue;
-    @JsonProperty("default") Object defaultValue;
-    @JsonProperty("enum") List<String> enumValues;
+    Object constValue;
+    Object defaultValue;
+    List<String> enumValues;
+    JsonSchema not;
 
-    Integer minimum;
+    BigInteger minimum;
+    BigInteger maximum;
     Integer minItems;
     Integer maxItems;
 
@@ -59,7 +43,58 @@ public class JsonSchema {
     List<String> required;
     List<JsonSchema> oneOf;
 
-    @JsonProperty("$ref") String ref;
+    String ref;
+
+    JsonObject toJson() {
+        var json = BUILDERS.createObjectBuilder();
+        add(json, "$schema", schemaUri);
+        add(json, "$id", id);
+        add(json, "title", title);
+        add(json, "type", type);
+        add(json, "format", format);
+        add(json, "pattern", pattern);
+        add(json, "const", constValue);
+        add(json, "default", defaultValue);
+        if (enumValues != null) {
+            json.add("enum", BUILDERS.createArrayBuilder(enumValues));
+        }
+        if (not != null) {
+            json.add("not", not.toJson());
+        }
+        add(json, "minimum", minimum);
+        add(json, "maximum", maximum);
+        if (items != null) {
+            json.add("items", items.toJson());
+        }
+        add(json, "minItems", minItems);
+        add(json, "maxItems", maxItems);
+        if (properties != null && !properties.isEmpty()) {
+            var props = BUILDERS.createObjectBuilder();
+            properties.forEach((name, schema) -> props.add(name, schema.toJson()));
+            json.add("properties", props);
+        }
+        add(json, "required", required);
+        if (oneOf != null && !oneOf.isEmpty()) {
+            var alternatives = BUILDERS.createArrayBuilder();
+            oneOf.forEach(schema -> alternatives.add(schema.toJson()));
+            json.add("oneOf", alternatives);
+        }
+        add(json, "$ref", ref);
+        return json.build();
+    }
+
+    private static void add(JsonObjectBuilder json, String key, Object value) {
+        switch (value) {
+            case null -> { }
+            case String s when s.isEmpty() -> { }
+            case List<?> list when list.isEmpty() -> { }
+            case String s -> json.add(key, s);
+            case Integer i -> json.add(key, i);
+            case BigInteger i -> json.add(key, i);
+            case List<?> list -> json.add(key, BUILDERS.createArrayBuilder(list));
+            default -> throw new IllegalArgumentException("Unsupported JSON Schema value: " + value);
+        }
+    }
 
     /**
      * The empty schema {@code {}} — matches anything. JSON-LD's {@code @context}

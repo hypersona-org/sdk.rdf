@@ -25,17 +25,19 @@ class EnumSchemaWriterTest {
     }
 
     @Test
-    void enumSchemaIsUriFormattedStringWithMemberIris() {
+    void enumSchemaAcceptsMemberShortNamesAndMemberIris() {
         var schema = writer.build(findEnum("Status"));
 
         assertThat(schema.getSchemaUri()).isEqualTo("https://json-schema.org/draft/2020-12/schema");
         assertThat(schema.getId()).isEqualTo("Status.schema.json");
         assertThat(schema.getTitle()).isEqualTo("Status");
         assertThat(schema.getType()).isEqualTo("string");
-        assertThat(schema.getFormat()).isEqualTo("uri");
-        assertThat(schema.getEnumValues())
-                .isNotEmpty()
-                .allSatisfy(v -> assertThat(v).startsWith("https://example.org/ontology#"));
+        assertThat(schema.getFormat()).isNull();
+        assertThat(schema.getEnumValues()).containsExactly(
+                "active", "inactive", "pending",
+                "https://example.org/ontology#Active",
+                "https://example.org/ontology#Inactive",
+                "https://example.org/ontology#Pending");
     }
 
     private HsdEnumeration findEnum(String name) {

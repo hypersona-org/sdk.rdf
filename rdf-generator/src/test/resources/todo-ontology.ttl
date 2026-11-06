@@ -1,0 +1,51 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <https://schema.org/> .
+@prefix todo: <https://shapehub.hypersona.org/todo/1.0.0#> .
+
+todo:pkg a hsd:Package ;
+    hsd:slug "todo" ;
+    hsd:packageVersion "1.0.0" ;
+    hsd:packageOwner "https://hypersona.org/owners/laurens"^^xsd:anyURI ;
+    hsd:contains todo:TodoShape, todo:UrgentTodoShape, todo:ChecklistShape, todo:StatusEnum .
+
+todo:StatusEnum a hsd:Enumeration ;
+    rdfs:label "Status" ;
+    hsd:member todo:status_open, todo:status_doing, todo:status_done .
+todo:status_open  rdfs:label "OPEN" .
+todo:status_doing rdfs:label "DOING" .
+todo:status_done  rdfs:label "DONE" .
+
+todo:ChecklistShape a hsd:Shape ;
+    rdfs:label "Checklist" ;
+    hsd:targetClass todo:Checklist ;
+    hsd:property todo:ChecklistShape_title, todo:ChecklistShape_item .
+todo:ChecklistShape_title a hsd:Property ; rdfs:label "title" ; hsd:path schema:name ;
+    hsd:datatype xsd:string ; hsd:minCount 1 ; hsd:maxCount 1 .
+todo:ChecklistShape_item a hsd:Property ; rdfs:label "items" ; hsd:path schema:itemListElement ;
+    hsd:datatype xsd:string ; hsd:maxCount -1 .
+
+todo:TodoShape a hsd:Shape ;
+    rdfs:label "Todo" ;
+    hsd:targetClass schema:Action ;
+    hsd:property todo:TodoShape_name, todo:TodoShape_due, todo:TodoShape_status,
+                 todo:TodoShape_assignee, todo:TodoShape_checklist .
+todo:TodoShape_name a hsd:Property ; rdfs:label "name" ; hsd:path schema:name ;
+    hsd:datatype xsd:string ; hsd:minCount 1 ; hsd:maxCount 1 .
+todo:TodoShape_due a hsd:Property ; rdfs:label "due" ; hsd:path schema:endTime ;
+    hsd:datatype xsd:dateTime ; hsd:maxCount 1 .
+todo:TodoShape_status a hsd:Property ; rdfs:label "status" ; hsd:path schema:actionStatus ;
+    hsd:enumeration todo:StatusEnum ; hsd:maxCount 1 .
+todo:TodoShape_assignee a hsd:Property ; rdfs:label "assignee" ; hsd:path schema:agent ;
+    hsd:uri true ; hsd:maxCount 1 .
+todo:TodoShape_checklist a hsd:Property ; rdfs:label "checklist" ; hsd:path schema:result ;
+    hsd:nodeShape todo:ChecklistShape ; hsd:maxCount 1 .
+
+todo:UrgentTodoShape a hsd:Shape ;
+    rdfs:label "UrgentTodo" ;
+    hsd:targetClass todo:UrgentTodo ;
+    hsd:extends todo:TodoShape ;
+    hsd:property todo:UrgentTodoShape_reminder .
+todo:UrgentTodoShape_reminder a hsd:Property ; rdfs:label "reminder" ; hsd:path todo:reminderAt ;
+    hsd:datatype xsd:dateTime ; hsd:minCount 1 ; hsd:maxCount 1 .
