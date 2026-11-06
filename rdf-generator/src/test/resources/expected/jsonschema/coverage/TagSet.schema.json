@@ -21,7 +21,7 @@
       "maxItems" : 5
     },
     "weight" : {
-      "type" : "string"
+      "type" : "number"
     }
   },
   "required" : [ "@type", "tags" ]

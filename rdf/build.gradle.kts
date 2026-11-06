@@ -43,3 +43,7 @@ publishing {
         }
     }
 }
+
+tasks.test {
+    providers.environmentVariable("TEST_MAX_HEAP").orNull?.let { maxHeapSize = it }
+}
