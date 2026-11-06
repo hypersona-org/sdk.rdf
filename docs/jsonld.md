@@ -55,8 +55,22 @@ stay value objects, so mint counts as `xsd:integer` literals (for an `@Rdf` sett
 is lossless for those datatypes. Keep the term free of `@type` coercion in the context so the compacted value stays
 a bare number.
 
-Context URIs passed to `contextBuilder()` keep their insertion order in the generated `@context` array (later contexts
-override earlier terms, and `@protected` terms are checked in that order).
+Context URIs passed to `contextBuilder()` keep their insertion order (later contexts override earlier terms, and
+`@protected` terms are checked in that order). Framing still loads that array. The document `@context` is a string
+when one URI was added and an array when several were.
+
+To compact with a generated term map and still publish profile IRIs, pass those IRIs separately. One IRI is written
+as a string. Two or more are written as an array, in the given order. The term map stays out of the document.
+
+```java
+Context context = JsonStructureContext.of(termMap, List.of(
+    "https://www.w3.org/ns/cid/v1",
+    "https://www.w3.org/ns/lws/v1"));
+JsonStructure jsonLd = converter.convert(modelWithId, context);
+// {"@context": ["https://www.w3.org/ns/cid/v1", "https://www.w3.org/ns/lws/v1"], ...}
+```
+
+A reader that expands the result has to load those IRIs. Register them on the document loader.
 
 ## Document Loaders
 

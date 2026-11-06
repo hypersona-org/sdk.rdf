@@ -4,7 +4,9 @@
   "title" : "Meeting",
   "type" : "object",
   "properties" : {
-    "@context" : { },
+    "@context" : {
+      "default" : [ "https://example.org/contexts/event1.jsonld", "https://example.org/contexts/event2.jsonld" ]
+    },
     "@id" : {
       "type" : "string",
       "format" : "uri"

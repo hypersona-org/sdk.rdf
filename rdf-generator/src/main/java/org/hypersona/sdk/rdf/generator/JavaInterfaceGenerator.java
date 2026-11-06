@@ -108,8 +108,7 @@ public class JavaInterfaceGenerator {
                         .addMember("value", "$S", tc)
                         .build()));
 
-        // @JsonLdContext annotation
-        var contexts = shape.jsonLdContexts();
+        var contexts = JsonLdContexts.flatten(shape, shapeIndex);
         if (!contexts.isEmpty()) {
             var contextAnnotation = AnnotationSpec.builder(JSON_LD_CONTEXT_ANNOTATION);
             if (contexts.size() == 1) {

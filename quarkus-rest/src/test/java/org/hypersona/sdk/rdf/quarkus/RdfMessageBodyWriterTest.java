@@ -403,7 +403,7 @@ class RdfMessageBodyWriterTest {
 		}
 
 		private static final JsonObject EXPECTED_COMPACTED = parseJson("""
-				{"id":"urn:test:person1","name":"Alice","@context":["http://schema.org"]}
+				{"id":"urn:test:person1","name":"Alice","@context":"http://schema.org"}
 				""");
 
 		private static final JsonObject EXPECTED_EXPANDED = parseJson("""

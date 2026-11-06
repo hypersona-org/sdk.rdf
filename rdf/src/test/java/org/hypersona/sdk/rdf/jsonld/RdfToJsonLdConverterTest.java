@@ -14,8 +14,11 @@ import com.apicatalog.rdf.primitive.Quad;
 import com.apicatalog.rdf.primitive.Resource;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import jakarta.json.Json;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonStructure;
 import java.io.StringReader;
 import java.math.BigInteger;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
@@ -469,6 +472,64 @@ class RdfToJsonLdConverterTest {
 
     private static jakarta.json.JsonObject json(String value) {
       return Json.createReader(new StringReader(value)).readObject();
+    }
+  }
+
+  @Nested
+  class DocumentContext {
+
+    private static final String PERSON = "https://example.org/ns#ada";
+    private static final String ADDRESS = "_:address";
+
+    @Test
+    void emitsSingleDeclaredContextAsStringAndEmbedsNestedNode() {
+      var result = frame(List.of("https://example.org/contexts/person.jsonld")).asJsonObject();
+
+      assertThat(result.getString("@context"), is("https://example.org/contexts/person.jsonld"));
+      assertThat(result.getJsonObject("address").getString("city"), is("Ghent"));
+    }
+
+    @Test
+    void emitsTwoDeclaredContextsAsArrayAndEmbedsNestedNode() {
+      var result = frame(List.of("https://www.w3.org/ns/cid/v1", "https://www.w3.org/ns/lws/v1")).asJsonObject();
+
+      assertThat(result.get("@context"), is(equalTo(Json.createArrayBuilder()
+          .add("https://www.w3.org/ns/cid/v1")
+          .add("https://www.w3.org/ns/lws/v1")
+          .build())));
+      assertThat(result.getJsonObject("address").getString("city"), is("Ghent"));
+    }
+
+    @Test
+    void keepsTermMapWhenNoDocumentContextsAreDeclared() {
+      var result = new RdfToJsonLdConverter(null).convert(person(), PERSON, JsonStructureContext.of(termMap()))
+          .asJsonObject();
+
+      assertThat(result.get("@context"), is(equalTo(termMap())));
+      assertThat(result.getJsonObject("address").getString("city"), is("Ghent"));
+    }
+
+    private JsonStructure frame(List<String> documentContexts) {
+      return new RdfToJsonLdConverter(null).convert(person(), PERSON,
+          JsonStructureContext.of(termMap(), documentContexts));
+    }
+
+    private OrderedQuadDataset person() {
+      var rdf = new OrderedQuadDataset();
+      rdf.add(quad(PERSON, "https://example.org/ns#name", Literal.of("Ada", "http://www.w3.org/2001/XMLSchema#string"), null));
+      rdf.add(quad(PERSON, "https://example.org/ns#address", Resource.createBlankNode(ADDRESS), null));
+      rdf.add(quad(ADDRESS, "https://example.org/ns#city", Literal.of("Ghent", "http://www.w3.org/2001/XMLSchema#string"), null));
+      return rdf;
+    }
+
+    private static JsonObject termMap() {
+      return Json.createObjectBuilder()
+          .add("name", "https://example.org/ns#name")
+          .add("address", Json.createObjectBuilder()
+              .add("@id", "https://example.org/ns#address")
+              .add("@type", "@id"))
+          .add("city", "https://example.org/ns#city")
+          .build();
     }
   }
 

@@ -89,8 +89,9 @@ public class RdfBodyHandler {
 	}
 
 	/**
-	 * Builds the JSON-LD context for the given context URIs: an array of the URIs in order, or an empty array
-	 * when there are none.
+	 * Builds the JSON-LD context for the given context URIs.
+	 * {@code asJson()} is an array of those URIs, in order, which framing loads. An empty list is an empty array.
+	 * The framed document's {@code @context} is a string when one URI is declared and that array when several are.
 	 */
 	public RdfToJsonLdConverter.Context buildContext(String[] contextUris) {
 		if (contextUris == null || contextUris.length == 0) {

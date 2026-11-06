@@ -175,6 +175,18 @@ class ShapeSchemaWriterTest {
         }
 
         @Test
+        void contextDefaultFlattensInheritedContexts() throws IOException {
+            var extended = parse("/extended-ontology.ttl");
+            var schema = writer.build(findShape(extended, "Meeting"), GenerationContext.of(extended));
+
+            assertThat(schema.getProperties().get("@context").getDefaultValue())
+                    .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.list(String.class))
+                    .containsExactly(
+                            "https://example.org/contexts/event1.jsonld",
+                            "https://example.org/contexts/event2.jsonld");
+        }
+
+        @Test
         void skipsPropertiesWithoutPathIri() throws IOException {
             var extended = parse("/extended-ontology.ttl");
             var schema = writer.build(findShape(extended, "Metadata"),

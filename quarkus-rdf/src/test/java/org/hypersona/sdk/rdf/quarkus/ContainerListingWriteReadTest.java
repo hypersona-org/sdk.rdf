@@ -149,7 +149,7 @@ class ContainerListingWriteReadTest {
 
 			// then
 			var actual = json(body);
-			assertThat(actual.get("@context")).isEqualTo(Json.createArrayBuilder().add(LWS_CONTEXT).build());
+			assertThat(actual.getString("@context")).isEqualTo(LWS_CONTEXT);
 			assertThat(actual.getString("id")).isEqualTo(CONTAINER_ID);
 			assertThat(actual.getString("type")).isEqualTo("Container");
 			assertThat(actual.get("totalItems")).isEqualTo(Json.createValue(2));
@@ -306,7 +306,7 @@ class ContainerListingWriteReadTest {
 				return Optional.empty();
 			}
 			return Optional.of(Json.createObjectBuilder()
-					.add("@context", context.asJson())
+					.add("@context", context.documentContext())
 					.add("id", model.getIdResource().stringValue())
 					.add("type", "Container")
 					.add("items", Json.createObjectBuilder().add("@default", Json.createArrayBuilder()))
@@ -339,7 +339,7 @@ class ContainerListingWriteReadTest {
 
 			// then
 			assertThat(actual).isEqualTo(json("""
-					{"@context": ["https://www.w3.org/ns/lws/v1"], "id": "https://h/s/1/root/c/", "type": "Container",
+					{"@context": "https://www.w3.org/ns/lws/v1", "id": "https://h/s/1/root/c/", "type": "Container",
 					 "totalItems": 0, "items": []}"""));
 		}
 
@@ -353,7 +353,7 @@ class ContainerListingWriteReadTest {
 
 			// then
 			assertThat(framed).isEqualTo(json(write(listing, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE)));
-			assertThat(framed.get("@context")).isEqualTo(Json.createArrayBuilder().add(LWS_CONTEXT).build());
+			assertThat(framed.getString("@context")).isEqualTo(LWS_CONTEXT);
 			assertThat(framed.get("totalItems")).isEqualTo(Json.createValue(2));
 			assertThat(framed.getJsonArray("items")).hasSize(2);
 		}

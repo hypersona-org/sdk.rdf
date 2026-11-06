@@ -26,7 +26,8 @@ public interface JsonLdFrameResolver {
 	 * @param model   the entity's model and root subject
 	 * @param context the resolved JSON-LD context (from {@link JsonLdContextResolver} or {@code @JsonLdContext});
 	 *                an empty array when none is set. Put {@code context.asJson()} in the frame's {@code @context}
-	 *                to compact with it
+	 *                to compact with it. Put {@code context.documentContext()} there when the document should carry
+	 *                the profile IRI (a string when one is declared, an array when several are).
 	 * @return the frame to use, or empty to use the generated frame; never {@code null}
 	 */
 	Optional<JsonStructure> resolveFrame(Class<?> rdfType, ModelWithId model, RdfToJsonLdConverter.Context context);

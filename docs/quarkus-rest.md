@@ -203,7 +203,8 @@ public interface JsonLdFrameResolver {
 - It is optional and consulted for JSON-LD media types only (`application/ld+json` and the configured aliases).
 - `rdfType` is the entity's `@Rdf` interface, `model` its model and root subject, and `context` the resolved context
   (`@JsonLdContext` or `JsonLdContextResolver`; an empty array when none). Put `context.asJson()` in the frame's
-  `@context`.
+  `@context` to compact with it. Put `context.documentContext()` there when the document should carry the
+  profile IRIs. One declared IRI is a string. Several are an array.
 - When it returns a frame, the model is framed with `RdfToJsonLdConverter.convert(model, frame)`. Native types still
   follow `quarkus.rdf.json-ld-native-types`. Returning `Optional.empty()` keeps the generated frame.
 - Frame `@default` values are compacted like any value: an empty array survives only for a term with
@@ -281,7 +282,7 @@ With a context that defines `id`/`type` as `@id`/`@type`, the class terms, `item
 `totalItems`/`size` without coercion and `modified` as `xsd:dateTime`, the writer produces:
 
 ```json
-{"@context": ["https://www.w3.org/ns/lws/v1"], "id": "https://h/s/1/root/c/", "type": "Container", "totalItems": 2,
+{"@context": "https://www.w3.org/ns/lws/v1", "id": "https://h/s/1/root/c/", "type": "Container", "totalItems": 2,
  "items": [{"id": "https://h/s/1/root/c/a", "type": "DataResource", "format": "text/plain", "size": 47,
             "modified": "2025-11-24T12:00:00Z"},
            {"id": "https://h/s/1/root/c/b/", "type": ["DataResource", "http://example.org/customType"],
@@ -300,7 +301,7 @@ public class ContainerListingFrame implements JsonLdFrameResolver {
             return Optional.empty();
         }
         return Optional.of(Json.createObjectBuilder()
-                .add("@context", context.asJson())                 // ["https://www.w3.org/ns/lws/v1"]
+                .add("@context", context.documentContext())       // "https://www.w3.org/ns/lws/v1"
                 .add("id", model.getIdResource().stringValue())
                 .add("type", "Container")
                 .add("items", Json.createObjectBuilder().add("@default", Json.createArrayBuilder()))
@@ -312,11 +313,11 @@ public class ContainerListingFrame implements JsonLdFrameResolver {
 That frame is:
 
 ```json
-{"@context": ["https://www.w3.org/ns/lws/v1"], "id": "https://h/s/1/root/c/", "type": "Container",
+{"@context": "https://www.w3.org/ns/lws/v1", "id": "https://h/s/1/root/c/", "type": "Container",
  "items": {"@default": []}}
 ```
 
-An empty container then gives `{"@context": [...], "id": "...", "type": "Container", "totalItems": 0, "items": []}`,
+An empty container then gives `{"@context": "https://www.w3.org/ns/lws/v1", "id": "...", "type": "Container", "totalItems": 0, "items": []}`,
 and non-empty listings are identical to the generated-frame output above. See
 [`ContainerListingWriteReadTest`](../quarkus-rdf/src/test/java/org/hypersona/sdk/rdf/quarkus/ContainerListingWriteReadTest.java).
 
