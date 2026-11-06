@@ -77,7 +77,7 @@ class RdfProducersTest {
 
             // then
             assertThat(json.asJsonObject()).isEqualTo(Json.createObjectBuilder()
-                    .add("@context", Json.createArrayBuilder().add(LWS_CONTEXT))
+                    .add("@context", LWS_CONTEXT)
                     .add("id", "https://h/c/")
                     .add("type", "Container")
                     .build());

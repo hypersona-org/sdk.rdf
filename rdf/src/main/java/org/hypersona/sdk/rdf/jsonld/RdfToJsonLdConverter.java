@@ -19,6 +19,7 @@ import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonArrayBuilder;
 import jakarta.json.JsonStructure;
+import jakarta.json.JsonValue;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.Resource;
@@ -26,6 +27,7 @@ import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 
 import java.net.URI;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -112,7 +114,28 @@ public class RdfToJsonLdConverter {
     }
     
     private JsonStructure frame(JsonStructure json, RdfDataset rdf, Resource id, Context context) {
-    	return frame(json, createFrame(rdf, id, context));
+    	return withDocumentContext(frame(json, createFrame(rdf, id, context)), context);
+    }
+
+    private static JsonStructure withDocumentContext(JsonStructure framed, Context context) {
+        if (context.documentContexts().isEmpty() || framed.getValueType() != JsonValue.ValueType.OBJECT) {
+            return framed;
+        }
+        return Json.createObjectBuilder(framed.asJsonObject())
+                .add("@context", context.documentContext())
+                .build();
+    }
+
+    /**
+     * One profile IRI is a JSON string. Several are a JSON array, in the given order.
+     */
+    public static JsonValue documentContextValue(List<String> iris) {
+        if (iris.size() == 1) {
+            return Json.createValue(iris.get(0));
+        }
+        var array = Json.createArrayBuilder();
+        iris.forEach(array::add);
+        return array.build();
     }
     
     private JsonStructure frame(JsonStructure json, Document frame) {
@@ -196,25 +219,60 @@ public class RdfToJsonLdConverter {
     }
 
     public interface Context {
-        
+
+        /** Context used to frame and compact. This is what the frame's {@code @context} receives. */
         JsonStructure asJson();
-        
+
+        /**
+         * Profile IRIs to write as the framed document's {@code @context}.
+         * Empty means {@link #asJson()} is already that value.
+         */
+        default List<String> documentContexts() {
+            return List.of();
+        }
+
+        /**
+         * Document {@code @context}. One declared profile IRI is a string. Several are an array.
+         */
+        default JsonValue documentContext() {
+            var iris = documentContexts();
+            if (iris.isEmpty()) {
+                return asJson();
+            }
+            return documentContextValue(iris);
+        }
     }
-    
+
     public static class JsonStructureContext implements Context {
         private final JsonStructure json;
-        
-        private JsonStructureContext(JsonStructure json) {
+        private final List<String> documentContexts;
+
+        private JsonStructureContext(JsonStructure json, List<String> documentContexts) {
             this.json = json;
+            this.documentContexts = documentContexts;
         }
-        
+
         @Override
         public JsonStructure asJson() {
             return json;
         }
-        
+
+        @Override
+        public List<String> documentContexts() {
+            return documentContexts;
+        }
+
         public static Context of(JsonStructure json) {
-            return new JsonStructureContext(json);
+            return of(json, List.of());
+        }
+
+        /**
+         * {@code json} compacts the document. A non-empty {@code documentContexts} list replaces
+         * the framed {@code @context}.
+         */
+        public static Context of(JsonStructure json, List<String> documentContexts) {
+            List<String> iris = documentContexts == null ? List.of() : List.copyOf(documentContexts);
+            return new JsonStructureContext(json, iris);
         }
     }
 
@@ -235,11 +293,12 @@ public class RdfToJsonLdConverter {
     	}
     	
     	public Context build() {
-    		return new JsonStructureContext(contexts.stream()
-    		                                        .reduce(Json.createArrayBuilder(),
-                                                            JsonArrayBuilder::add,
-    		                                                JsonArrayBuilder::addAll)
-    		                                        .build());
+    		var array = contexts.stream()
+    		                    .reduce(Json.createArrayBuilder(),
+                                    JsonArrayBuilder::add,
+    		                            JsonArrayBuilder::addAll)
+    		                    .build();
+    		return JsonStructureContext.of(array, List.copyOf(contexts));
     	}
     }
     
