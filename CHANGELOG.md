@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/thundr-be/sdk.rdf/compare/v4.0.1...v4.1.0) (2026-11-06)
+
+
+### Features
+
+* **rdf:** write profile IRIs as document [@context](https://github.com/context) ([#124](https://github.com/thundr-be/sdk.rdf/issues/124)) ([16d61de](https://github.com/thundr-be/sdk.rdf/commit/16d61de2995d4fa43cc0976af6556cde530fd101))
+
 ## [4.0.1](https://github.com/thundr-be/sdk.rdf/compare/v4.0.0...v4.0.1) (2026-11-06)
 
 
