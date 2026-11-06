@@ -84,7 +84,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 |----------|-------------|
 | `hsd:targetClass` | The `rdf:type` IRI this shape represents |
 | `hsd:property` | Links shape to its property definitions |
-| `hsd:jsonLdContext` | JSON-LD context URI(s) — repeatable |
+| `hsd:jsonLdContext` | JSON-LD context URIs. Repeatable on one shape. A shape that `hsd:extends` another also takes the parent's contexts, parent first, then its own. A repeated IRI stays where it first appeared |
 | `hsd:extends` | Shape inheritance (parent shape IRI) |
 | `hsd:name` | Explicit type name override |
 | `rdfs:label` | Fallback name for the generated type |
@@ -409,7 +409,7 @@ When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted p
 #### Linked-data conventions
 
 - **Open-world by default** — `additionalProperties` is left at JSON Schema's default of `true`. Linked-data is open-world: documents may carry predicates beyond what the shape captures.
-- **`@context` unconstrained** — JSON-LD permits `@context` as a string IRI, an inline object, an array, or `null`. The schema leaves the value-shape open and only carries a `default` derived from the shape's `hsd:jsonLdContext` declarations (single string when one is declared, array when multiple).
+- **`@context` unconstrained** — JSON-LD permits `@context` as a string IRI, an inline object, an array, or `null`. The schema leaves the value-shape open and only carries a `default` derived from the shape's `hsd:jsonLdContext` declarations, including contexts inherited through `hsd:extends` (parent first). One IRI is a string. Several are an array.
 - **`$id` is the schema's own filename** — relative URI matching the file (`Person.schema.json`), not the entity's `targetClass` IRI. This lets `$ref` resolution work and avoids confusion with the entity's `@id`.
 - **Nested-shape and union references accept either an IRI string or an embedded object** — modelled as a `oneOf` between `{ type: "string", format: "uri" }` and a `$ref` to the embedded type's schema, matching JSON-LD's compact form where an entity can appear by IRI or inline.
 - **Enum schemas** are strings constrained to the members' short names, which the generated context maps to the member IRIs, and to the member IRIs themselves. An enumeration without members gets `"not": {}`, so its schema accepts no value, as `ShapeValidator` does. It is not `"enum": []`, because JSON Schema validators such as ajv refuse to compile an empty `enum`.

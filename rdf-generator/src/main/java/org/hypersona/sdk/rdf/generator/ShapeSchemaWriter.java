@@ -21,8 +21,9 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_URI;
  * and {@code @type}. The {@code @type} value is the shape's short name (matching the
  * type alias emitted by {@link JsonLdContextGenerator}), and the {@code @context}
  * property carries a {@code default} pointing at the IRIs declared via
- * {@code hsd:jsonLdContext} on the shape — letting consumers resolve the matching
- * context without out-of-band knowledge.
+ * {@code hsd:jsonLdContext}, including those inherited through {@code hsd:extends}
+ * with parents first, so consumers can resolve the matching context without
+ * out-of-band knowledge.
  *
  * <p>{@code @context}'s value-shape is left structurally unconstrained — the JSON-LD
  * spec permits a string IRI, an inline object, an array, or {@code null}, and forcing
@@ -38,7 +39,7 @@ final class ShapeSchemaWriter {
         var properties = JsonSchema.newPropertyMap();
         var required = new ArrayList<String>();
 
-        addFraming(shape, properties, required);
+        addFraming(shape, ctx.shapeIndex(), properties, required);
         collectProperties(shape, ctx, properties, required, new HashSet<>());
 
         return JsonSchema.builder()
@@ -53,12 +54,14 @@ final class ShapeSchemaWriter {
 
     /**
      * Adds the JSON-LD envelope properties: {@code @context} (unconstrained, with a
-     * {@code default} drawn from the shape's {@code hsd:jsonLdContext} declarations
-     * when present), {@code @id} (an IRI), and {@code @type} (locked to the shape's
+     * {@code default} drawn from the shape's {@code hsd:jsonLdContext} declarations,
+     * including contexts inherited through {@code hsd:extends}, parent first),
+     * {@code @id} (an IRI), and {@code @type} (locked to the shape's
      * short alias when a target class exists, otherwise an open URI string).
      */
-    private void addFraming(HsdShape shape, Map<String, JsonSchema> properties, List<String> required) {
-        properties.put("@context", contextSchema(shape));
+    private void addFraming(HsdShape shape, Map<String, HsdShape> shapes,
+                            Map<String, JsonSchema> properties, List<String> required) {
+        properties.put("@context", contextSchema(shape, shapes));
         properties.put("@id", JsonSchema.uriString());
 
         if (shape.targetClass().isPresent()) {
@@ -69,9 +72,9 @@ final class ShapeSchemaWriter {
         }
     }
 
-    private JsonSchema contextSchema(HsdShape shape) {
-        var declared = shape.jsonLdContexts();
-        if (declared == null || declared.isEmpty()) {
+    private JsonSchema contextSchema(HsdShape shape, Map<String, HsdShape> shapes) {
+        var declared = JsonLdContexts.flatten(shape, shapes);
+        if (declared.isEmpty()) {
             return JsonSchema.empty();
         }
         // Single declared context → emit as a bare string default; multiple → array.
