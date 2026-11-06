@@ -2,6 +2,5 @@
   "$schema" : "https://json-schema.org/draft/2020-12/schema",
   "$id" : "Sprocket.schema.json",
   "title" : "Sprocket",
-  "type" : "string",
-  "format" : "uri"
+  "not" : { }
 }

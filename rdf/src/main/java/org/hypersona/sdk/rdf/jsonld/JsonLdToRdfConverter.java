@@ -5,12 +5,15 @@ import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.hypersona.sdk.rdf.utils.RdfUtils;
-import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.JsonLdError;
+import com.apicatalog.jsonld.JsonLdOptions;
+import com.apicatalog.jsonld.deseralization.JsonLdToRdf;
 import com.apicatalog.jsonld.document.Document;
 import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.http.media.MediaType;
 import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.jsonld.processor.ExpansionProcessor;
+import com.apicatalog.rdf.api.RdfQuadConsumer;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.TreeNode;
 import org.eclipse.rdf4j.model.Model;
@@ -67,13 +70,20 @@ public class JsonLdToRdfConverter {
 	RdfDataset toRdf(Document doc) {
 		try {
 			var rdfDataset = new OrderedQuadDataset();
-            JsonLd.toRdf(doc)
-					.loader(documentLoader)
-					.provide(new QuadAcceptor(rdfDataset));
+			toRdf(new QuadAcceptor(rdfDataset), doc, new JsonLdOptions(documentLoader));
 			return rdfDataset;
 		} catch(JsonLdError ex) {
 		    throw new JsonLdException("Unable to convert Json-LD to RDF", ex);
 		}
+	}
+
+	static void toRdf(RdfQuadConsumer consumer, Document document, JsonLdOptions options) throws JsonLdError {
+		JsonLdToRdf
+				.with(LinearNodeMapBuilder.build(ExpansionProcessor.expand(document, new JsonLdOptions(options), false)))
+				.produceGeneralizedRdf(options.isProduceGeneralizedRdf())
+				.rdfDirection(options.getRdfDirection())
+				.uriValidation(options.getUriValidation())
+				.provide(consumer);
 	}
 	
 	private Document asDocument(String json) {

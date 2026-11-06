@@ -18,7 +18,9 @@
       "type" : "string"
     },
     "age" : {
-      "type" : "integer"
+      "type" : "integer",
+      "minimum" : -9223372036854775808,
+      "maximum" : 9223372036854775807
     },
     "emails" : {
       "type" : "array",
@@ -42,8 +44,13 @@
       "format" : "uri"
     },
     "score" : {
-      "type" : "integer",
-      "minimum" : 0
+      "oneOf" : [ {
+        "type" : "integer",
+        "minimum" : 0
+      }, {
+        "type" : "string",
+        "pattern" : "^\\+?[0-9]+$"
+      } ]
     }
   },
   "required" : [ "@type", "name", "status" ]

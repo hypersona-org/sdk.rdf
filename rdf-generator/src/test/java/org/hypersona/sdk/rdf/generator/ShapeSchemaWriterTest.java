@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -84,13 +85,13 @@ class ShapeSchemaWriterTest {
         return Stream.of(
                 Arguments.of("name", "string", null, null),
                 Arguments.of("employer", "string", "uri", null),
-                Arguments.of("score", "integer", null, 0));
+                Arguments.of("age", "integer", null, BigInteger.valueOf(Long.MIN_VALUE)));
     }
 
     @ParameterizedTest(name = "{0} -> type={1}, format={2}, minimum={3}")
     @MethodSource("personScalarPropertyCases")
     void scalarPropertiesMapToExpectedSchema(String propertyName, String expectedType,
-                                             String expectedFormat, Integer expectedMinimum) {
+                                             String expectedFormat, BigInteger expectedMinimum) {
         var schema = writer.build(findShape(sample, "Person"), GenerationContext.of(sample));
         var prop = schema.getProperties().get(propertyName);
         assertThat(prop.getType()).isEqualTo(expectedType);

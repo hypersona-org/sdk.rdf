@@ -150,6 +150,47 @@ Example:
 | `xsd:dateTime` | `OffsetDateTime` |
 | `xsd:boolean` | `Boolean` |
 
+### XSD datatype to JSON
+
+`LiteralDatatype` holds one row per literal datatype, and the JSON-LD context, the JSON Schema and `ShapeValidator` all read it. The guarantee is one rule: `ShapeValidator` accepts a literal only if framing it with native types against the generated context yields JSON that the generated schema accepts, in both bundlings. So data a write accepted can always be read back. The rule does not run the other way. Where the schema is looser than the validator, a client can send JSON the schema accepts and the validator rejects, which fails safe.
+
+The rows follow Titanium 1.7. With native types on, framing turns only `xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double` and `xsd:float` literals into JSON natives, and a term coerced to one of those types no longer compacts them. Every other datatype is coerced and travels as its lexical form in a JSON string. Titanium reads `true` and `false` as booleans ignoring case, but XSD already rejects other casings such as `TRUE`, so only the two lowercase labels reach it. It reads integers with `Long.parseLong` and doubles with `Double.parseDouble`, and throws on a label those cannot read or on a double that is not finite.
+
+| Datatype | JSON when written | JSON when framed | Context coerces | JSON Schema | Literals the validator accepts |
+|----------|-------------------|------------------|-----------------|-------------|--------------------------------|
+| `xsd:string` | string | string | no | `string` | `xsd:string` |
+| `rdf:langString` | `{"@value", "@language"}` | `{"@value", "@language"}` | no | object with required `@value` and `@language` strings | `rdf:langString` |
+| `xsd:boolean` | `true` or `false` | `true` or `false` | no | `boolean` | `xsd:boolean` labelled `true` or `false` |
+| `xsd:integer`, `xsd:long` | integer | integer | no | `integer` in the `xsd:long` range | `xsd:integer`, `xsd:long`, `xsd:int` in the `xsd:long` range, with no whitespace |
+| `xsd:int` | integer | integer | no | `integer` in the `xsd:int` range | `xsd:integer`, `xsd:long`, `xsd:int` in the `xsd:int` range, with no whitespace |
+| `xsd:double`, `xsd:float` | number | number | no | `number` | finite `xsd:double` and `xsd:float`, and `xsd:integer`, `xsd:long`, `xsd:int` in the `xsd:long` range with no whitespace |
+| `xsd:decimal` | string | string | yes | `string` with a decimal `pattern` | `xsd:decimal` matching the pattern |
+| `xsd:nonNegativeInteger`, `xsd:positiveInteger`, `xsd:nonPositiveInteger`, `xsd:negativeInteger`, `xsd:unsignedLong`, `xsd:unsignedInt`, `xsd:unsignedShort`, `xsd:unsignedByte`, `xsd:short`, `xsd:byte` | integer or string | string | yes | `oneOf` an `integer` in the type's range and a `string` with a sign `pattern` | the declared type, matching the sign pattern |
+| `xsd:dateTime` | string | string | yes | `string` with `format: date-time` and an RFC 3339 `pattern` that excludes the `-00:00` offset | `xsd:dateTime` matching the pattern |
+| any other datatype | string | string | yes | `string` | the declared type |
+
+The validator also checks that the label is a valid value of both the declared datatype and the literal's own datatype, so `"9000000000"^^xsd:long` fails a property declared `xsd:int` and `"5.0"^^xsd:integer` fails a property declared `xsd:double`. A literal that is valid XSD but cannot frame fails with `UNPARSEABLE` and a message that names the reason. The validator is stricter than XSD in these cases:
+
+- `xsd:boolean` accepts only `true` and `false`. Titanium frames `"1"` and `"0"` as typed value objects, which the `boolean` schema rejects. Rewriting them on read would change the stored data, so the validator rejects them on write instead.
+- `xsd:dateTime` needs a time zone, a four-digit year, an hour below 24 and at most nine fraction digits. The framed string must pass `format: date-time`, which follows RFC 3339. Dropping the format would hide the timestamp format from clients, so the validator rejects the other XSD forms instead.
+- `xsd:dateTime` cannot use the `-00:00` offset. RFC 3339 allows it as an unknown offset and XSD accepts it, but the `date-time` format of networknt (1.5.8 and 2.0.7) rejects it, so a stored value would frame to a string that those engines refuse. The pattern leaves it out, which makes the schema and `ShapeValidator` reject it together. `+00:00` and `Z` stay valid.
+- `xsd:integer` must fit the `xsd:long` range, and native integer types must have no surrounding whitespace, because Titanium reads them with `Long.parseLong`.
+- `xsd:double` and `xsd:float` must be finite, so `INF`, `-INF`, `NaN` and `1e400` fail.
+- Coerced datatypes with a pattern must match it, so `"-0"^^xsd:nonNegativeInteger` and labels with surrounding whitespace fail.
+
+The schema is looser than the validator in these cases. The schema accepts the JSON and the validator rejects the literal it parses to:
+
+- `xsd:date`, `xsd:time`, `xsd:duration`, `xsd:gYear`, `xsd:gYearMonth`, `xsd:gMonth`, `xsd:gDay`, `xsd:gMonthDay`, `xsd:language`, `xsd:anyURI` and the other datatypes without a pattern have a plain `string` schema, so any string passes the schema.
+- The `string` branch of an integer subtype checks only the sign, so an out-of-range digit string such as `"32768"` for `xsd:short` passes the schema.
+- The `integer` branch of `xsd:nonNegativeInteger` and `xsd:positiveInteger` has no maximum. JSON-LD writes a very large JSON integer in exponent form, which is not a valid integer label.
+- For `xsd:double` and `xsd:float`, JSON-LD parses a number without a fraction below 10^21 to `xsd:integer`. A value beyond the `xsd:long` range in that span, such as `100000000000000000000`, cannot frame. The `number` schema cannot exclude it without also excluding valid doubles, so the validator is the guard. The validator also rejects a JSON number that parses to a double beyond the double range, such as `1e400`.
+- The `xsd:dateTime` pattern checks only the shape of the string, and a schema that asserts `format: date-time` still rejects a calendar date such as `2026-02-30`. The pattern and the format accept these values, and the validator rejects them:
+  - an offset beyond `±14:00`, such as `+15:00` or `+14:01`;
+  - year `0000`, which RDF4J rejects as an XSD 1.0 year;
+  - the leap second `23:59:60Z`, which the format accepts on a real leap-second date such as `2016-12-31T23:59:60Z`.
+- For `xsd:float`, the `number` schema accepts a JSON number beyond the float range, such as `1e308`, and the validator rejects the literal it parses to. The check is RDF4J's, which does not reject every value beyond the range, so `1e39` passes both.
+- A JSON number whose exponent no double can hold, such as `1e999999999999` on an `xsd:double` property, passes the `number` schema, but the JSON-LD parser throws on it before the validator runs.
+
 ### Non-Literal Property Types
 
 | Property flag | Java Type |
@@ -216,7 +257,7 @@ public non-sealed interface Container extends CollectionItemsValue { ... }
 List<CollectionItemsValue> items();
 ```
 
-The synthetic union has no predicates of its own, so it does **not** get its own `.context.jsonld`. In the enclosing shape's context, the union property is mapped with `@type: @id` (same as nested shapes / URI / enum properties).
+The synthetic union has no predicates of its own, so it does **not** get its own `.context.jsonld`. In the enclosing shape's context, the union property is mapped with `@type: @id` (same as nested-shape and URI properties), and the context also defines the type-scoped terms of every member shape, so an embedded member keeps its properties.
 
 ### Runtime Dispatch
 
@@ -314,12 +355,30 @@ Contexts are JSON-LD 1.1 **type-scoped** — each shape's property mappings are 
       "@context": {
         "name": "https://example.org/ontology#name",
         "age": "https://example.org/ontology#age",
-        "emails": "https://example.org/ontology#email"
+        "emails": { "@id": "https://example.org/ontology#email", "@container": "@set" }
       }
     }
   }
 }
 ```
+
+The mappings follow these rules:
+
+- A literal property is coerced to its `hsd:datatype` when its [datatype row](#xsd-datatype-to-json) says so, so `"due": "2026-11-05T10:00:00Z"` becomes an `xsd:dateTime` literal. Datatypes that framing with native types turns into JSON natives (`xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double`, `xsd:float`) are not coerced, nor are `xsd:string` and `rdf:langString`, so a framed document keeps `"age": 42` under its short key. Other integer types, such as `xsd:nonNegativeInteger`, are coerced and frame as strings (`"score": "7"`). The context defines the `xsd` prefix only when a coercion uses it.
+- A multi-valued property (no `hsd:maxCount`, or one above 1) maps with `"@container": "@set"`, so a framed document keeps an array even for one value, as its schema requires.
+- A shape's mappings include every property it inherits through `hsd:extends`, so a document typed `UrgentTodo` needs only the `UrgentTodo` context. A property the child redefines replaces the parent's mapping.
+- An enumeration property maps each member's short name to the member IRI through a property-scoped context, so `"status": "OPEN"` becomes the member IRI. A full member IRI still works:
+
+  ```json
+  "status": {
+    "@id": "https://schema.org/actionStatus",
+    "@type": "@vocab",
+    "@context": { "OPEN": "https://example.org/todo#status_open", "DONE": "https://example.org/todo#status_done" }
+  }
+  ```
+
+- Nested-shape, `hsd:uri`, and `hsd:oneOf` properties map with `"@type": "@id"`.
+- The context also defines the type-scoped terms of every shape reached through `hsd:nodeShape` or `hsd:oneOf`, transitively. A Todo with an embedded `{"@type": "Checklist", "title": "Groceries"}` then keeps the checklist's properties with only the Todo context. A referenced shape without `hsd:targetClass` cannot be selected by `@type`, so its terms are not embedded.
 
 A shape without `hsd:targetClass` falls back to a flat property-mapping context (no type scope).
 
@@ -353,10 +412,58 @@ When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted p
 - **`@context` unconstrained** — JSON-LD permits `@context` as a string IRI, an inline object, an array, or `null`. The schema leaves the value-shape open and only carries a `default` derived from the shape's `hsd:jsonLdContext` declarations (single string when one is declared, array when multiple).
 - **`$id` is the schema's own filename** — relative URI matching the file (`Person.schema.json`), not the entity's `targetClass` IRI. This lets `$ref` resolution work and avoids confusion with the entity's `@id`.
 - **Nested-shape and union references accept either an IRI string or an embedded object** — modelled as a `oneOf` between `{ type: "string", format: "uri" }` and a `$ref` to the embedded type's schema, matching JSON-LD's compact form where an entity can appear by IRI or inline.
-- **Enum schemas** are URI-formatted strings constrained to the member IRIs.
+- **Enum schemas** are strings constrained to the members' short names, which the generated context maps to the member IRIs, and to the member IRIs themselves. An enumeration without members gets `"not": {}`, so its schema accepts no value, as `ShapeValidator` does. It is not `"enum": []`, because JSON Schema validators such as ajv refuse to compile an empty `enum`.
 - **Synthetic unions** (from `hsd:oneOf`) get their own `<Shape><Property>Value.schema.json` document — a `oneOf` over each member shape's schema. Same naming convention as the synthetic Java sealed interface.
 - **Inherited properties** (`hsd:extends`) flatten into the child schema, mirroring the Java interface's superinterface chain.
 - **Unresolved references fall back to `{ type: "string", format: "uri" }`** — consistent across nested-shape, enumeration, and union reference failures (the missing referent could only have been an IRI).
+
+## Runtime artefacts
+
+An application that loads `hsd:` packages at runtime gets the same artefacts in memory, with no files:
+
+```java
+ParsedOntology ontology = new OntologyParser().parse(in, RDFFormat.TURTLE, baseIri);
+
+Map<IRI, JsonObject> contexts = new JsonLdContextGenerator().contexts(ontology);
+Map<IRI, JsonObject> schemas = new JsonSchemaGenerator().schemas(ontology, Bundling.SELF_CONTAINED);
+
+JsonObject todoSchema = schemas.get(Values.iri("https://example.org/todo#TodoShape"));
+```
+
+- `contexts` returns one `{"@context": ...}` document per shape, keyed by the shape IRI. It is the content that `generate(ontology, dir)` writes to `<Shape>.context.jsonld`.
+- `schemas` returns one schema per shape and per enumeration, keyed by the shape or enumeration IRI. Synthetic unions have no IRI, so they have no entry of their own.
+- `Bundling.FILE_REFS` returns the schemas that `generate(ontology, dir)` writes, with `"$ref": "<Name>.schema.json"`.
+- `Bundling.SELF_CONTAINED` copies every schema that a schema references, directly or indirectly, under its own `$defs` and rewrites each `$ref` to `#/$defs/<Name>`. One schema then stands alone, for example as the `inputSchema` of an MCP tool. It has no `$id`, because a relative `$id` has no base to resolve against.
+
+Both generators build JSON as `jakarta.json` trees. They run with the jackson-annotations 2.21 that Quarkus 3.40 applications enforce. The `jacksonAnnotationsFloorTest` task checks this on every build.
+
+## Runtime shape validation
+
+`ShapeValidator` checks a node against its `hsd:` shapes at runtime, with no generated Java interface:
+
+```java
+ShapeValidator validator = ShapeValidator.of(ontology);
+ValidationResult result = validator.validate(model, Values.iri("urn:todo:1"));
+```
+
+The validator checks the focus node against every shape whose `hsd:targetClass` is one of the node's `rdf:type`s, including the properties that shape inherits through `hsd:extends`. It reports every problem at once, through the same [`ValidationResult`](validation.md) as proxy validation:
+
+| `ErrorKind` | Reported when |
+|-------------|---------------|
+| `MISSING` | A property with `hsd:minCount` 1 or more has no value, or no shape targets the focus node's `rdf:type`. |
+| `CARDINALITY` | A property has fewer values than `hsd:minCount` (but at least one), or more than `hsd:maxCount`. A `hsd:maxCount` of 0 or less means no limit. |
+| `DATATYPE` | A value of an `hsd:datatype` property is not a literal that its [datatype row](#xsd-datatype-to-json) accepts. For example, an `xsd:int` literal satisfies `xsd:integer`, and an `xsd:integer` literal satisfies `xsd:double`. |
+| `UNPARSEABLE` | A literal has an accepted datatype but its label is not valid for the declared datatype, such as `"tomorrow"^^xsd:dateTime`, or `"9000000000"^^xsd:integer` for an `xsd:int` property. |
+| `NOT_IN_ENUMERATION` | A value of an `hsd:enumeration` property is an IRI that is not a member. |
+| `NOT_AN_IRI` | A value of an `hsd:uri`, `hsd:enumeration`, `hsd:nodeShape`, or `hsd:oneOf` property is a literal, or an `hsd:uri` value is a blank node. |
+| `INVALID_SUBPROXY` | A value of an `hsd:oneOf` property has the `hsd:targetClass` of none of the permitted shapes. |
+
+Each error carries the `hsd:Property` (`property`), the node checked (`focus`), and the offending value (`value`, null for a missing value). Its `path` is the property name. Errors in a nested node have the path `<property>.<nested property>` and that node as `focus`.
+
+Follow these rules when you load data for validation:
+
+- The validator checks a value of an `hsd:nodeShape` or `hsd:oneOf` property with the triples that `data` holds for it. If the referenced node lives in another document, load that document into `data` first. Otherwise the validator reports the node's required properties as missing.
+- JSON-LD drops a string that is not a valid IRI under `"@type": "@id"` before any RDF exists. So `NOT_AN_IRI` only reaches data that arrives as a literal, for example in Turtle.
 
 ## Architecture
 
@@ -369,9 +476,14 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── JsonSchemaGenerator           ParsedOntology → JSON Schema documents (orchestrator)
 │   ├── ShapeSchemaWriter         Per-shape schema (framing + property dispatch + inheritance walk)
 │   ├── EnumSchemaWriter          Per-enumeration schema (URI-string with member-IRI enum)
-│   └── UnionSchemaWriter         Per-synthetic-union schema (oneOf over member refs)
-├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder, Jackson serialised)
-├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment
+│   ├── UnionSchemaWriter         Per-synthetic-union schema (oneOf over member refs)
+│   └── SchemaBundler             Inlines referenced schemas under $defs for Bundling.SELF_CONTAINED
+├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder) with a jakarta.json tree form
+├── PrettyJson                    Writes generated JSON files with Jackson's pretty printer
+├── validation/
+│   └── ShapeValidator            Checks RDF nodes against hsd: shapes at runtime → ValidationResult
+├── LiteralDatatype               Datatype table read by the context, the schema and the validator
+├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment from its LiteralDatatype row
 ├── UnionPlan                     Computes synthetic sealed unions for hsd:oneOf properties
 ├── RdfGenerator                  Facade orchestrating the full pipeline
 ├── RdfGeneratorOptions           Record + builder for generator configuration

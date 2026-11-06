@@ -3,6 +3,5 @@
   "$id" : "Status.schema.json",
   "title" : "Status",
   "type" : "string",
-  "format" : "uri",
-  "enum" : [ "https://example.org/ontology#Active", "https://example.org/ontology#Inactive", "https://example.org/ontology#Pending" ]
+  "enum" : [ "active", "inactive", "pending", "https://example.org/ontology#Active", "https://example.org/ontology#Inactive", "https://example.org/ontology#Pending" ]
 }

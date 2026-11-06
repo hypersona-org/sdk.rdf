@@ -1,0 +1,11 @@
+{
+  "@context": {
+    "Checklist": {
+      "@id": "https://shapehub.hypersona.org/todo/1.0.0#Checklist",
+      "@context": {
+        "title": "https://schema.org/name",
+        "items": { "@id": "https://schema.org/itemListElement", "@container": "@set" }
+      }
+    }
+  }
+}

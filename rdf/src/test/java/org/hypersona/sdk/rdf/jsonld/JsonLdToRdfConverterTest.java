@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hypersona.sdk.rdf.ModelAssert.assertThatModel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +19,7 @@ import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 
@@ -135,6 +138,27 @@ class JsonLdToRdfConverterTest {
 			assertThatModel(result)
 					.hasSize(1)
 					.hasObjectLiteral("TreeNode Person");
+		}
+	}
+
+	@Nested
+	class LargeDocuments {
+
+		@ParameterizedTest
+		@CsvSource({
+				"PLAIN, 100000, 100000",
+				"NESTED, 100000, 100000",
+				"LIST, 200000, 400001",
+				"SAME_ID, 65536, 65536",
+				"SHARED_NODE, 50000, 100000",
+				"TYPES, 50000, 50000"
+		})
+		void convertInLinearTime(JsonLdToRdfScalingTest.Shape shape, int n, int triples) {
+			var json = shape.document.apply(n);
+
+			var result = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> converter.toRdf4jModel(json));
+
+			assertThatModel(result).hasSize(triples);
 		}
 	}
 

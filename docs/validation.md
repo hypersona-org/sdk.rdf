@@ -57,11 +57,21 @@ public record ValidationError(
     String path,         // e.g. "name", "addresses[0].street"
     String message,
     ErrorKind kind,
-    Throwable cause      // nullable — set for UNPARSEABLE
-) implements Serializable {}
+    Throwable cause,     // nullable — set for UNPARSEABLE from proxy validation
+    IRI property,        // nullable — the hsd:Property that failed (runtime shape validation)
+    Resource focus,      // nullable — the node that was checked (runtime shape validation)
+    Value value          // nullable — the offending value (runtime shape validation)
+) implements Serializable {
+    public ValidationError(String path, String message, ErrorKind kind, Throwable cause); // proxy validation
+}
 
-public enum ErrorKind { MISSING, UNPARSEABLE, INVALID_SUBPROXY }
+public enum ErrorKind {
+    MISSING, UNPARSEABLE, INVALID_SUBPROXY,              // proxy and shape validation
+    CARDINALITY, DATATYPE, NOT_IN_ENUMERATION, NOT_AN_IRI // shape validation only
+}
 ```
+
+Proxy validation leaves `property`, `focus` and `value` null. `ShapeValidator` in `rdf-generator` fills them; see [Runtime shape validation](rdf-generator.md#runtime-shape-validation).
 
 ## Usage
 
