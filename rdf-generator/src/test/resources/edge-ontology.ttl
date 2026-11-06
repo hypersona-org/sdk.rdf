@@ -1,0 +1,34 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/edge#> .
+
+ex:StatusEnum a hsd:Enumeration ; rdfs:label "Status" ; hsd:member ex:On .
+ex:On rdfs:label "on" .
+
+ex:EdgeShape a hsd:Shape ;
+    rdfs:label "Edge" ;
+    hsd:targetClass ex:Edge ;
+    hsd:property ex:EdgeShape_tags, ex:EdgeShape_status, ex:EdgeShape_child, ex:EdgeShape_member,
+                 ex:EdgeShape_count, ex:EdgeShape_markup, ex:EdgeShape_note .
+ex:EdgeShape_tags a hsd:Property ; rdfs:label "tags" ; hsd:path ex:tag ;
+    hsd:datatype xsd:string ; hsd:minCount 2 ; hsd:maxCount -1 .
+ex:EdgeShape_status a hsd:Property ; rdfs:label "status" ; hsd:path ex:status ;
+    hsd:enumeration ex:StatusEnum ; hsd:maxCount 1 .
+ex:EdgeShape_child a hsd:Property ; rdfs:label "child" ; hsd:path ex:child ;
+    hsd:nodeShape ex:EdgeShape ; hsd:maxCount 1 .
+ex:EdgeShape_member a hsd:Property ; rdfs:label "member" ; hsd:path ex:member ;
+    hsd:oneOf ex:EdgeShape ; hsd:maxCount 1 .
+ex:EdgeShape_count a hsd:Property ; rdfs:label "count" ; hsd:path ex:count ;
+    hsd:datatype xsd:integer ; hsd:maxCount 1 .
+ex:EdgeShape_markup a hsd:Property ; rdfs:label "markup" ; hsd:path ex:markup ;
+    hsd:datatype rdf:HTML ; hsd:maxCount 1 .
+ex:EdgeShape_note a hsd:Property ; rdfs:label "note" ; hsd:path ex:note .
+
+ex:LoopAShape a hsd:Shape ; rdfs:label "LoopA" ; hsd:targetClass ex:LoopA ;
+    hsd:extends ex:LoopBShape ; hsd:property ex:LoopAShape_a .
+ex:LoopAShape_a a hsd:Property ; rdfs:label "a" ; hsd:path ex:a ; hsd:datatype xsd:string ; hsd:minCount 1 .
+ex:LoopBShape a hsd:Shape ; rdfs:label "LoopB" ; hsd:targetClass ex:LoopB ;
+    hsd:extends ex:LoopAShape ; hsd:property ex:LoopBShape_b .
+ex:LoopBShape_b a hsd:Property ; rdfs:label "b" ; hsd:path ex:b ; hsd:datatype xsd:string ; hsd:minCount 1 .

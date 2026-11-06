@@ -4,8 +4,10 @@ import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -37,7 +39,7 @@ final class ShapeSchemaWriter {
         var required = new ArrayList<String>();
 
         addFraming(shape, properties, required);
-        collectProperties(shape, ctx, properties, required);
+        collectProperties(shape, ctx, properties, required, new HashSet<>());
 
         return JsonSchema.builder()
                 .schemaUri(SCHEMA_URI)
@@ -81,13 +83,17 @@ final class ShapeSchemaWriter {
     private void collectProperties(HsdShape shape,
                                    JsonSchemaGenerator.GenerationContext ctx,
                                    Map<String, JsonSchema> properties,
-                                   List<String> required) {
+                                   List<String> required,
+                                   Set<String> visited) {
+        if (!visited.add(shape.getId().toString())) {
+            return;
+        }
         // Walk extends chain so child schemas surface inherited properties (mirrors
         // JavaInterfaceGenerator's superinterface chain).
         shape.extendsShape().ifPresent(parentIri -> {
             var parent = ctx.shapeIndex().get(parentIri);
             if (parent != null) {
-                collectProperties(parent, ctx, properties, required);
+                collectProperties(parent, ctx, properties, required, visited);
             }
         });
 
