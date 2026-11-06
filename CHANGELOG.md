@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/thundr-be/sdk.rdf/compare/v4.0.0...v4.0.1) (2026-11-06)
+
+
+### Performance Improvements
+
+* **jsonld:** convert JSON-LD to RDF in linear time ([#121](https://github.com/thundr-be/sdk.rdf/issues/121)) ([38c69ee](https://github.com/thundr-be/sdk.rdf/commit/38c69ee5cb2bee5c1d41232e0b93409207f30870))
+
 ## [4.0.0](https://github.com/thundr-be/sdk.rdf/compare/v3.6.0...v4.0.0) (2026-11-03)
 
 
