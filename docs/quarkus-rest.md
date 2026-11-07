@@ -140,13 +140,17 @@ changes it. To answer a profiled request with a specific type, set it explicitly
 ## Native JSON Types
 
 JSON-LD output keeps typed literals as value objects by default (`{"@value": "47", "@type": "xsd:integer"}`). Enable
-native JSON types to write `xsd:integer`, `xsd:double` and `xsd:boolean` literals as JSON numbers and booleans:
+native JSON types to write a literal as a JSON number or boolean when its lexical form is one Titanium reads
+back from that JSON value (`true`/`false`, a canonical `xsd:integer` below 10^21, an `xsd:double` in Titanium's
+scientific form):
 
 ```properties
 quarkus.rdf.json-ld-native-types=true
 ```
 
-Only those three datatypes are converted (as JSON-LD specifies), so mint counts as `xsd:integer` literals. On an
+`007`, `+5`, `1.5` and `5` as `xsd:double`, and integers at 10^21 and above, stay value objects.
+`xsd:int`, `xsd:long` and `xsd:float` become JSON numbers for those same lexical forms, and reading them back
+yields `xsd:integer` or `xsd:double`. Mint counts that must round-trip as `xsd:integer` literals. On an
 `@Rdf` setter, use the datatype override (a Java `Integer` otherwise becomes `xsd:int`, and a `long` a plain string):
 
 ```java

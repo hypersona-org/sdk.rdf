@@ -14,9 +14,10 @@ public interface RdfQuarkusConfig {
     Optional<List<String>> jsonLdAliases();
 
     /**
-     * When {@code true}, JSON-LD output written by {@link RdfMessageBodyWriter} emits {@code xsd:integer},
-     * {@code xsd:double} and {@code xsd:boolean} literals as JSON numbers and booleans
+     * When {@code true}, JSON-LD output written by {@link RdfMessageBodyWriter} emits a JSON number or
+     * boolean for a lexical form Titanium reads back from that value
      * ({@code quarkus.rdf.json-ld-native-types}, default {@code false}).
+     * {@code xsd:boolean}, {@code xsd:integer} and {@code xsd:double} then come back as the same term.
      */
     @WithDefault("false")
     boolean jsonLdNativeTypes();

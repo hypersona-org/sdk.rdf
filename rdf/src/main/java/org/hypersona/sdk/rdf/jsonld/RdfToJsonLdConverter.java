@@ -7,7 +7,6 @@ import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.loader.DocumentLoader;
 import com.apicatalog.jsonld.serialization.QuadsToJsonld;
 import com.apicatalog.rdf.api.RdfConsumerException;
-import com.apicatalog.rdf.api.RdfQuadConsumer;
 import com.apicatalog.rdf.model.RdfDataset;
 import com.apicatalog.rdf.model.RdfResource;
 import com.apicatalog.rdf.model.RdfTriple;
@@ -54,15 +53,21 @@ public class RdfToJsonLdConverter {
      *
      * @param loader         document loader used to resolve remote contexts while framing
      *                       ({@code null} disables context loading entirely)
-     * @param useNativeTypes when {@code true}, {@code xsd:integer}, {@code xsd:int}, {@code xsd:long},
-     *                       {@code xsd:double}, {@code xsd:float} and {@code xsd:boolean} literals are emitted as
-     *                       JSON numbers and booleans (the JSON-LD 1.1 {@code useNativeTypes} option as Titanium
-     *                       1.7 implements it). Conversion then throws an unwrapped {@link NumberFormatException}
-     *                       on an integer label {@link Long#parseLong} cannot read, on a double label
-     *                       {@link Double#parseDouble} cannot read, and on a non-finite double. An
-     *                       {@code xsd:boolean} label other than {@code true} or {@code false}, ignoring case,
-     *                       stays a typed value object, as do literals of every other datatype except
-     *                       {@code xsd:string}.
+     * @param useNativeTypes when {@code true}, a literal is emitted as a JSON number or boolean when its
+     *                       lexical form is one Titanium reads back from that JSON value.
+     *                       {@code xsd:boolean}, {@code xsd:integer} and {@code xsd:double} then come back as
+     *                       the same term: {@code true} and {@code false}; a canonical integer
+     *                       ({@link java.math.BigInteger#toString()}) below 10<sup>21</sup>; a double in the
+     *                       scientific form Titanium writes, when that number is read back as a double.
+     *                       Every other label of those datatypes stays a typed value object, including a label
+     *                       {@link Long#parseLong} or {@link Double#parseDouble} cannot read. Conversion does
+     *                       not throw.
+     *                       <p>
+     *                       {@code xsd:int}, {@code xsd:long} and {@code xsd:float} use the same lexical rule.
+     *                       Reading those numbers back yields {@code xsd:integer} or {@code xsd:double}.
+     *                       <p>
+     *                       Native types are applied after expansion. Titanium's own {@code useNativeTypes} flag
+     *                       stays off, because that flag rewrites {@code rdf:langString} and drops {@code @language}.
      */
     public RdfToJsonLdConverter(DocumentLoader loader, boolean useNativeTypes) {
         this.loader = loader;
@@ -71,6 +76,14 @@ public class RdfToJsonLdConverter {
 
     public boolean isUseNativeTypes() {
         return useNativeTypes;
+    }
+
+    /**
+     * Whether {@link #withNativeTypes(boolean) native types} emit this literal as a JSON number or boolean.
+     * {@code datatypeIri} is the full datatype IRI and {@code lexical} is the literal's label.
+     */
+    public static boolean emitsNativeValue(String datatypeIri, String lexical) {
+        return LosslessNativeValues.emits(datatypeIri, lexical);
     }
 
     /**
@@ -154,9 +167,10 @@ public class RdfToJsonLdConverter {
     
     private JsonArray fromRdf(RdfDataset rdf) {
         try {
-          var quadsToJsonld = new LanguagePreservingQuadsToJsonld().useNativeTypes(useNativeTypes);
-          QuadEmitter.create(quadsToJsonld).emit(rdf);
-          return quadsToJsonld.toJsonLd();
+            var quadsToJsonld = new QuadsToJsonld();
+            QuadEmitter.create(quadsToJsonld).emit(rdf);
+            var expanded = quadsToJsonld.toJsonLd();
+            return useNativeTypes ? LosslessNativeValues.apply(expanded) : expanded;
         } catch (RdfConsumerException | JsonLdError e) {
             throw new JsonLdException("Failed to map rdf to json-array", e);
         }
@@ -195,27 +209,6 @@ public class RdfToJsonLdConverter {
     
     private boolean isGraphTriple(RdfTriple triple, RdfDataset rdf) {
         return rdf.graphNames().contains(triple.object());
-    }
-
-    /**
-     * Titanium 1.7.0 applies its native-types conversion to every literal with a datatype, and a
-     * language-tagged string arrives typed {@code rdf:langString}, so its {@code @language} is lost.
-     */
-    private static final class LanguagePreservingQuadsToJsonld extends QuadsToJsonld {
-
-        @Override
-        public RdfQuadConsumer quad(String subject, String predicate, String object, String datatype,
-                                    String language, String direction, String graph) throws RdfConsumerException {
-            if (language == null || !useNativeTypes) {
-                return super.quad(subject, predicate, object, datatype, language, direction, graph);
-            }
-            useNativeTypes = false;
-            try {
-                return super.quad(subject, predicate, object, datatype, language, direction, graph);
-            } finally {
-                useNativeTypes = true;
-            }
-        }
     }
 
     public interface Context {

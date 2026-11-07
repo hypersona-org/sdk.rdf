@@ -38,22 +38,36 @@ JsonStructure jsonLd = converter.convert(model, frame);
 ### Native JSON types
 
 By default typed literals stay JSON-LD value objects, e.g. `"size": {"@value": "47", "@type": "xsd:integer"}`
-(after compaction). Pass `useNativeTypes = true` to emit `xsd:integer`, `xsd:double` and `xsd:boolean` literals as
-JSON numbers and booleans (the JSON-LD 1.1 `useNativeTypes` flag of the RDF-to-JSON-LD algorithm):
+(after compaction). Pass `useNativeTypes = true` to emit a literal as a JSON number or boolean when its lexical
+form is one Titanium reads back from that JSON value:
 
 ```java
 var converter = new RdfToJsonLdConverter(documentLoader, true);
 // or derive one from an existing converter
 var nativeConverter = converter.withNativeTypes(true);
-// -> "size": 47, "public": true, "ratio": 4.5
+// "47"^^xsd:integer -> 47
+// "true"^^xsd:boolean -> true
+// "4.5E0"^^xsd:double -> 4.5
 ```
 
-Only those three datatypes are converted, as the JSON-LD algorithm specifies. `xsd:int`, `xsd:long` and friends
-stay value objects, so mint counts as `xsd:integer` literals (for an `@Rdf` setter:
-`@Predicate(value = "...", datatype = "http://www.w3.org/2001/XMLSchema#integer")`). Converting back with
-`JsonLdToRdfConverter` turns JSON integers into `xsd:integer` and JSON doubles into `xsd:double`, so the round trip
-is lossless for those datatypes. Keep the term free of `@type` coercion in the context so the compacted value stays
-a bare number.
+`xsd:boolean` converts for `true` and `false`. `xsd:integer` converts when the lexical form is the canonical
+integer (`BigInteger.toString()`, so `007`, `+5` and `-0` stay value objects) and the value is below 10^21.
+At 10^21 and above, Titanium reads a JSON number back as `xsd:double`, so those integers stay value objects.
+Values between `Long.MAX_VALUE` and 10^21 still convert: `Long.parseLong` cannot read them, and the bound that
+preserves the term is 10^21. `xsd:double` converts when the lexical form is the scientific form Titanium writes
+for that number (`4.5E0`, not `4.5` or `5`) and the number is not read back as an integer (`1.0E0` stays a value
+object). `NaN`, `INF` and labels those parsers cannot read stay value objects. Conversion does not throw.
+
+Titanium 1.7 also turns `xsd:int`, `xsd:long` and `xsd:float` into JSON numbers. This converter does the same
+when the lexical form would convert for `xsd:integer` or `xsd:double`. Reading the number back yields
+`xsd:integer` or `xsd:double`, so that round trip is a different term. Mint counts that must round-trip as
+`xsd:integer` literals (for an `@Rdf` setter:
+`@Predicate(value = "...", datatype = "http://www.w3.org/2001/XMLSchema#integer")`).
+
+`JsonLdToRdfConverter` turns a JSON integer below 10^21 into `xsd:integer` and any other JSON number into
+`xsd:double`. A native value round-trips to the same term for the `xsd:boolean`, `xsd:integer` and `xsd:double`
+cases above. It does not for every datatype Titanium will turn into a JSON number. Keep the term free of `@type`
+coercion in the context so the compacted value stays a bare number.
 
 Context URIs passed to `contextBuilder()` keep their insertion order (later contexts override earlier terms, and
 `@protected` terms are checked in that order). Framing still loads that array. The document `@context` is a string

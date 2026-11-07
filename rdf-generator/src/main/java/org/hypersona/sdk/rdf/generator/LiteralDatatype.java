@@ -5,6 +5,7 @@ import org.eclipse.rdf4j.model.Literal;
 import org.eclipse.rdf4j.model.datatypes.XMLDatatypeUtil;
 import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.eclipse.rdf4j.model.vocabulary.XSD;
+import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.validation.ErrorKind;
 
 import java.math.BigInteger;
@@ -20,10 +21,12 @@ import java.util.Set;
  * One row of the literal datatype table that {@link JsonLdContextGenerator}, {@link JsonSchemaGenerator} and
  * {@code ShapeValidator} read.
  *
- * <p>The rows follow Titanium 1.7: with native types on, framing turns only {@code xsd:boolean},
- * {@code xsd:integer}, {@code xsd:int}, {@code xsd:long}, {@code xsd:double} and {@code xsd:float} literals
- * into JSON natives, so those cannot be coerced. {@link #rejection(Literal)} refuses every label that
- * {@link org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter} cannot frame to a JSON native.
+ * <p>The rows follow {@link RdfToJsonLdConverter} with native types on. Framing turns {@code xsd:boolean},
+ * {@code xsd:integer}, {@code xsd:int}, {@code xsd:long}, {@code xsd:double} and {@code xsd:float} into JSON
+ * natives only when {@link RdfToJsonLdConverter#emitsNativeValue(String, String)} says the lexical form
+ * round-trips, so those datatypes are not coerced. {@link #rejection(Literal)} refuses every label that
+ * does not become a JSON native the generated schema accepts. An integer must also fit the {@code xsd:long}
+ * range, which is the schema's maximum.
  *
  * @param iri      the datatype IRI
  * @param json     how JSON carries a value
@@ -136,31 +139,28 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
     private Optional<String> framingProblem(LiteralDatatype stored, String label) {
         return switch (stored.json) {
             case TEXT, TAGGED_TEXT -> Optional.empty();
-            case BOOLEAN -> label.equals("true") || label.equals("false") ? Optional.empty()
+            case BOOLEAN -> RdfToJsonLdConverter.emitsNativeValue(stored.iri.stringValue(), label)
+                    ? Optional.empty()
                     : Optional.of("Not true or false, so JSON-LD frames this " + stored.iri + " as a value object");
-            case INTEGER -> isLong(label) ? Optional.empty()
-                    : Optional.of("Not a 64-bit integer without whitespace, so JSON-LD cannot frame this "
+            case INTEGER -> RdfToJsonLdConverter.emitsNativeValue(stored.iri.stringValue(), label) && fitsInLong(label)
+                    ? Optional.empty()
+                    : Optional.of("Not a 64-bit integer in canonical form, so JSON-LD cannot frame this "
                             + stored.iri);
-            case NUMBER -> isFiniteDouble(label) ? Optional.empty()
-                    : Optional.of("Not a finite number, so JSON-LD cannot frame this " + stored.iri);
+            case NUMBER -> RdfToJsonLdConverter.emitsNativeValue(stored.iri.stringValue(), label)
+                    ? Optional.empty()
+                    : Optional.of("Not a finite number in the lexical form JSON-LD reads back, so JSON-LD cannot "
+                            + "frame this " + stored.iri);
             case LEXICAL, LEXICAL_INTEGER -> pattern.filter(regex -> !label.matches(regex))
                     .map(regex -> "The lexical form does not match " + regex + ", which the schema for " + iri
                             + " requires");
         };
     }
 
-    private static boolean isLong(String label) {
+    private static boolean fitsInLong(String label) {
         try {
-            Long.parseLong(label);
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    private static boolean isFiniteDouble(String label) {
-        try {
-            return Double.isFinite(Double.parseDouble(label));
+            var integer = new BigInteger(label);
+            return integer.compareTo(BigInteger.valueOf(Long.MIN_VALUE)) >= 0
+                    && integer.compareTo(BigInteger.valueOf(Long.MAX_VALUE)) <= 0;
         } catch (NumberFormatException e) {
             return false;
         }

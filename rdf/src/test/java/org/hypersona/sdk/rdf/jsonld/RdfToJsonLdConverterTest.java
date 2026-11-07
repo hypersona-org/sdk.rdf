@@ -14,21 +14,29 @@ import com.apicatalog.rdf.primitive.Quad;
 import com.apicatalog.rdf.primitive.Resource;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import jakarta.json.Json;
+import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonStructure;
+import jakarta.json.JsonValue;
 import java.io.StringReader;
 import java.math.BigInteger;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
 import org.eclipse.rdf4j.model.util.Models;
+import org.eclipse.rdf4j.model.vocabulary.XSD;
 import org.hypersona.sdk.rdf.JsonLdHelper;
 import org.hypersona.sdk.rdf.ModelWithId;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter.JsonStructureContext;
 import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @Slf4j
 class RdfToJsonLdConverterTest {
@@ -472,6 +480,196 @@ class RdfToJsonLdConverterTest {
 
     private static jakarta.json.JsonObject json(String value) {
       return Json.createReader(new StringReader(value)).readObject();
+    }
+  }
+
+  @Nested
+  class LosslessRoundTrip {
+
+    private static final String SUBJECT = "https://example.org/r/1";
+    private static final String PREDICATE = "urn:p:v";
+    private static final String INTEGER = XSD.INTEGER.stringValue();
+    private static final String DOUBLE = XSD.DOUBLE.stringValue();
+    private final RdfToJsonLdConverter nativeConverter = new RdfToJsonLdConverter(null, true);
+
+    static Stream<Arguments> terms() {
+      var bool = XSD.BOOLEAN.stringValue();
+      return Stream.of(
+          term(bool, "true", true),
+          term(bool, "false", true),
+          term(bool, "TRUE", false),
+          term(bool, "False", false),
+          term(bool, "1", false),
+          term(bool, "0", false),
+          term(INTEGER, "0", true),
+          term(INTEGER, "42", true),
+          term(INTEGER, "-17", true),
+          term(INTEGER, Long.toString(Long.MAX_VALUE), true),
+          term(INTEGER, Long.toString(Long.MIN_VALUE), true),
+          term(INTEGER, "99999999999999999999", true),
+          term(INTEGER, BigInteger.TEN.pow(21).subtract(BigInteger.ONE).toString(), true),
+          term(INTEGER, BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE).toString(), true),
+          term(INTEGER, BigInteger.valueOf(Long.MIN_VALUE).subtract(BigInteger.ONE).toString(), true),
+          term(INTEGER, BigInteger.TEN.pow(21).negate().toString(), true),
+          term(INTEGER, "007", false),
+          term(INTEGER, "00", false),
+          term(INTEGER, "+5", false),
+          term(INTEGER, "-0", false),
+          term(INTEGER, " 5", false),
+          term(INTEGER, BigInteger.TEN.pow(21).toString(), false),
+          term(INTEGER, "123456789012345678901234567890", false),
+          term(INTEGER, "abc", false),
+          term(INTEGER, "5.0", false),
+          term(DOUBLE, "4.5E0", true),
+          term(DOUBLE, "1.5E0", true),
+          term(DOUBLE, "-2.25E0", true),
+          term(DOUBLE, "1.5E300", true),
+          term(DOUBLE, "1.5", false),
+          term(DOUBLE, "5", false),
+          term(DOUBLE, "1.0E0", false),
+          term(DOUBLE, "-0.0", false),
+          term(DOUBLE, "-0.0E0", false),
+          term(DOUBLE, "1.50E0", false),
+          term(DOUBLE, "1.5e0", false),
+          term(DOUBLE, "+1.5E0", false),
+          term(DOUBLE, "NaN", false),
+          term(DOUBLE, "INF", false),
+          term(DOUBLE, "-INF", false),
+          term(DOUBLE, "+INF", false),
+          term(DOUBLE, "1e400", false),
+          term(DOUBLE, "x", false),
+          term(XSD.STRING.stringValue(), "47", false),
+          term(XSD.DECIMAL.stringValue(), "1.50", false),
+          term(XSD.DATETIME.stringValue(), "2025-11-24T12:00:00Z", false));
+    }
+
+    static Stream<Arguments> titaniumExtras() {
+      return Stream.of(
+          extra(XSD.INT.stringValue(), "7", true, INTEGER, "7"),
+          extra(XSD.INT.stringValue(), "007", false, XSD.INT.stringValue(), "007"),
+          extra(XSD.INT.stringValue(), "+7", false, XSD.INT.stringValue(), "+7"),
+          extra(XSD.LONG.stringValue(), "9000000000", true, INTEGER, "9000000000"),
+          extra(XSD.LONG.stringValue(), "+7", false, XSD.LONG.stringValue(), "+7"),
+          extra(XSD.LONG.stringValue(), Long.toString(Long.MAX_VALUE), true, INTEGER, Long.toString(Long.MAX_VALUE)),
+          extra(XSD.FLOAT.stringValue(), "1.5E0", true, DOUBLE, "1.5E0"),
+          extra(XSD.FLOAT.stringValue(), "1.5", false, XSD.FLOAT.stringValue(), "1.5"),
+          extra(XSD.FLOAT.stringValue(), "INF", false, XSD.FLOAT.stringValue(), "INF"));
+    }
+
+    @ParameterizedTest(name = "{0} \"{1}\" native={2}")
+    @MethodSource("terms")
+    void aNativeNumberParsesBackToTheSameTerm(String datatype, String lexical, boolean nativeValue) {
+      var model = model(datatype, lexical);
+      var expanded = nativeConverter.expanded(RdfUtils.fromModel(model));
+      var readBack = parsed(expanded);
+
+      assertThat(expanded.toString(), isNative(value(expanded)), is(nativeValue));
+      assertThat(expanded + " -> " + readBack,
+          Models.object(readBack).orElseThrow(),
+          is(equalTo(Models.object(model).orElseThrow())));
+    }
+
+    @ParameterizedTest(name = "{0} \"{1}\" native={2}")
+    @MethodSource("titaniumExtras")
+    void intLongAndFloatUseTheSameLexicalRule(String datatype, String lexical, boolean nativeValue,
+                                              String readBackDatatype, String readBackLexical) {
+      var model = model(datatype, lexical);
+      var expanded = nativeConverter.expanded(RdfUtils.fromModel(model));
+      var value = value(expanded);
+      var parsed = parsed(expanded);
+      var expected = model(readBackDatatype, readBackLexical);
+
+      assertThat(expanded.toString(), isNative(value), is(nativeValue));
+      assertThat(expanded + " -> " + parsed,
+          Models.object(parsed).orElseThrow(),
+          is(equalTo(Models.object(expected).orElseThrow())));
+    }
+
+    @Test
+    void convertsLosslessValuesInsideANestedNodeAndLeavesTheOthers() {
+      var vf = SimpleValueFactory.getInstance();
+      var child = vf.createBNode();
+      var model = new ModelBuilder()
+          .subject(SUBJECT)
+          .add("urn:p:child", child)
+          .subject(child)
+          .add("urn:p:size", vf.createLiteral("47", XSD.INTEGER))
+          .add("urn:p:code", vf.createLiteral("007", XSD.INTEGER))
+          .build();
+
+      var expanded = nativeConverter.expanded(RdfUtils.fromModel(model));
+
+      var nested = expanded.getValuesAs(JsonObject.class).stream()
+          .filter(node -> node.containsKey("urn:p:size"))
+          .findFirst()
+          .orElseThrow();
+      assertThat(nested.getJsonArray("urn:p:size").getJsonObject(0).getInt("@value"), is(47));
+      assertThat(nested.getJsonArray("urn:p:code").getJsonObject(0).getString("@value"), is("007"));
+      assertThat(nested.getJsonArray("urn:p:code").getJsonObject(0).getString("@type"), is(INTEGER));
+      assertThat(Models.isomorphic(parsed(expanded), model), is(true));
+    }
+
+    @Test
+    void framedDocumentParsesBackToTheSameTerms() {
+      var vf = SimpleValueFactory.getInstance();
+      var subject = vf.createIRI(SUBJECT);
+      var model = new ModelBuilder()
+          .subject(subject)
+          .add("urn:p:size", vf.createLiteral("47", XSD.INTEGER))
+          .add("urn:p:code", vf.createLiteral("007", XSD.INTEGER))
+          .add("urn:p:big", vf.createLiteral("99999999999999999999", XSD.INTEGER))
+          .add("urn:p:huge", vf.createLiteral(BigInteger.TEN.pow(21).toString(), XSD.INTEGER))
+          .add("urn:p:flag", vf.createLiteral("false", XSD.BOOLEAN))
+          .add("urn:p:ratio", vf.createLiteral("4.5E0", XSD.DOUBLE))
+          .add("urn:p:plain", vf.createLiteral("1.5", XSD.DOUBLE))
+          .add("urn:p:greeting", vf.createLiteral("Bonjour", "fr"))
+          .add("urn:p:payload", vf.createLiteral("{\"a\":1}",
+              vf.createIRI("http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON")))
+          .build();
+
+      var written = nativeConverter.convert(RdfUtils.fromModel(model), subject,
+          JsonStructureContext.of(Json.createArrayBuilder().build()));
+      var parsed = JsonLdHelper.getJsonLdToRdfConverter().toRdf4jModel(written.toString());
+
+      assertThat(written + " -> " + parsed, Models.isomorphic(parsed, model), is(true));
+      var json = written.asJsonObject();
+      assertThat(json.getInt("urn:p:size"), is(47));
+      assertThat(json.get("urn:p:flag"), is(JsonValue.FALSE));
+      assertThat(json.getJsonNumber("urn:p:big").bigIntegerValue().toString(), is("99999999999999999999"));
+      assertThat(json.getJsonObject("urn:p:code").getString("@value"), is("007"));
+      assertThat(json.getJsonObject("urn:p:huge").getString("@value"), is(BigInteger.TEN.pow(21).toString()));
+      assertThat(json.getJsonObject("urn:p:plain").getString("@value"), is("1.5"));
+      assertThat(json.getJsonObject("urn:p:greeting").getString("@language"), is("fr"));
+    }
+
+    private static Arguments term(String datatype, String lexical, boolean nativeValue) {
+      return Arguments.of(datatype, lexical, nativeValue);
+    }
+
+    private static Arguments extra(String datatype, String lexical, boolean nativeValue,
+                                   String readBackDatatype, String readBackLexical) {
+      return Arguments.of(datatype, lexical, nativeValue, readBackDatatype, readBackLexical);
+    }
+
+    private static Model model(String datatype, String lexical) {
+      var vf = SimpleValueFactory.getInstance();
+      return new ModelBuilder()
+          .subject(SUBJECT)
+          .add(PREDICATE, vf.createLiteral(lexical, vf.createIRI(datatype)))
+          .build();
+    }
+
+    private JsonObject value(JsonArray expanded) {
+      return expanded.getJsonObject(0).getJsonArray(PREDICATE).getJsonObject(0);
+    }
+
+    private static boolean isNative(JsonObject value) {
+      return !value.containsKey("@type")
+          && value.get("@value").getValueType() != JsonValue.ValueType.STRING;
+    }
+
+    private static Model parsed(JsonStructure expanded) {
+      return JsonLdHelper.getJsonLdToRdfConverter().toRdf4jModel(expanded.toString());
     }
   }
 

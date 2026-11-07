@@ -56,8 +56,9 @@ public class RdfBodyHandler {
 
 	/**
 	 * Writes an RDF4J Model like {@link #writeModel(Model, Resource, OutputStream, MediaType, String[], boolean)}.
-	 * When {@code nativeTypes} is {@code true}, JSON-LD output emits {@code xsd:integer}, {@code xsd:double} and
-	 * {@code xsd:boolean} literals as JSON natives; when {@code false}, the converter's own setting applies.
+	 * When {@code nativeTypes} is {@code true}, JSON-LD output emits a literal as a JSON number or boolean when
+	 * its lexical form is one Titanium reads back from that value; when {@code false}, the converter's own
+	 * setting applies.
 	 */
 	public void writeModel(Model model, Resource subject, OutputStream output, MediaType mediaType,
 						   String[] contextUris, boolean isJsonLd, boolean nativeTypes) {
@@ -76,8 +77,8 @@ public class RdfBodyHandler {
 
 	/**
 	 * Writes an RDF4J Model as JSON-LD framed with the given frame instead of the generated one.
-	 * When {@code nativeTypes} is {@code true}, {@code xsd:integer}, {@code xsd:double} and {@code xsd:boolean}
-	 * literals become JSON natives; when {@code false}, the converter's own setting applies.
+	 * When {@code nativeTypes} is {@code true}, a literal becomes a JSON number or boolean when its lexical form
+	 * is one Titanium reads back from that value; when {@code false}, the converter's own setting applies.
 	 */
 	public void writeFramedJsonLd(Model model, JsonStructure frame, OutputStream output, boolean nativeTypes) {
 		try {
