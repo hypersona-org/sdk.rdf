@@ -40,7 +40,7 @@ val jacksonAnnotationsFloor: Configuration by configurations.creating {
 }
 
 dependencies {
-    jacksonAnnotationsFloor("com.fasterxml.jackson.core:jackson-annotations:2.21")
+    jacksonAnnotationsFloor("com.fasterxml.jackson.core:jackson-annotations:2.22")
 }
 
 val jacksonAnnotationsFloorTest = tasks.register<Test>("jacksonAnnotationsFloorTest") {
