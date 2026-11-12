@@ -6,11 +6,11 @@ import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.LinkedHashModel;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
+import org.eclipse.rdf4j.model.vocabulary.RDF;
 import org.hypersona.sdk.rdf.ModelWithId;
 import org.hypersona.sdk.rdf.ModelWithIdImpl;
 import org.hypersona.sdk.rdf.annotation.Rdf;
 import org.hypersona.sdk.rdf.annotation.Type;
-import org.hypersona.sdk.rdf.context.Rdf;
 import org.hypersona.sdk.rdf.proxy.RdfProxy;
 
 /**
@@ -53,7 +53,7 @@ public final class ShapeContainer {
 				.orElseThrow(() -> new IllegalArgumentException(shapeType.getName() + " is not a shape"));
 		var values = SimpleValueFactory.getInstance();
 		Model containerModel = new LinkedHashModel();
-		containerModel.add(container, values.createIRI(Rdf.TYPE), values.createIRI(CONTAINER));
+		containerModel.add(container, RDF.TYPE, values.createIRI(CONTAINER));
 		containerModel.add(container, values.createIRI(TITLE), values.createLiteral(title));
 		return new Created(shapeModel, new ModelWithIdImpl(containerModel, container));
 	}
