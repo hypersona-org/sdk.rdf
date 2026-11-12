@@ -37,10 +37,10 @@ repositories {
 
 dependencies {
     // Core RDF library
-    implementation("org.hypersona.sdk:rdf:1.2.0")
+    implementation("org.hypersona.sdk:rdf:4.1.0")
 
     // Quarkus REST integration (optional)
-    implementation("org.hypersona.sdk:rdf-quarkus-rest:1.2.0")
+    implementation("org.hypersona.sdk:rdf-quarkus-rest:4.1.0")
 }
 ```
 
@@ -50,14 +50,14 @@ Or with Maven in your `pom.xml`:
 <dependency>
     <groupId>org.hypersona.sdk</groupId>
     <artifactId>rdf</artifactId>
-    <version>1.2.0</version>
+    <version>4.1.0</version>
 </dependency>
 
 <!-- Optional: Quarkus REST integration -->
 <dependency>
     <groupId>org.hypersona.sdk</groupId>
     <artifactId>rdf-quarkus-rest</artifactId>
-    <version>1.2.0</version>
+    <version>4.1.0</version>
 </dependency>
 ```
 
