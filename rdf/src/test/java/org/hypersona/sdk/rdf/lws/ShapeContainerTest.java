@@ -48,6 +48,29 @@ class ShapeContainerTest {
 				() -> ShapeContainer.create(TodoShape.class, SHAPE_IRI, "todos", "Todos"));
 	}
 
+	@Test
+	void aBlankTypeANullTitleAndAnUnusableIriAreRefused() throws Exception {
+		var constructor = ShapeContainer.class.getDeclaredConstructor();
+		constructor.setAccessible(true);
+		assertEquals(ShapeContainer.class, constructor.newInstance().getClass());
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(BlankType.class, SHAPE_IRI, CONTAINER_IRI, "Todos"));
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(TodoShape.class, SHAPE_IRI, CONTAINER_IRI, null));
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(TodoShape.class, null, CONTAINER_IRI, "Todos"));
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(TodoShape.class, " ", CONTAINER_IRI, "Todos"));
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(TodoShape.class, SHAPE_IRI, null, "Todos"));
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(TodoShape.class, SHAPE_IRI, " ", "Todos"));
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(TodoShape.class, "http://[", CONTAINER_IRI, "Todos"));
+		assertThrows(IllegalArgumentException.class,
+				() -> ShapeContainer.create(TodoShape.class, SHAPE_IRI, "http://[", "Todos"));
+	}
+
 	@Rdf
 	@Type("https://example.org/shape/Todo")
 	public interface TodoShape {
@@ -60,6 +83,11 @@ class ShapeContainerTest {
 
 	@Rdf
 	public interface Untyped {
+	}
+
+	@Rdf
+	@Type(" ")
+	public interface BlankType {
 	}
 
 	public interface Plain {
