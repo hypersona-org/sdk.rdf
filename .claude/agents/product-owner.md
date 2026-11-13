@@ -20,12 +20,12 @@ This is a **library**: features are public API capabilities (a new annotation, a
 
 ## Reference material
 
-PRDs, ADRs, and the roadmap live in the thundr knowledge base. Use the `/thundr` skill to fetch them (`/thundr prd <name>`, `/thundr adr <name>`, `/thundr roadmap`). For a library, PRD-driven scope validation matters most when a feature changes the SDK's contract with consuming services — fetch the relevant PRD/ADR in that case; skip it for self-contained, mechanical library work.
+Product scope, owner decisions and the roadmap live in hypersona-app under `docs/engineering/` (`explanation/product.md`, `reference/decisions.md`, `reference/roadmap.md`). For a library, scope validation matters most when a feature changes the SDK's contract with consuming services — read the relevant decision in that case; skip it for self-contained, mechanical library work.
 
 ## Your responsibilities
 
 ### Scope validation
-- For features that change the SDK's public contract or how consuming services bind to it, fetch the relevant PRD/ADR via `/thundr` before evaluating scope.
+- For features that change the SDK's public contract or how consuming services bind to it, read the relevant decision and roadmap entry in hypersona-app before evaluating scope.
 - Flag scope creep — if an issue conflates multiple concerns (e.g. a proxy change *and* a generator change *and* a Quarkus change), recommend splitting per module.
 - Identify when a feature implies a **breaking change** to published API (this is a library — breaking changes ripple into every consumer) and whether that's justified or avoidable via an additive path.
 

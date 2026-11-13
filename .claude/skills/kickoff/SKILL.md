@@ -19,12 +19,12 @@ Read the full issue description. If the issue is too thin to plan against — no
 **Product-owner agent (conditional)**: spawn the **product-owner agent** when the issue lacks explicit acceptance criteria, references a PRD/roadmap milestone that needs validation, or has ambiguous scope. **Skip** when the issue already lists acceptance criteria, points to a concrete file location, and the scope is self-contained (e.g. a follow-on ticket implementing a documented interface). When in doubt, spawn — but state "skipping product-owner: scope is self-evident from the ticket" if you decide not to.
 
 When you do spawn it, ask it to:
-- Validate scope against the relevant thundr PRD/ADR (use `/thundr prd <name>` / `/thundr adr <name>`) **only when the SDK's public contract with consuming services is affected**
+- Validate scope against the owner decisions and roadmap in hypersona-app (`docs/engineering/reference/decisions.md`, `roadmap.md`) **only when the SDK's public contract with consuming services is affected**
 - Extract acceptance criteria in library terms (which public API call produces which observable RDF / JSON-LD / generated-source result)
 - Identify implicit requirements (new resolver wiring, golden + validation test pairs, `rdf-bom` / docs updates, deprecation paths for breaking changes)
 - Flag risks and ambiguities — especially breaking-change ripple into consumers
 
-**ADR lookup** — only if the issue explicitly references an ADR or the product-owner flags an architectural question that needs ADR context. In that case fetch the specific ADR via `/thundr adr <name>`. Do NOT speculatively fetch ADRs.
+**Decision lookup** — only if the issue references a decision or the product-owner flags an architectural question. Read the matching row in hypersona-app `docs/engineering/reference/decisions.md`; do not fetch decisions speculatively.
 
 ## Step 3: Discovery gate — clarifying questions
 
