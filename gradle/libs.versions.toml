@@ -1,5 +1,5 @@
 [versions]
-lombok = "1.18.46"
+lombok = "1.18.48"
 jackson = "3.2.4"
 titanium-jsonld = "1.7.0"
 titanium-rdf = "1.0.3"
