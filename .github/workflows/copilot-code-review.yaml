@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   code-review:
-    runs-on: [self-hosted, homelab]
+    runs-on: [self-hosted, homelab-small]
     timeout-minutes: 30
     steps:
       - name: Checkout repository
