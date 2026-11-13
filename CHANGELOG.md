@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.0](https://github.com/thundr-be/sdk.rdf/compare/v4.1.0...v4.2.0) (2026-11-13)
+
+
+### Features
+
+* **rdf:** build the container resource alongside a new shape resource ([#133](https://github.com/thundr-be/sdk.rdf/issues/133)) ([df90566](https://github.com/thundr-be/sdk.rdf/commit/df90566a180730695e1864db6a989b364c288eb7))
+
 ## [4.1.0](https://github.com/thundr-be/sdk.rdf/compare/v4.0.1...v4.1.0) (2026-11-06)
 
 
