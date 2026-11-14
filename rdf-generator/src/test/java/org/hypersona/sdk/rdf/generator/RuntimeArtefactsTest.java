@@ -61,16 +61,18 @@ class RuntimeArtefactsTest {
 
     @Test
     void contextsMatchGoldens() throws IOException {
-        assertThat(contexts).containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE);
-        assertThat(contexts).containsEntry(TODO_SHAPE, golden("Todo.context.jsonld"));
-        assertThat(contexts).containsEntry(URGENT_TODO_SHAPE, golden("UrgentTodo.context.jsonld"));
-        assertThat(contexts).containsEntry(CHECKLIST_SHAPE, golden("Checklist.context.jsonld"));
+        assertThat(contexts)
+                .containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE)
+                .containsEntry(TODO_SHAPE, golden("Todo.context.jsonld"))
+                .containsEntry(URGENT_TODO_SHAPE, golden("UrgentTodo.context.jsonld"))
+                .containsEntry(CHECKLIST_SHAPE, golden("Checklist.context.jsonld"));
     }
 
     @Test
     void selfContainedSchemaMatchesGolden() throws IOException {
-        assertThat(bundled).containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE, STATUS_ENUM);
-        assertThat(bundled).containsEntry(TODO_SHAPE, golden("Todo.schema.json"));
+        assertThat(bundled)
+                .containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE, STATUS_ENUM)
+                .containsEntry(TODO_SHAPE, golden("Todo.schema.json"));
     }
 
     @Test
@@ -86,8 +88,9 @@ class RuntimeArtefactsTest {
         new JsonSchemaGenerator().generate(ontology, dir);
         var inMemory = new JsonSchemaGenerator().schemas(ontology, Bundling.FILE_REFS);
 
-        assertThat(inMemory).containsEntry(TODO_SHAPE, read(java.nio.file.Files.readString(dir.resolve("Todo.schema.json"))));
-        assertThat(inMemory).containsEntry(STATUS_ENUM, read(java.nio.file.Files.readString(dir.resolve("Status.schema.json"))));
+        assertThat(inMemory)
+                .containsEntry(TODO_SHAPE, read(java.nio.file.Files.readString(dir.resolve("Todo.schema.json"))))
+                .containsEntry(STATUS_ENUM, read(java.nio.file.Files.readString(dir.resolve("Status.schema.json"))));
     }
 
     @Test
@@ -231,8 +234,9 @@ class RuntimeArtefactsTest {
 
         var framed = frame(model, "urn:p:1", context);
 
-        assertThat(framed).containsEntry("age", Json.createValue(42));
-        assertThat(framed).containsEntry("score", Json.createValue("7"));
+        assertThat(framed)
+                .containsEntry("age", Json.createValue(42))
+                .containsEntry("score", Json.createValue("7"));
         assertThat(framed.getJsonArray("emails")).containsExactly(Json.createValue("ada@example.org"));
         assertThat(framed.getString("status")).isEqualTo("active");
         assertThat(framed.getJsonObject("address").getString("city")).isEqualTo("Ghent");
