@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.1](https://github.com/thundr-be/sdk.rdf/compare/v4.2.0...v4.2.1) (2026-11-14)
+
+
+### Bug Fixes
+
+* refuse a null media type in toRdfFormat and trim enum names without alternation ([#144](https://github.com/thundr-be/sdk.rdf/issues/144)) ([19e9e4f](https://github.com/thundr-be/sdk.rdf/commit/19e9e4fd702827523c8ee248a48a4a1adcbf6fcb))
+
 ## [4.2.0](https://github.com/thundr-be/sdk.rdf/compare/v4.1.0...v4.2.0) (2026-11-13)
 
 
