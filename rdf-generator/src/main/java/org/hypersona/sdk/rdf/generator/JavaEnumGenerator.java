@@ -106,7 +106,8 @@ public class JavaEnumGenerator {
                 .replaceAll("([a-z])([A-Z])", "$1_$2")  // camelCase → snake_case
                 .replaceAll("[^a-zA-Z0-9]", "_")          // non-alphanumeric → _
                 .replaceAll("_+", "_")                     // collapse consecutive _
-                .replaceAll("^_+|_+$", "")                 // trim leading/trailing _
+                .replaceAll("^_", "")                      // trim the leading _ (runs are already collapsed)
+                .replaceAll("_$", "")                      // trim the trailing _
                 .toUpperCase(Locale.ROOT);
         if (!result.isEmpty() && Character.isDigit(result.charAt(0))) {
             result = "_" + result;

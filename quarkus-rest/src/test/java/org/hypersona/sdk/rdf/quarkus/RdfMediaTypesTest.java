@@ -67,5 +67,12 @@ class RdfMediaTypesTest {
 					.isInstanceOf(IllegalArgumentException.class)
 					.hasMessageContaining("Unsupported");
 		}
+
+		@Test
+		void throwsForNullMediaType() {
+			assertThatThrownBy(() -> RdfMediaTypes.toRdfFormat(null))
+					.isInstanceOf(IllegalArgumentException.class)
+					.hasMessageContaining("Unsupported");
+		}
 	}
 }
