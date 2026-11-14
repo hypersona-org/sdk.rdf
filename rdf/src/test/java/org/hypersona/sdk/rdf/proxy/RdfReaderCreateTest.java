@@ -162,7 +162,7 @@ class RdfProxyCreateTest {
             assertThat(rdfProxy).isInstanceOf(MutableRdfProxy.class);
             var mutable = (MutableRdfProxy) rdfProxy;
             assertThat(mutable.getGraphContext()).isPresent();
-            assertThat(mutable.getGraphContext().get()).isEqualTo(VF.createIRI("uri:graph-str"));
+            assertThat(mutable.getGraphContext()).contains(VF.createIRI("uri:graph-str"));
         }
 
         @Test
@@ -232,7 +232,7 @@ class RdfProxyCreateTest {
                     VF.createIRI("uri:overwrite-subject"),
                     VF.createIRI("uri:label"),
                     null);
-            assertThat(matches.size()).isEqualTo(1);
+            assertThat(matches).hasSize(1);
         }
 
         @Test
@@ -304,7 +304,7 @@ class RdfProxyCreateTest {
             assertThat(rdfProxy).isInstanceOf(MutableRdfProxy.class);
             var mutable = (MutableRdfProxy) rdfProxy;
             assertThat(mutable.getGraphContext()).isPresent();
-            assertThat(mutable.getGraphContext().get()).isEqualTo(GRAPH);
+            assertThat(mutable.getGraphContext()).contains(GRAPH);
         }
 
         @Test
@@ -447,7 +447,7 @@ class RdfProxyCreateTest {
             assertThat(rdfProxy.getModel()
                     .stream()
                     .filter(st -> st.getContext() == null)
-                    .count()).isEqualTo(0);
+                    .count()).isZero();
         }
     }
 }

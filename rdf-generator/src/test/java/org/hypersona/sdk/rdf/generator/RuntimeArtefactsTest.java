@@ -62,15 +62,15 @@ class RuntimeArtefactsTest {
     @Test
     void contextsMatchGoldens() throws IOException {
         assertThat(contexts).containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE);
-        assertThat(contexts.get(TODO_SHAPE)).isEqualTo(golden("Todo.context.jsonld"));
-        assertThat(contexts.get(URGENT_TODO_SHAPE)).isEqualTo(golden("UrgentTodo.context.jsonld"));
-        assertThat(contexts.get(CHECKLIST_SHAPE)).isEqualTo(golden("Checklist.context.jsonld"));
+        assertThat(contexts).containsEntry(TODO_SHAPE, golden("Todo.context.jsonld"));
+        assertThat(contexts).containsEntry(URGENT_TODO_SHAPE, golden("UrgentTodo.context.jsonld"));
+        assertThat(contexts).containsEntry(CHECKLIST_SHAPE, golden("Checklist.context.jsonld"));
     }
 
     @Test
     void selfContainedSchemaMatchesGolden() throws IOException {
         assertThat(bundled).containsOnlyKeys(TODO_SHAPE, URGENT_TODO_SHAPE, CHECKLIST_SHAPE, STATUS_ENUM);
-        assertThat(bundled.get(TODO_SHAPE)).isEqualTo(golden("Todo.schema.json"));
+        assertThat(bundled).containsEntry(TODO_SHAPE, golden("Todo.schema.json"));
     }
 
     @Test
@@ -86,8 +86,8 @@ class RuntimeArtefactsTest {
         new JsonSchemaGenerator().generate(ontology, dir);
         var inMemory = new JsonSchemaGenerator().schemas(ontology, Bundling.FILE_REFS);
 
-        assertThat(inMemory.get(TODO_SHAPE)).isEqualTo(read(java.nio.file.Files.readString(dir.resolve("Todo.schema.json"))));
-        assertThat(inMemory.get(STATUS_ENUM)).isEqualTo(read(java.nio.file.Files.readString(dir.resolve("Status.schema.json"))));
+        assertThat(inMemory).containsEntry(TODO_SHAPE, read(java.nio.file.Files.readString(dir.resolve("Todo.schema.json"))));
+        assertThat(inMemory).containsEntry(STATUS_ENUM, read(java.nio.file.Files.readString(dir.resolve("Status.schema.json"))));
     }
 
     @Test
@@ -185,8 +185,8 @@ class RuntimeArtefactsTest {
     void cyclicExtendsTerminatesInSchemas() throws IOException {
         var schemas = new JsonSchemaGenerator().schemas(parseFixture("/edge-ontology.ttl"), Bundling.FILE_REFS);
 
-        assertThat(schemas.get(Values.iri("https://example.org/edge#LoopAShape")).getJsonObject("properties").keySet())
-                .contains("a", "b");
+        assertThat(schemas.get(Values.iri("https://example.org/edge#LoopAShape")).getJsonObject("properties"))
+                .containsKeys("a", "b");
     }
 
     @Test
@@ -231,8 +231,8 @@ class RuntimeArtefactsTest {
 
         var framed = frame(model, "urn:p:1", context);
 
-        assertThat(framed.get("age")).isEqualTo(Json.createValue(42));
-        assertThat(framed.get("score")).isEqualTo(Json.createValue("7"));
+        assertThat(framed).containsEntry("age", Json.createValue(42));
+        assertThat(framed).containsEntry("score", Json.createValue("7"));
         assertThat(framed.getJsonArray("emails")).containsExactly(Json.createValue("ada@example.org"));
         assertThat(framed.getString("status")).isEqualTo("active");
         assertThat(framed.getJsonObject("address").getString("city")).isEqualTo("Ghent");
