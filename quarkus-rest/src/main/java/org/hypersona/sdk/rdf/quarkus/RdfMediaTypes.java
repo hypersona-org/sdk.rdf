@@ -46,6 +46,9 @@ public final class RdfMediaTypes {
 	 * @throws IllegalArgumentException if the media type is not a supported RDF format
 	 */
 	public static RDFFormat toRdfFormat(MediaType mediaType) {
+		if (mediaType == null) {
+			throw new IllegalArgumentException("Unsupported RDF media type: null");
+		}
 		var type = toMediaTypeString(mediaType);
 		return switch (type) {
 			case TEXT_TURTLE -> RDFFormat.TURTLE;
