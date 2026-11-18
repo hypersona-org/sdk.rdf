@@ -19,7 +19,10 @@ updates:
     ignore:
       # The floor of 2.21 is deliberate (Quarkus 3.40 enforces it), see
       # jacksonAnnotationsFloor in rdf-generator/build.gradle.kts.
+      # Only versions above the floor are ignored, so 2.21.x security
+      # updates still arrive.
       - dependency-name: com.fasterxml.jackson.core:jackson-annotations
+        versions: [">=2.22"]
 
   - package-ecosystem: github-actions
     directory: /
