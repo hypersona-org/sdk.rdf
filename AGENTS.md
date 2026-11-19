@@ -61,6 +61,20 @@ The root `build.gradle.kts` is orchestration-only (sonar plugin). Each module ha
 
 CI runs on Java 25 (Temurin), but the compiler toolchain targets Java 21.
 
+### Dependency verification
+
+`gradle/verification-metadata.xml` pins a SHA-256 checksum for every artifact the build resolves (libraries, plugins and their POMs). Gradle's built-in dependency verification checks each download against it, so a tampered or unlisted artifact fails the build with `Dependency verification failed`. Signatures are not verified (`verify-signatures` is false); only checksums.
+
+When the build fails because a dependency is missing from the file, regenerate the entries and review the diff before you commit:
+
+```bash
+./gradlew --write-verification-metadata sha256 assemble test jacocoTestReport jacocoTestCoverageVerification functionalTest publishToMavenLocal
+```
+
+Only the checksums that changed should differ. Do not hand-edit a hash to make a failure go away, and never commit a regenerated file without looking at what changed.
+
+Dependabot's Gradle updates are expected to refresh the file in the same pull request. When a Dependabot pull request fails with a verification error, run the command above on its branch and push the result.
+
 ## Architecture
 
 ### Core module (`rdf/`)
