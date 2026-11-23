@@ -36,4 +36,8 @@ public interface HsdPackage extends HsdNamed {
     /** {@code xsd:anyURI} literal — lexical form of the package owner identifier. */
     @Predicate(HsdVocabulary.PACKAGE_OWNER)
     Optional<String> owner();
+
+    /** The name of the package's icon ({@code hsd:icon}), if it gives one. */
+    @Predicate(HsdVocabulary.ICON)
+    Optional<String> icon();
 }

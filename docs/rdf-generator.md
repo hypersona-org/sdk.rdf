@@ -87,6 +87,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:jsonLdContext` | JSON-LD context URIs. Repeatable on one shape. A shape that `hsd:extends` another also takes the parent's contexts, parent first, then its own. A repeated IRI stays where it first appeared |
 | `hsd:extends` | Shape inheritance (parent shape IRI) |
 | `hsd:name` | Explicit type name override |
+| `hsd:icon` | Name of an icon for the shape, at most one, as a plain string (see [Icons](#icons)) |
 | `rdfs:label` | Fallback name for the generated type |
 
 ### Property Properties
@@ -122,6 +123,7 @@ The generator derives a base IRI from the common namespace prefix of all member 
 | `hsd:contains` | `List<String>` | IRIs of the `hsd:Shape` or `hsd:Enumeration` resources bundled in this package |
 | `hsd:dependsOn` | `List<String>` | IRIs of other `hsd:Package` resources this package depends on |
 | `hsd:packageOwner` | `Optional<String>` | Lexical form of the package owner identifier (`xsd:anyURI` literal) |
+| `hsd:icon` | `Optional<String>` | Name of an icon for the package (see [Icons](#icons)) |
 
 Example:
 
@@ -135,6 +137,18 @@ Example:
 ```
 
 > **Packages are not projected.** No Java interface, JSON-LD context, or JSON Schema document is emitted for `hsd:Package` resources. They exist in the parse model only (`ParsedOntology.packages()`).
+
+### Icons
+
+`hsd:icon` names an icon for a shape or a package: one plain string literal such as `"tasks"`. `HsdShape.icon()` and `HsdPackage.icon()` read it. The vocabulary does not fix the names; the application that shows icons keeps the list it accepts and decides what to show when a shape gives none (Hypersona's ShapeHub falls back to the package's icon). The property has no `rdfs:domain`, because RDFS reads two domains as "both" and the icon is given on either kind of node.
+
+```turtle
+<#tasks> a hsd:Package ; hsd:slug "tasks" ; hsd:packageVersion "1.0.0" ; hsd:icon "tasks" ;
+    hsd:contains <#Task>, <#Tag> .
+<#Tag> a hsd:Shape ; hsd:targetClass <https://example.org/Tag> ; hsd:icon "tags" .
+```
+
+> **Icons are not projected.** The generators emit the same Java interface, JSON-LD context and JSON Schema whether or not a shape gives an icon.
 
 > **Dangling-contains diagnostics.** If a `hsd:contains` IRI does not resolve to any known `hsd:Shape` or `hsd:Enumeration` in the merged ontology index, the parser records an `OntologyDiagnostic` with code `DANGLING_CONTAINS` and severity `WARNING` in `ParsedOntology.diagnostics()`.
 
@@ -489,11 +503,11 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── RdfGeneratorOptions           Record + builder for generator configuration
 └── ontology/
     ├── ParsedOntology            Holds shapes, enumerations, packages, and diagnostics with IRI-indexed lookup
-    ├── HsdShape                  Shape proxy (name, type IRI, properties, contexts)
+    ├── HsdShape                  Shape proxy (name, type IRI, properties, contexts, icon)
     ├── HsdPropertyDef            Property proxy (path, datatype, cardinality, isUnion/hsd:oneOf members)
     ├── HsdEnumeration            Enumeration proxy (name, members)
     ├── HsdMember                 Enumeration member proxy (name, IRI)
-    ├── HsdPackage                Package proxy (slug, version, contains, dependsOn, owner) — parse model only
+    ├── HsdPackage                Package proxy (slug, version, contains, dependsOn, owner, icon) — parse model only
     └── OntologyDiagnostic        Diagnostic record (severity WARNING/ERROR, code, message, subjectIri, targetIri, sourceFile)
 
 rdf-generator-gradle/             Gradle plugin

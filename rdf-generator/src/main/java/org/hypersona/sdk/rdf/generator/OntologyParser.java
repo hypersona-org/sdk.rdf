@@ -173,6 +173,11 @@ public class OntologyParser {
         public Optional<String> extendsShape() {
             return shape.extendsShape();
         }
+
+        @Override
+        public Optional<String> icon() {
+            return shape.icon();
+        }
     }
 
     private List<HsdEnumeration> extractEnumerations(Model model) {
