@@ -162,11 +162,11 @@ Code generation pipeline that reads RDF ontology files and produces Java interfa
 #### Ontology model (`ontology/`)
 `@Rdf` proxy interfaces for reading `hsd:` ontology resources:
 - **HsdNamed** — common base with name resolution: `hsd:name` → `rdfs:label` → IRI local-name fallback
-- **HsdShape** — shape with properties, target class, inheritance (`hsd:extends`), JSON-LD contexts
+- **HsdShape** — shape with properties, target class, inheritance (`hsd:extends`), JSON-LD contexts, and `icon()` (`hsd:icon`, the name of an icon; parse model only, the generators do not project it)
 - **HsdPropertyDef** — property with path IRI, datatype, cardinality (`minCount`/`maxCount`), URI/enumeration/nested-shape/union flags (`isUnion()` reflects `hsd:oneOf`)
 - **HsdEnumeration** — enumeration with members and base IRI
 - **HsdMember** — enumeration member
-- **HsdPackage** — extends `HsdNamed`; package with `slug()`, `version()`, `contains()` (list of contained resource IRIs), `dependsOn()` (list of dependency package IRIs), and `owner()`. Parse-model only — no Java interface, JSON-LD context, or JSON Schema is emitted for packages
+- **HsdPackage** — extends `HsdNamed`; package with `slug()`, `version()`, `contains()` (list of contained resource IRIs), `dependsOn()` (list of dependency package IRIs), `owner()` and `icon()` (`hsd:icon`). Parse-model only — no Java interface, JSON-LD context, or JSON Schema is emitted for packages
 - **OntologyDiagnostic** — 6-field record (`severity`, `code`, `message`, `subjectIri`, `targetIri`, `sourceFile`); `Severity` enum is `WARNING`/`ERROR`. The `DANGLING_CONTAINS` code is raised when a `hsd:contains` target IRI does not resolve to any known `hsd:Shape` or `hsd:Enumeration`
 - **ParsedOntology** — immutable record containing lists of shapes, enumerations, packages, and diagnostics with IRI-indexed lookup via `shapesByIri()`, `enumerationsByIri()`, and `packagesByIri()`
 

@@ -56,6 +56,13 @@ hsd:name
     rdfs:comment "Explicit name override for generated type or accessor." ;
     rdfs:range xsd:string .
 
+# No rdfs:domain: RDFS reads several domains as "both", and hsd:icon is given on a shape or on a package.
+hsd:icon
+    a rdf:Property ;
+    rdfs:label "icon" ;
+    rdfs:comment "The name of an icon for an hsd:Shape or an hsd:Package, at most one, as a plain string such as \"tasks\". The application that shows it keeps the list of names it accepts. Not projected into generated code, contexts or schemas." ;
+    rdfs:range xsd:string .
+
 # ── Property properties ──────────────────────────────────────────────────
 
 hsd:path

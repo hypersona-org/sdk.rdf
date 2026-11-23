@@ -26,4 +26,11 @@ public interface HsdShape extends HsdNamed {
 
     @Predicate(HsdVocabulary.PROPERTY)
     List<HsdPropertyDef> properties();
+
+    /**
+     * The name of the shape's icon ({@code hsd:icon}), if it gives one. Parse model only: the generators do not
+     * project it. An application that shows icons usually falls back to the package's icon.
+     */
+    @Predicate(HsdVocabulary.ICON)
+    Optional<String> icon();
 }

@@ -76,6 +76,36 @@ class HsdVocabularyTest {
                 .isEqualTo("https://hypersona.org/sdk/domain#packageOwner");
     }
 
+    // ── Icon ──────────────────────────────────────────────────────────────
+
+    @Test
+    void iconConstantShouldEqualNamespacePlusIcon() {
+        // given / when
+        var value = HsdVocabulary.ICON;
+
+        // then
+        assertThat(value)
+                .isEqualTo(HsdVocabulary.NAMESPACE + "icon")
+                .isEqualTo("https://hypersona.org/sdk/domain#icon");
+    }
+
+    @Test
+    void vocabularyDocumentShouldDeclareIconWithoutDomain() throws Exception {
+        // given
+        String turtle;
+        try (var in = HsdVocabulary.class.getResourceAsStream("/vocabulary.ttl")) {
+            turtle = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+
+        // when
+        int start = turtle.indexOf("hsd:icon\n");
+        String declaration = turtle.substring(start, turtle.indexOf(" .\n", start));
+
+        // then
+        assertThat(start).isNotNegative();
+        assertThat(declaration).contains("a rdf:Property", "rdfs:range xsd:string").doesNotContain("rdfs:domain");
+    }
+
     // ── XSD anyURI ────────────────────────────────────────────────────────
 
     @Test

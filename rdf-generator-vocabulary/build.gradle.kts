@@ -18,3 +18,11 @@ publishing {
         }
     }
 }
+
+// HsdVocabulary holds compile-time String constants only: javac inlines them, so no bytecode exists to cover
+// and this module runs no JaCoCo. Without the exclusion SonarCloud counts each new constant as an uncovered line.
+sonar {
+    properties {
+        property("sonar.coverage.exclusions", "**/HsdVocabulary.java")
+    }
+}

@@ -47,6 +47,13 @@ public final class HsdVocabulary {
     /** Explicit name override for generated type or accessor. */
     public static final String NAME = NAMESPACE + "name";
 
+    /**
+     * The name of an icon for a shape or a package, as a plain string literal (for example {@code "tasks"}).
+     * The vocabulary does not fix the names: the application that shows the icon keeps the list it accepts.
+     * Not projected into generated code, contexts or schemas.
+     */
+    public static final String ICON = NAMESPACE + "icon";
+
     // ── Property properties ──────────────────────────────────────────────
 
     /** The predicate IRI for a property. */
