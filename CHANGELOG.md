@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.0](https://github.com/thundr-be/sdk.rdf/compare/v4.2.1...v4.3.0) (2026-11-23)
+
+
+### Features
+
+* **generator:** read hsd:icon on shapes and packages ([#159](https://github.com/thundr-be/sdk.rdf/issues/159)) ([a264c67](https://github.com/thundr-be/sdk.rdf/commit/a264c674c9c62278a01552842a274a4e1dfd40e7))
+
 ## [4.2.1](https://github.com/thundr-be/sdk.rdf/compare/v4.2.0...v4.2.1) (2026-11-14)
 
 
