@@ -2,7 +2,7 @@
 lombok = "1.18.48"
 jackson = "3.3.0"
 titanium-jsonld = "1.7.0"
-titanium-rdf = "1.0.3"
+titanium-rdf = "2.0.0"
 jakarta-json = "2.1.3"
 parsson = "1.1.9"
 rdf4j = "6.1.0"
