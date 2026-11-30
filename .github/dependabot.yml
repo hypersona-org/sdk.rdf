@@ -23,6 +23,14 @@ updates:
       # updates still arrive.
       - dependency-name: com.fasterxml.jackson.core:jackson-annotations
         versions: [">=2.22"]
+      # titanium-rdf-primitives 2.x needs titanium-rdf-api 2.x, which drops
+      # RdfConsumerException and the primitive.flow and primitive.set classes.
+      # titanium-json-ld 1.7.0 and our converters use them, so the 2.x line
+      # waits until titanium-json-ld 2.0.0 is released and adopted with it.
+      - dependency-name: com.apicatalog:titanium-rdf-primitives
+        versions: [">=2.0.0"]
+      - dependency-name: com.apicatalog:titanium-rdf-api
+        versions: [">=2.0.0"]
 
   - package-ecosystem: github-actions
     directory: /
