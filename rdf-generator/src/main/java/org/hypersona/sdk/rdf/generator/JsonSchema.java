@@ -21,6 +21,8 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
 @Builder
 public class JsonSchema {
 
+    private static final String STRING = "string";
+
     String schemaUri;
     String id;
     String title;
@@ -105,11 +107,11 @@ public class JsonSchema {
     }
 
     public static JsonSchema string() {
-        return JsonSchema.builder().type("string").build();
+        return JsonSchema.builder().type(STRING).build();
     }
 
     public static JsonSchema uriString() {
-        return JsonSchema.builder().type("string").format("uri").build();
+        return JsonSchema.builder().type(STRING).format("uri").build();
     }
 
     /**
@@ -118,7 +120,7 @@ public class JsonSchema {
      * validators such as ajv-formats know only the former.
      */
     public static JsonSchema idReference() {
-        return JsonSchema.builder().type("string").format("uri-reference").build();
+        return JsonSchema.builder().type(STRING).format("uri-reference").build();
     }
 
     public static JsonSchema ref(String target) {
