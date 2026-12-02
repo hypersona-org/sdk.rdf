@@ -112,6 +112,15 @@ public class JsonSchema {
         return JsonSchema.builder().type("string").format("uri").build();
     }
 
+    /**
+     * A JSON-LD {@code @id}: an IRI reference, resolved against the document's base (JSON-LD 1.1, RFC 3986), so
+     * {@code ""} names the document's own resource. {@code uri-reference}, not {@code iri-reference}, because common
+     * validators such as ajv-formats know only the former.
+     */
+    public static JsonSchema idReference() {
+        return JsonSchema.builder().type("string").format("uri-reference").build();
+    }
+
     public static JsonSchema ref(String target) {
         return JsonSchema.builder().ref(target).build();
     }

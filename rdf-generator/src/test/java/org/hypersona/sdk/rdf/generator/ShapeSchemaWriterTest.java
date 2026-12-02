@@ -49,6 +49,13 @@ class ShapeSchemaWriterTest {
     }
 
     @Test
+    void idIsAnIriReferenceSoARelativeIdNamesTheDocument() {
+        var schema = writer.build(findShape(sample, "Person"), GenerationContext.of(sample));
+
+        assertThat(schema.getProperties().get("@id").getFormat()).isEqualTo("uri-reference");
+    }
+
+    @Test
     void contextDefaultsToShapeDeclaredJsonLdContexts() {
         // Person shape declares hsd:jsonLdContext <https://example.org/contexts/person.jsonld>
         var schema = writer.build(findShape(sample, "Person"), GenerationContext.of(sample));

@@ -410,7 +410,7 @@ When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted p
     "@context": {
       "default": "https://example.org/contexts/person.jsonld"
     },
-    "@id": { "type": "string", "format": "uri" },
+    "@id": { "type": "string", "format": "uri-reference" },
     "@type": { "const": "Person" },
     "name": { "type": "string" },
     "age":  { "type": "integer" },
@@ -422,6 +422,7 @@ When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted p
 
 #### Linked-data conventions
 
+- **`@id` is an IRI reference** — `format: "uri-reference"`, not `"uri"`. JSON-LD resolves a relative `@id` against the document's base (RFC 3986), so `"@id": ""` names the document's own resource. `uri-reference` rather than `iri-reference` because common validators (ajv-formats) only know the former.
 - **Open-world by default** — `additionalProperties` is left at JSON Schema's default of `true`. Linked-data is open-world: documents may carry predicates beyond what the shape captures.
 - **`@context` unconstrained** — JSON-LD permits `@context` as a string IRI, an inline object, an array, or `null`. The schema leaves the value-shape open and only carries a `default` derived from the shape's `hsd:jsonLdContext` declarations, including contexts inherited through `hsd:extends` (parent first). One IRI is a string. Several are an array.
 - **`$id` is the schema's own filename** — relative URI matching the file (`Person.schema.json`), not the entity's `targetClass` IRI. This lets `$ref` resolution work and avoids confusion with the entity's `@id`.

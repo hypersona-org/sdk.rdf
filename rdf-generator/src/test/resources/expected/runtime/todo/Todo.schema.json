@@ -4,7 +4,7 @@
   "type": "object",
   "properties": {
     "@context": {},
-    "@id": { "type": "string", "format": "uri" },
+    "@id": { "type": "string", "format": "uri-reference" },
     "@type": { "const": "Todo" },
     "name": { "type": "string" },
     "due": {
@@ -33,7 +33,7 @@
       "type": "object",
       "properties": {
         "@context": {},
-        "@id": { "type": "string", "format": "uri" },
+        "@id": { "type": "string", "format": "uri-reference" },
         "@type": { "const": "Checklist" },
         "title": { "type": "string" },
         "items": { "type": "array", "items": { "type": "string" } }

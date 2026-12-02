@@ -56,13 +56,13 @@ final class ShapeSchemaWriter {
      * Adds the JSON-LD envelope properties: {@code @context} (unconstrained, with a
      * {@code default} drawn from the shape's {@code hsd:jsonLdContext} declarations,
      * including contexts inherited through {@code hsd:extends}, parent first),
-     * {@code @id} (an IRI), and {@code @type} (locked to the shape's
+     * {@code @id} (an IRI reference, so {@code ""} names the document's resource), and {@code @type} (locked to the shape's
      * short alias when a target class exists, otherwise an open URI string).
      */
     private void addFraming(HsdShape shape, Map<String, HsdShape> shapes,
                             Map<String, JsonSchema> properties, List<String> required) {
         properties.put("@context", contextSchema(shape, shapes));
-        properties.put("@id", JsonSchema.uriString());
+        properties.put("@id", JsonSchema.idReference());
 
         if (shape.targetClass().isPresent()) {
             properties.put("@type", JsonSchema.builder().constValue(shape.name()).build());
