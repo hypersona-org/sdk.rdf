@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.1](https://github.com/thundr-be/sdk.rdf/compare/v4.3.0...v4.3.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **rdf-generator:** accept a relative [@id](https://github.com/id) in generated JSON Schemas ([#164](https://github.com/thundr-be/sdk.rdf/issues/164)) ([f3ea26a](https://github.com/thundr-be/sdk.rdf/commit/f3ea26a28e7a3a6ef5aed5676249d903b57f6b3d))
+
 ## [4.3.0](https://github.com/thundr-be/sdk.rdf/compare/v4.2.1...v4.3.0) (2026-11-23)
 
 
