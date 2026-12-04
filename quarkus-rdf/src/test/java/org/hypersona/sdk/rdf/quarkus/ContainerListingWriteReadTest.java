@@ -176,8 +176,7 @@ class ContainerListingWriteReadTest {
 			var actual = json(write(listing, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE));
 
 			// then
-			assertThat(actual).containsEntry("totalItems", Json.createValue(0));
-			assertThat(actual).doesNotContainKey("items");
+			assertThat(actual).containsEntry("totalItems", Json.createValue(0)).doesNotContainKey("items");
 		}
 
 		@Test
