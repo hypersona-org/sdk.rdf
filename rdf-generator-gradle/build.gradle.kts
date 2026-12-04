@@ -12,13 +12,13 @@ dependencies {
 
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.junit.jupiter.params)
-    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.assertj.core)
+    testRuntimeOnly(libs.junit.platform.launcher)
 
     "functionalTestImplementation"(libs.junit.jupiter.engine)
     "functionalTestImplementation"(libs.junit.jupiter.params)
-    "functionalTestRuntimeOnly"(libs.junit.platform.launcher)
     "functionalTestImplementation"(libs.assertj.core)
+    "functionalTestRuntimeOnly"(libs.junit.platform.launcher)
 }
 
 gradlePlugin {
@@ -32,6 +32,8 @@ gradlePlugin {
 }
 
 val functionalTestTask = tasks.register<Test>("functionalTest") {
+    group = "verification"
+    description = "Runs the plugin functional tests with Gradle TestKit."
     testClassesDirs = functionalTest.output.classesDirs
     classpath = functionalTest.runtimeClasspath
     useJUnitPlatform()

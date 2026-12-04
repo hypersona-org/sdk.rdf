@@ -92,9 +92,10 @@ class JavaEnumGeneratorTest {
 
         @Test
         void colorEnumHasAllConstants() {
-            assertThat(colorContent).contains("RED");
-            assertThat(colorContent).contains("GREEN");
-            assertThat(colorContent).contains("BLUE");
+            assertThat(colorContent)
+                    .contains("RED")
+                    .contains("GREEN")
+                    .contains("BLUE");
         }
 
         @Test
@@ -122,15 +123,17 @@ class JavaEnumGeneratorTest {
 
         @Test
         void statusEnumHasAllConstants() {
-            assertThat(statusContent).contains("ACTIVE");
-            assertThat(statusContent).contains("INACTIVE");
+            assertThat(statusContent)
+                    .contains("ACTIVE")
+                    .contains("INACTIVE");
         }
 
         @Test
         void irregularConstantsHaveRdfValueAnnotation() {
             // Member IRIs don't match baseIri + constantName, so @RdfValue is required
-            assertThat(statusContent).contains("@RdfValue(\"https://example.org/ontology#Active\")");
-            assertThat(statusContent).contains("@RdfValue(\"https://example.org/ontology#Inactive\")");
+            assertThat(statusContent)
+                    .contains("@RdfValue(\"https://example.org/ontology#Active\")")
+                    .contains("@RdfValue(\"https://example.org/ontology#Inactive\")");
         }
     }
 

@@ -59,6 +59,8 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  */
 public class JsonLdContextGenerator {
 
+    private static final String TYPE = "@type";
+    private static final String CONTEXT = "@context";
     private static final String XSD_PREFIX = "xsd";
     private static final String XSD_NAMESPACE = "http://www.w3.org/2001/XMLSchema#";
 
@@ -70,7 +72,7 @@ public class JsonLdContextGenerator {
         var contexts = new LinkedHashMap<IRI, JsonObject>();
         for (var shape : ontology.shapes()) {
             var document = new LinkedHashMap<String, Object>();
-            document.put("@context", buildContext(shape, terms));
+            document.put(CONTEXT, buildContext(shape, terms));
             contexts.put(Values.iri(shape.getId().toString()), BUILDERS.createObjectBuilder(document).build());
         }
         return contexts;
@@ -116,24 +118,32 @@ public class JsonLdContextGenerator {
         while (!pending.isEmpty()) {
             var id = pending.poll();
             var current = terms.get(id);
-            if (current == null || !seen.add(id)) {
-                continue;
+            if (current != null && seen.add(id) && addTerms(context, current, id.equals(root))) {
+                pending.addAll(current.nested());
             }
-            if (current.targetClass().isPresent()) {
-                var typeScoped = new LinkedHashMap<String, Object>();
-                typeScoped.put("@id", current.targetClass().get());
-                if (!current.mappings().isEmpty()) {
-                    typeScoped.put("@context", current.mappings());
-                }
-                context.put(current.name(), typeScoped);
-            } else if (id.equals(root)) {
-                context.putAll(current.mappings());
-            } else {
-                continue;
-            }
-            pending.addAll(current.nested());
         }
         return context;
+    }
+
+    /**
+     * Adds one shape's terms to the context: type-scoped when the shape has a target class, flat for a root
+     * shape without one. Returns whether the shapes it nests should be added too.
+     */
+    private static boolean addTerms(Map<String, Object> context, ShapeTerms current, boolean isRoot) {
+        if (current.targetClass().isPresent()) {
+            var typeScoped = new LinkedHashMap<String, Object>();
+            typeScoped.put("@id", current.targetClass().get());
+            if (!current.mappings().isEmpty()) {
+                typeScoped.put(CONTEXT, current.mappings());
+            }
+            context.put(current.name(), typeScoped);
+            return true;
+        }
+        if (isRoot) {
+            context.putAll(current.mappings());
+            return true;
+        }
+        return false;
     }
 
     private void collectMappings(HsdShape shape,
@@ -161,12 +171,12 @@ public class JsonLdContextGenerator {
                 ? Optional.<HsdEnumeration>empty()
                 : prop.enumerationRef().map(enumerations::get);
         if (enumeration.isPresent()) {
-            definition.put("@type", "@vocab");
+            definition.put(TYPE, "@vocab");
         } else if (prop.isUnion() || prop.isUri() || prop.isEnumeration() || prop.isNestedShape()) {
-            definition.put("@type", "@id");
+            definition.put(TYPE, "@id");
         } else {
             prop.datatype().map(Values::iri).map(LiteralDatatype::of).filter(LiteralDatatype::coerced)
-                    .ifPresent(datatype -> definition.put("@type", compactXsd(datatype.iri().stringValue())));
+                    .ifPresent(datatype -> definition.put(TYPE, compactXsd(datatype.iri().stringValue())));
         }
         if (prop.isMultiValued()) {
             definition.put("@container", "@set");
@@ -174,7 +184,7 @@ public class JsonLdContextGenerator {
         enumeration.ifPresent(members -> {
             var terms = new LinkedHashMap<String, Object>();
             members.members().forEach(member -> terms.put(member.name(), member.getId().toString()));
-            definition.put("@context", terms);
+            definition.put(CONTEXT, terms);
         });
         return definition.size() == 1 ? path : definition;
     }
@@ -188,7 +198,7 @@ public class JsonLdContextGenerator {
     private static Map<String, Object> withXsdPrefixIfUsed(Map<String, Object> mappings) {
         var usesXsd = mappings.values().stream()
                 .anyMatch(value -> value instanceof Map<?, ?> definition
-                        && definition.get("@type") instanceof String type
+                        && definition.get(TYPE) instanceof String type
                         && type.startsWith(XSD_PREFIX + ":"));
         if (!usesXsd) {
             return mappings;

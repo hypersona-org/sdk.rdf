@@ -105,11 +105,12 @@ class JavaInterfaceGeneratorTest {
             generator.generate(extendedOntology, tempDir);
             var content = Files.readString(tempDir.resolve("com/example/domain/Metadata.java"));
 
-            assertThat(content).doesNotContain("@Predicate(null)");
-            assertThat(content).contains("@Rdf");
-            assertThat(content).contains("URI getId()");
-            assertThat(content).contains("void validate()");
-            assertThat(content).contains("ValidationResult validationResult()");
+            assertThat(content)
+                    .doesNotContain("@Predicate(null)")
+                    .contains("@Rdf")
+                    .contains("URI getId()")
+                    .contains("void validate()")
+                    .contains("ValidationResult validationResult()");
         }
 
         @Test

@@ -92,45 +92,45 @@ final class LinearNodeMapBuilder {
                 items.forEach(item -> seen.add(equalityKey(item)));
             }
         }
-    }
 
-    // Equal JsonValues map to equal keys: object keys sorted as Map.equals ignores their order,
-    // numbers as BigDecimal text as JsonNumber.equals compares BigDecimals. String keys keep
-    // colliding HashSet bins treeified.
-    private static String equalityKey(JsonValue value) {
-        final StringBuilder key = new StringBuilder();
-        appendEqualityKey(value, key);
-        return key.toString();
-    }
-
-    private static void appendEqualityKey(JsonValue value, StringBuilder key) {
-        switch (value.getValueType()) {
-            case OBJECT -> {
-                final JsonObject object = value.asJsonObject();
-                final String[] names = object.keySet().toArray(String[]::new);
-                Arrays.sort(names);
-                key.append('{');
-                for (final String name : names) {
-                    appendLengthPrefixed(name, key);
-                    appendEqualityKey(object.get(name), key);
-                }
-                key.append('}');
-            }
-            case ARRAY -> {
-                key.append('[');
-                value.asJsonArray().forEach(item -> appendEqualityKey(item, key));
-                key.append(']');
-            }
-            case STRING -> appendLengthPrefixed(((JsonString) value).getString(), key);
-            case NUMBER -> key.append('n').append(((JsonNumber) value).bigDecimalValue()).append(';');
-            case TRUE -> key.append('T');
-            case FALSE -> key.append('F');
-            case NULL -> key.append('N');
+        // Equal JsonValues map to equal keys: object keys sorted as Map.equals ignores their order,
+        // numbers as BigDecimal text as JsonNumber.equals compares BigDecimals. String keys keep
+        // colliding HashSet bins treeified.
+        private static String equalityKey(JsonValue value) {
+            final StringBuilder key = new StringBuilder();
+            appendEqualityKey(value, key);
+            return key.toString();
         }
-    }
 
-    private static void appendLengthPrefixed(String string, StringBuilder key) {
-        key.append(string.length()).append('"').append(string);
+        private static void appendEqualityKey(JsonValue value, StringBuilder key) {
+            switch (value.getValueType()) {
+                case OBJECT -> {
+                    final JsonObject object = value.asJsonObject();
+                    final String[] names = object.keySet().toArray(String[]::new);
+                    Arrays.sort(names);
+                    key.append('{');
+                    for (final String name : names) {
+                        appendLengthPrefixed(name, key);
+                        appendEqualityKey(object.get(name), key);
+                    }
+                    key.append('}');
+                }
+                case ARRAY -> {
+                    key.append('[');
+                    value.asJsonArray().forEach(item -> appendEqualityKey(item, key));
+                    key.append(']');
+                }
+                case STRING -> appendLengthPrefixed(((JsonString) value).getString(), key);
+                case NUMBER -> key.append('n').append(((JsonNumber) value).bigDecimalValue()).append(';');
+                case TRUE -> key.append('T');
+                case FALSE -> key.append('F');
+                case NULL -> key.append('N');
+            }
+        }
+
+        private static void appendLengthPrefixed(String string, StringBuilder key) {
+            key.append(string.length()).append('"').append(string);
+        }
     }
 
     private final JsonStructure element;

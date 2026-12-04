@@ -16,22 +16,22 @@ dependencies {
     api(libs.titanium.jsonld)
     api(libs.titanium.rdf.primitives)
     api(libs.jakarta.json.api)
-    implementation(libs.parsson)
     api(libs.rdf4j.rio.turtle) {
         exclude(group = "com.fasterxml.jackson.core", module = "jackson-core")
         exclude(group = "com.fasterxml.jackson.core", module = "jackson-databind")
         exclude(group = "org.assertj", module = "assertj-core")
     }
+    implementation(libs.parsson)
 
     testFixturesImplementation(libs.assertj.core)
 
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.junit.jupiter.params)
-    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.hamcrest)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.junit.jupiter)
     testImplementation(libs.assertj.core)
+    testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.slf4j.simple)
 }
 
