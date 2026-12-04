@@ -5,6 +5,8 @@ import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.hypersona.sdk.rdf.annotation.RdfEnum;
 import org.hypersona.sdk.rdf.annotation.RdfValue;
 
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -28,16 +30,8 @@ class EnumRdfValueResolver {
         if (type.isAnnotationPresent(RdfEnum.class)) {
             return true;
         }
-        for (var constant : type.getEnumConstants()) {
-            try {
-                if (type.getField(((Enum<?>) constant).name()).isAnnotationPresent(RdfValue.class)) {
-                    return true;
-                }
-            } catch (NoSuchFieldException _) {
-                // should not happen for enum constants
-            }
-        }
-        return false;
+        return Arrays.stream(type.getFields())
+                .anyMatch(field -> field.isEnumConstant() && field.isAnnotationPresent(RdfValue.class));
     }
 
     @SuppressWarnings("unchecked")
@@ -86,14 +80,13 @@ class EnumRdfValueResolver {
 
     private static String resolveIri(Class<?> enumType, Enum<?> constant) {
         // Check for per-constant @RdfValue first
-        try {
-            var field = enumType.getField(constant.name());
-            var rdfValue = field.getAnnotation(RdfValue.class);
-            if (rdfValue != null) {
-                return rdfValue.value();
-            }
-        } catch (NoSuchFieldException _) {
-            // should not happen for enum constants
+        var rdfValue = Arrays.stream(enumType.getFields())
+                .filter(field -> field.isEnumConstant() && field.getName().equals(constant.name()))
+                .map(field -> field.getAnnotation(RdfValue.class))
+                .filter(Objects::nonNull)
+                .findFirst();
+        if (rdfValue.isPresent()) {
+            return rdfValue.get().value();
         }
 
         // Fall back to @RdfEnum base namespace + constant name
