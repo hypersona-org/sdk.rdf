@@ -18,7 +18,7 @@ The SDK provides type-safe, annotation-driven proxy binding for RDF models, a fl
 
 ### Requirements
 
-- Java 21+
+- Java 25+
 
 ### Installation
 
@@ -286,6 +286,6 @@ sdk.rdf/
 
 ### Conventions
 
-- Java 21 language features are used throughout
+- Java 25 language features are used throughout, such as unnamed variables (`_`)
 - The project uses [Lombok](https://projectlombok.org/) for reducing boilerplate
 - Artifacts are published to GitHub Packages

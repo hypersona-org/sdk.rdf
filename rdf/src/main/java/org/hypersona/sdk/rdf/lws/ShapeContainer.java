@@ -66,7 +66,7 @@ public final class ShapeContainer {
 			if (!new URI(value).isAbsolute()) {
 				throw new IllegalArgumentException("A " + role + " needs an absolute IRI");
 			}
-		} catch (URISyntaxException e) {
+		} catch (URISyntaxException _) {
 			throw new IllegalArgumentException("A " + role + " needs an absolute IRI");
 		}
 		return SimpleValueFactory.getInstance().createIRI(value);

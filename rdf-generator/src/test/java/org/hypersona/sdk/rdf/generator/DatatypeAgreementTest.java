@@ -157,7 +157,7 @@ class DatatypeAgreementTest {
             var artefacts = artefacts(declared);
             for (var key : KEYS) {
                 STORED.forEach((stored, labels) -> labels.forEach(label -> {
-                    var model = record(key, LITERALS.createLiteral(label, stored));
+                    var model = recordModel(key, LITERALS.createLiteral(label, stored));
                     if (artefacts.validator().validate(model, Values.iri(FOCUS)).isValid()) {
                         var failure = artefacts.roundTripFailure(model, key);
                         if (failure != null) {
@@ -221,7 +221,7 @@ class DatatypeAgreementTest {
     void validatorRejectsALiteralThatCannotFrameWithItsReason(String declared, String label, String stored,
                                                               String reason) {
         var artefacts = artefacts(Values.iri(XSD_NS + declared));
-        var model = record("one", LITERALS.createLiteral(label, Values.iri(XSD_NS + stored)));
+        var model = recordModel("one", LITERALS.createLiteral(label, Values.iri(XSD_NS + stored)));
 
         var errors = artefacts.validator().validate(model, Values.iri(FOCUS)).errors();
 
@@ -279,7 +279,7 @@ class DatatypeAgreementTest {
         return stored;
     }
 
-    private static Model record(String key, Literal value) {
+    private static Model recordModel(String key, Literal value) {
         var model = new LinkedHashModel();
         model.add(Values.iri(FOCUS), RDF.TYPE, Values.iri(EX + "Record"));
         model.add(Values.iri(FOCUS), Values.iri(EX + key), value);

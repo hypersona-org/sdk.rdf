@@ -331,7 +331,6 @@ class ValidationResultTest {
 
         @Test
         void withPathPrefixKeepsShapeLocation() {
-            var vf = org.eclipse.rdf4j.model.impl.SimpleValueFactory.getInstance();
             var property = vf.createIRI("urn:shape:Todo_name");
             var focus = vf.createIRI("urn:todo:1");
             var value = vf.createLiteral("two");

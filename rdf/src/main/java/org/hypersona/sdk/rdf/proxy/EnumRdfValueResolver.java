@@ -33,7 +33,7 @@ class EnumRdfValueResolver {
                 if (type.getField(((Enum<?>) constant).name()).isAnnotationPresent(RdfValue.class)) {
                     return true;
                 }
-            } catch (NoSuchFieldException e) {
+            } catch (NoSuchFieldException _) {
                 // should not happen for enum constants
             }
         }
@@ -92,7 +92,7 @@ class EnumRdfValueResolver {
             if (rdfValue != null) {
                 return rdfValue.value();
             }
-        } catch (NoSuchFieldException e) {
+        } catch (NoSuchFieldException _) {
             // should not happen for enum constants
         }
 

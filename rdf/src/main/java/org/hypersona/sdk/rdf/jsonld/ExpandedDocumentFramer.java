@@ -313,8 +313,7 @@ public class ExpandedDocumentFramer {
         if (JsonUtils.isString(value)) {
 
             if (BlankNode.isWellFormed(((JsonString)value).getString())) {
-                Integer count = blankNodes.computeIfAbsent(((JsonString)value).getString(), x -> 0);
-                blankNodes.put(((JsonString)value).getString(), ++count);
+                blankNodes.merge(((JsonString)value).getString(), 1, Integer::sum);
             }
 
             return;

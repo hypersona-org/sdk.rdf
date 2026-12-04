@@ -341,7 +341,9 @@ class Rdf4jRdfBuilderTest {
             }
 
             @Override
-            public void describeTo(Description description) { }
+            public void describeTo(Description description) {
+                // The test never prints this matcher.
+            }
         };
     }
     

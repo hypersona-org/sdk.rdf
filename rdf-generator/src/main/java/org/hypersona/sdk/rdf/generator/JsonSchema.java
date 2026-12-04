@@ -87,9 +87,15 @@ public class JsonSchema {
 
     private static void add(JsonObjectBuilder json, String key, Object value) {
         switch (value) {
-            case null -> { }
-            case String s when s.isEmpty() -> { }
-            case List<?> list when list.isEmpty() -> { }
+            case null -> {
+                // An absent value is left out of the schema.
+            }
+            case String s when s.isEmpty() -> {
+                // An empty string is left out of the schema.
+            }
+            case List<?> list when list.isEmpty() -> {
+                // An empty list is left out of the schema.
+            }
             case String s -> json.add(key, s);
             case Integer i -> json.add(key, i);
             case BigInteger i -> json.add(key, i);

@@ -132,7 +132,9 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             try {
                 Method superMethod = iface.getMethod(method.getName(), method.getParameterTypes());
                 if (superMethod.isAnnotationPresent(org.hypersona.sdk.rdf.annotation.RdfProxy.class)) return true;
-            } catch (NoSuchMethodException ignored) {}
+            } catch (NoSuchMethodException _) {
+                // This interface does not declare the method; look at the next one.
+            }
         }
         return false;
     }

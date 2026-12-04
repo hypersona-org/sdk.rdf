@@ -153,7 +153,7 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
         try {
             Long.parseLong(label);
             return true;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }
@@ -161,7 +161,7 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
     private static boolean isFiniteDouble(String label) {
         try {
             return Double.isFinite(Double.parseDouble(label));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }
