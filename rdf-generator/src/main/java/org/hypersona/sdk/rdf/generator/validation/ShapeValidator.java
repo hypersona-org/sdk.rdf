@@ -107,16 +107,10 @@ public final class ShapeValidator {
             case ValueKind.Typed(var datatype) -> checkLiteral(datatype, value, location, errors);
             case ValueKind.Member _ when !value.isIRI() ->
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected a member IRI", value));
-            case ValueKind.Member(var enumeration, var members) -> {
-                if (!members.contains(value)) {
+            case ValueKind.Member(var enumeration, var members) when !members.contains(value) ->
                     errors.add(location.error(ErrorKind.NOT_IN_ENUMERATION, "Not a member of " + enumeration, value));
-                }
-            }
-            case ValueKind.AnyIri _ -> {
-                if (!value.isIRI()) {
+            case ValueKind.AnyIri _ when !value.isIRI() ->
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected an IRI", value));
-                }
-            }
             case ValueKind.Node _ when value.isLiteral() ->
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected a node", value));
             case ValueKind.Node(var shape) ->
@@ -134,8 +128,8 @@ public final class ShapeValidator {
                 }
                 permitted.forEach(shape -> check(data, (Resource) value, shape, location.path() + ".", errors, visited));
             }
-            case ValueKind.Unconstrained _ -> {
-                // Any value is accepted.
+            case ValueKind.Member _, ValueKind.AnyIri _, ValueKind.Unconstrained _ -> {
+                // A member of the enumeration, an IRI where any IRI will do, or an unconstrained value: accepted.
             }
         }
     }

@@ -525,8 +525,7 @@ class OntologyParserTest {
                     .allSatisfy(d -> {
                         assertThat(d.severity()).isEqualTo(OntologyDiagnostic.Severity.WARNING);
                         assertThat(d.targetIri()).endsWith("#Widget");
-                    });
-            assertThat(duplicates)
+                    })
                     .anySatisfy(d -> assertThat(d.subjectIri()).endsWith("#a"))
                     .anySatisfy(d -> assertThat(d.subjectIri()).endsWith("#b"));
 
