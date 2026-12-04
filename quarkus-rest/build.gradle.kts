@@ -7,15 +7,13 @@ plugins {
 
 dependencies {
     implementation(project(":rdf"))
-    testImplementation(testFixtures(project(":rdf")))
 
     compileOnly(libs.lombok)
+    // Quarkus REST (RESTEasy Reactive)
+    compileOnly(libs.quarkus.rest)
     annotationProcessor(libs.lombok)
     testCompileOnly(libs.lombok)
     testAnnotationProcessor(libs.lombok)
-
-    // Quarkus REST (RESTEasy Reactive)
-    compileOnly(libs.quarkus.rest)
 
     // RDF4J Rio parsers/writers for additional formats (Turtle comes transitively from :rdf)
     implementation(libs.rdf4j.rio.nquads) {
@@ -26,12 +24,13 @@ dependencies {
     }
 
     // Test dependencies
+    testImplementation(testFixtures(project(":rdf")))
     testImplementation(libs.quarkus.rest)
     testImplementation(libs.junit.jupiter.engine)
-    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.junit.jupiter)
     testImplementation(libs.assertj.core)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 publishing {

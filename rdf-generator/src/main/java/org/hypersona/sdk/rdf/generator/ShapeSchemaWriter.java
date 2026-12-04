@@ -34,6 +34,7 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.SCHEMA_URI;
 final class ShapeSchemaWriter {
 
     private static final Logger LOG = Logger.getLogger(ShapeSchemaWriter.class.getName());
+    private static final String TYPE = "@type";
 
     JsonSchema build(HsdShape shape, JsonSchemaGenerator.GenerationContext ctx) {
         var properties = JsonSchema.newPropertyMap();
@@ -65,10 +66,10 @@ final class ShapeSchemaWriter {
         properties.put("@id", JsonSchema.idReference());
 
         if (shape.targetClass().isPresent()) {
-            properties.put("@type", JsonSchema.builder().constValue(shape.name()).build());
-            required.add("@type");
+            properties.put(TYPE, JsonSchema.builder().constValue(shape.name()).build());
+            required.add(TYPE);
         } else {
-            properties.put("@type", JsonSchema.uriString());
+            properties.put(TYPE, JsonSchema.uriString());
         }
     }
 

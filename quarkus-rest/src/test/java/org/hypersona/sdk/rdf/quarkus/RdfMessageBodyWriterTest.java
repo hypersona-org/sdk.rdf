@@ -501,10 +501,11 @@ class RdfMessageBodyWriterTest {
 		void throwsWhenEntityHasNoRdfInterface() {
 			var entity = "plain string";
 			var output = new ByteArrayOutputStream();
+			var annotations = new Annotation[0];
+			var headers = new MultivaluedHashMap<String, Object>();
 
 			assertThatThrownBy(() -> writer.writeTo(entity, String.class, String.class,
-					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
-					new MultivaluedHashMap<>(), output))
+					annotations, RdfMediaTypes.TEXT_TURTLE_TYPE, headers, output))
 					.isInstanceOf(IllegalStateException.class)
 					.hasMessageContaining("No @Rdf interface found on");
 		}
@@ -514,10 +515,12 @@ class RdfMessageBodyWriterTest {
 			// Create an anonymous implementation of NonReaderAwareProxy that is NOT a dynamic proxy
 			NonReaderAwareProxy entity = () -> "test";
 			var output = new ByteArrayOutputStream();
+			var type = entity.getClass();
+			var annotations = new Annotation[0];
+			var headers = new MultivaluedHashMap<String, Object>();
 
-			assertThatThrownBy(() -> writer.writeTo(entity, entity.getClass(), NonReaderAwareProxy.class,
-					new Annotation[0], RdfMediaTypes.TEXT_TURTLE_TYPE,
-					new MultivaluedHashMap<>(), output))
+			assertThatThrownBy(() -> writer.writeTo(entity, type, NonReaderAwareProxy.class,
+					annotations, RdfMediaTypes.TEXT_TURTLE_TYPE, headers, output))
 					.isInstanceOf(IllegalStateException.class)
 					.hasMessageContaining("Cannot extract RdfProxy from entity");
 		}

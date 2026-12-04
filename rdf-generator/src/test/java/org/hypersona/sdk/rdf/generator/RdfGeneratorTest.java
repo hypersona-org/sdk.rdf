@@ -102,8 +102,10 @@ class RdfGeneratorTest {
                 .generateJsonLdContexts(true)
                 .build());
         var nonExistent = tempDir.resolve("does-not-exist");
+        var out = tempDir.resolve("out");
+        var contexts = tempDir.resolve("ctx");
 
-        assertThatThrownBy(() -> generator.generate(nonExistent, tempDir.resolve("out"), tempDir.resolve("ctx")))
+        assertThatThrownBy(() -> generator.generate(nonExistent, out, contexts))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Source directory does not exist");
     }

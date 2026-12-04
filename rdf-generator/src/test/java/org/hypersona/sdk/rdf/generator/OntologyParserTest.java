@@ -149,9 +149,10 @@ class OntologyParserTest {
             var ontology = parseSampleOntology();
             var index = ontology.shapesByIri();
 
-            assertThat(index).hasSize(2);
-            assertThat(index).containsKey("https://example.org/ontology#PersonShape");
-            assertThat(index).containsKey("https://example.org/ontology#AddressShape");
+            assertThat(index)
+                    .hasSize(2)
+                    .containsKey("https://example.org/ontology#PersonShape")
+                    .containsKey("https://example.org/ontology#AddressShape");
         }
 
         @Test
@@ -159,8 +160,9 @@ class OntologyParserTest {
             var ontology = parseSampleOntology();
             var index = ontology.enumerationsByIri();
 
-            assertThat(index).hasSize(1);
-            assertThat(index).containsKey("https://example.org/ontology#StatusEnum");
+            assertThat(index)
+                    .hasSize(1)
+                    .containsKey("https://example.org/ontology#StatusEnum");
         }
     }
 
@@ -518,13 +520,12 @@ class OntologyParserTest {
                     .filter(d -> d.code().equals("DUPLICATE_MEMBERSHIP"))
                     .toList();
 
-            assertThat(duplicates).hasSize(2);
             assertThat(duplicates)
+                    .hasSize(2)
                     .allSatisfy(d -> {
                         assertThat(d.severity()).isEqualTo(OntologyDiagnostic.Severity.WARNING);
                         assertThat(d.targetIri()).endsWith("#Widget");
-                    });
-            assertThat(duplicates)
+                    })
                     .anySatisfy(d -> assertThat(d.subjectIri()).endsWith("#a"))
                     .anySatisfy(d -> assertThat(d.subjectIri()).endsWith("#b"));
 

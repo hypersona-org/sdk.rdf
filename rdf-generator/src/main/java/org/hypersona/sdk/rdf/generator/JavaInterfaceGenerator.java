@@ -29,6 +29,7 @@ public class JavaInterfaceGenerator {
     private static final Logger LOG = Logger.getLogger(JavaInterfaceGenerator.class.getName());
 
     public static final String PACKAGE_NAME = "org.hypersona.sdk.rdf.annotation";
+    private static final String VALUE = "value";
     private static final ClassName RDF_ANNOTATION = ClassName.get(PACKAGE_NAME, "Rdf");
     private static final ClassName TYPE_ANNOTATION = ClassName.get(PACKAGE_NAME, "Type");
     private static final ClassName PREDICATE_ANNOTATION = ClassName.get(PACKAGE_NAME, "Predicate");
@@ -105,14 +106,14 @@ public class JavaInterfaceGenerator {
         // @Type annotation
         shape.targetClass().ifPresent(tc ->
                 interfaceBuilder.addAnnotation(AnnotationSpec.builder(TYPE_ANNOTATION)
-                        .addMember("value", "$S", tc)
+                        .addMember(VALUE, "$S", tc)
                         .build()));
 
         var contexts = JsonLdContexts.flatten(shape, shapeIndex);
         if (!contexts.isEmpty()) {
             var contextAnnotation = AnnotationSpec.builder(JSON_LD_CONTEXT_ANNOTATION);
             if (contexts.size() == 1) {
-                contextAnnotation.addMember("value", "$S", contexts.get(0));
+                contextAnnotation.addMember(VALUE, "$S", contexts.get(0));
             } else {
                 var format = new StringBuilder("{");
                 for (int i = 0; i < contexts.size(); i++) {
@@ -120,7 +121,7 @@ public class JavaInterfaceGenerator {
                     format.append("$S");
                 }
                 format.append("}");
-                contextAnnotation.addMember("value", format.toString(), contexts.toArray());
+                contextAnnotation.addMember(VALUE, format.toString(), contexts.toArray());
             }
             interfaceBuilder.addAnnotation(contextAnnotation.build());
         }
@@ -187,7 +188,7 @@ public class JavaInterfaceGenerator {
                                                Map<String, HsdEnumeration> enumerationIndex,
                                                UnionPlan unionPlan) {
         var predicateAnnotation = AnnotationSpec.builder(PREDICATE_ANNOTATION)
-                .addMember("value", "$S", pathIri);
+                .addMember(VALUE, "$S", pathIri);
         prop.datatype()
                 .filter(XSD_NEEDS_EXPLICIT_DATATYPE::contains)
                 .ifPresent(dt -> predicateAnnotation.addMember("datatype", "$S", dt));
@@ -227,7 +228,7 @@ public class JavaInterfaceGenerator {
         var name = prop.name();
         var setterName = "set" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
         var setterAnnotation = AnnotationSpec.builder(PREDICATE_ANNOTATION)
-                .addMember("value", "$S", pathIri);
+                .addMember(VALUE, "$S", pathIri);
         prop.datatype()
                 .filter(XSD_NEEDS_EXPLICIT_DATATYPE::contains)
                 .ifPresent(dt -> setterAnnotation.addMember("datatype", "$S", dt));

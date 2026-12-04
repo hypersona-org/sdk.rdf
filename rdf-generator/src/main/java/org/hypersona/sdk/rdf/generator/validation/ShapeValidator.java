@@ -104,44 +104,32 @@ public final class ShapeValidator {
     private void checkValue(Model data, ValueKind kind, Value value, Location location,
                             List<ValidationError> errors, Set<Visit> visited) {
         switch (kind) {
-            case ValueKind.Typed typed -> checkLiteral(typed.datatype(), value, location, errors);
-            case ValueKind.Member member -> {
-                if (!value.isIRI()) {
+            case ValueKind.Typed(var datatype) -> checkLiteral(datatype, value, location, errors);
+            case ValueKind.Member _ when !value.isIRI() ->
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected a member IRI", value));
-                } else if (!member.members().contains(value)) {
-                    errors.add(location.error(ErrorKind.NOT_IN_ENUMERATION,
-                            "Not a member of " + member.enumeration(), value));
-                }
-            }
-            case ValueKind.AnyIri _ -> {
-                if (!value.isIRI()) {
+            case ValueKind.Member(var enumeration, var members) when !members.contains(value) ->
+                    errors.add(location.error(ErrorKind.NOT_IN_ENUMERATION, "Not a member of " + enumeration, value));
+            case ValueKind.AnyIri _ when !value.isIRI() ->
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected an IRI", value));
-                }
-            }
-            case ValueKind.Node node -> {
-                if (value.isLiteral()) {
+            case ValueKind.Node _ when value.isLiteral() ->
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected a node", value));
-                } else {
-                    check(data, (Resource) value, shapes.get(node.shape()), location.path() + ".", errors, visited);
-                }
-            }
-            case ValueKind.OneOf oneOf -> {
-                if (value.isLiteral()) {
+            case ValueKind.Node(var shape) ->
+                    check(data, (Resource) value, shapes.get(shape), location.path() + ".", errors, visited);
+            case ValueKind.OneOf _ when value.isLiteral() ->
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected a node", value));
-                    return;
-                }
+            case ValueKind.OneOf(var oneOf) -> {
                 var types = types(data, (Resource) value);
-                var permitted = oneOf.shapes().stream().map(shapes::get)
+                var permitted = oneOf.stream().map(shapes::get)
                         .filter(shape -> shape.targetClass().filter(types::contains).isPresent())
                         .toList();
                 if (permitted.isEmpty()) {
                     errors.add(location.error(ErrorKind.INVALID_SUBPROXY, "Expected one of "
-                            + oneOf.shapes().stream().map(iri -> shapes.get(iri).name()).toList(), value));
+                            + oneOf.stream().map(iri -> shapes.get(iri).name()).toList(), value));
                 }
                 permitted.forEach(shape -> check(data, (Resource) value, shape, location.path() + ".", errors, visited));
             }
-            case ValueKind.Unconstrained _ -> {
-                // Any value is accepted.
+            case ValueKind.Member _, ValueKind.AnyIri _, ValueKind.Unconstrained _ -> {
+                // A member of the enumeration, an IRI where any IRI will do, or an unconstrained value: accepted.
             }
         }
     }

@@ -435,7 +435,7 @@ class RdfProxyTest {
             var rdfProxy = new RdfProxy(model, null);
 
             var ex = assertThrows(IllegalArgumentException.class,
-                    () -> rdfProxy.asStream(UntypedProxy.class).toList());
+                    () -> rdfProxy.asStream(UntypedProxy.class));
             assertThat(ex.getMessage(), containsString("@Type"));
         }
 

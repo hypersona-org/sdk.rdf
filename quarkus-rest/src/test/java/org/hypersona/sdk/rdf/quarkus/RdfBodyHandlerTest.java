@@ -63,8 +63,9 @@ class RdfBodyHandlerTest {
 	}
 
 	private void assertContainsTestTriple(Model model) {
-		assertThat(model).isNotNull();
-		assertThat(model).hasSize(1);
+		assertThat(model)
+				.isNotNull()
+				.hasSize(1);
 		assertThat(model.contains(
 				VF.createIRI(SUBJECT),
 				VF.createIRI(PRED_NAME),
@@ -91,8 +92,9 @@ class RdfBodyHandlerTest {
 
 			var model = handler.parseModel(input, RdfMediaTypes.TEXT_TURTLE_TYPE, false);
 
-			assertThat(model).isNotNull();
-			assertThat(model).isEmpty();
+			assertThat(model)
+					.isNotNull()
+					.isEmpty();
 		}
 
 		@Test
@@ -263,8 +265,10 @@ class RdfBodyHandlerTest {
 		void wrapsExceptionInRdfBodyExceptionWhenWriteFails() {
 			var model = createTestModel();
 
+			var subject = VF.createIRI(SUBJECT);
+
 			// A null OutputStream causes Rio.write to throw, which gets wrapped
-			assertThatThrownBy(() -> handler.writeModel(model, VF.createIRI(SUBJECT), null,
+			assertThatThrownBy(() -> handler.writeModel(model, subject, null,
 					RdfMediaTypes.TEXT_TURTLE_TYPE, null, false))
 					.isInstanceOf(RdfBodyException.class)
 					.hasMessageContaining("Failed to write RDF content as");
@@ -285,8 +289,9 @@ class RdfBodyHandlerTest {
 			var failingHandler = new RdfBodyHandler(new JsonLdToRdfConverter(null), failingConverter);
 			var model = createTestModel();
 			var output = new ByteArrayOutputStream();
+			var subject = VF.createIRI(SUBJECT);
 
-			assertThatThrownBy(() -> failingHandler.writeModel(model, VF.createIRI(SUBJECT), output,
+			assertThatThrownBy(() -> failingHandler.writeModel(model, subject, output,
 					RdfMediaTypes.APPLICATION_LD_JSON_TYPE, null, true))
 					.isInstanceOf(RdfBodyException.class)
 					.hasMessageContaining("Failed to write JSON-LD content")

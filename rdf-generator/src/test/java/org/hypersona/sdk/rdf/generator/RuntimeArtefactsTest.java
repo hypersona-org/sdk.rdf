@@ -306,7 +306,9 @@ class RuntimeArtefactsTest {
                 }
             });
             case JsonArray array -> array.forEach(child -> found.addAll(refs(child)));
-            default -> { }
+            default -> {
+                // Strings, numbers and literals hold no $ref.
+            }
         }
         return found;
     }

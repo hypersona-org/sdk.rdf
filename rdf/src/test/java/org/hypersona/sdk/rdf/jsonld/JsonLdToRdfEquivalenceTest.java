@@ -68,6 +68,7 @@ class JsonLdToRdfEquivalenceTest {
 				Arguments.of("language value, keys reordered", "{\"@value\":\"x\",\"@language\":\"en\"},{\"@language\":\"en\",\"@value\":\"x\"}", null),
 				Arguments.of("language value, same key order", "{\"@value\":\"x\",\"@language\":\"en\"},{\"@value\":\"x\",\"@language\":\"en\"}", null),
 				Arguments.of("@json value, keys reordered", "{\"@value\":{\"a\":1,\"b\":{\"c\":2,\"d\":[3,4]}},\"@type\":\"@json\"},{\"@type\":\"@json\",\"@value\":{\"b\":{\"d\":[3,4],\"c\":2},\"a\":1}}", null),
+				Arguments.of("@json true, false and null, keys reordered", "{\"@value\":{\"t\":true,\"f\":false,\"n\":null},\"@type\":\"@json\"},{\"@type\":\"@json\",\"@value\":{\"n\":null,\"f\":false,\"t\":true}}", null),
 				Arguments.of("@json array order kept", "{\"@value\":[1,2],\"@type\":\"@json\"},{\"@value\":[2,1],\"@type\":\"@json\"}", null),
 				Arguments.of("direction, keys reordered, compound literal", "{\"@value\":\"x\",\"@language\":\"en\",\"@direction\":\"rtl\"},{\"@direction\":\"rtl\",\"@value\":\"x\",\"@language\":\"en\"}", RdfDirection.COMPOUND_LITERAL),
 				Arguments.of("direction, keys reordered, i18n datatype", "{\"@value\":\"x\",\"@language\":\"en\",\"@direction\":\"rtl\"},{\"@direction\":\"rtl\",\"@value\":\"x\",\"@language\":\"en\"}", RdfDirection.I18N_DATATYPE),

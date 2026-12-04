@@ -11,6 +11,7 @@ dependencies {
     testAnnotationProcessor(libs.lombok)
 
     api(project(":rdf-generator-vocabulary"))
+    api(project(":rdf"))
 
     // RDF4J Rio parsers for reading ontology files
     implementation(libs.rdf4j.rio.turtle) {
@@ -24,14 +25,12 @@ dependencies {
     // JavaPoet for type-safe Java source generation
     implementation(libs.javapoet)
 
-    api(project(":rdf"))
-
     // Test dependencies
     testImplementation(libs.junit.jupiter.engine)
     testImplementation(libs.junit.jupiter.params)
-    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.assertj.core)
     testImplementation(libs.json.skema)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 // Quarkus 3.40 apps enforce jackson-annotations 2.21, older than the 2.22 that Jackson 3.2 asks for.
@@ -44,6 +43,8 @@ dependencies {
 }
 
 val jacksonAnnotationsFloorTest = tasks.register<Test>("jacksonAnnotationsFloorTest") {
+    group = "verification"
+    description = "Runs JacksonAnnotationsFloorTest with jackson-annotations 2.21, the version Quarkus 3.40 enforces."
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
             .filter { !it.name.startsWith("jackson-annotations-") } + jacksonAnnotationsFloor
