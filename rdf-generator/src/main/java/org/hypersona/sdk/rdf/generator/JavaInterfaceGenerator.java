@@ -92,6 +92,26 @@ public class JavaInterfaceGenerator {
         return generatedFiles;
     }
 
+    /** {@code @JsonLdContext("a")} for one context, {@code @JsonLdContext({"a", "b"})} for several. */
+    private static AnnotationSpec jsonLdContextAnnotation(List<String> contexts) {
+        var format = contexts.size() == 1 ? "$S" : "{" + String.join(", ", Collections.nCopies(contexts.size(), "$S")) + "}";
+        return AnnotationSpec.builder(JSON_LD_CONTEXT_ANNOTATION)
+                .addMember(VALUE, format, contexts.toArray())
+                .build();
+    }
+
+    private void addParent(TypeSpec.Builder interfaceBuilder, HsdShape shape, String parentIri,
+                           Map<String, HsdShape> shapeIndex) {
+        var parentShape = shapeIndex.get(parentIri);
+        if (parentShape != null) {
+            interfaceBuilder.addSuperinterface(ClassName.get(packageName, parentShape.name()));
+        } else {
+            LOG.log(Level.WARNING,
+                    "Shape ''{0}'' extends unknown shape IRI ''{1}'' — extends clause skipped",
+                    new Object[]{shape.name(), parentIri});
+        }
+    }
+
     JavaFile generateInterface(HsdShape shape, Map<String, HsdShape> shapeIndex,
                                 Map<String, HsdEnumeration> enumerationIndex,
                                 UnionPlan unionPlan) {
@@ -111,33 +131,11 @@ public class JavaInterfaceGenerator {
 
         var contexts = JsonLdContexts.flatten(shape, shapeIndex);
         if (!contexts.isEmpty()) {
-            var contextAnnotation = AnnotationSpec.builder(JSON_LD_CONTEXT_ANNOTATION);
-            if (contexts.size() == 1) {
-                contextAnnotation.addMember(VALUE, "$S", contexts.get(0));
-            } else {
-                var format = new StringBuilder("{");
-                for (int i = 0; i < contexts.size(); i++) {
-                    if (i > 0) format.append(", ");
-                    format.append("$S");
-                }
-                format.append("}");
-                contextAnnotation.addMember(VALUE, format.toString(), contexts.toArray());
-            }
-            interfaceBuilder.addAnnotation(contextAnnotation.build());
+            interfaceBuilder.addAnnotation(jsonLdContextAnnotation(contexts));
         }
 
         // extends clause
-        shape.extendsShape().ifPresent(parentIri -> {
-            var parentShape = shapeIndex.get(parentIri);
-            if (parentShape != null) {
-                interfaceBuilder.addSuperinterface(
-                        ClassName.get(packageName, parentShape.name()));
-            } else {
-                LOG.log(Level.WARNING,
-                        "Shape ''{0}'' extends unknown shape IRI ''{1}'' — extends clause skipped",
-                        new Object[]{shape.name(), parentIri});
-            }
-        });
+        shape.extendsShape().ifPresent(parentIri -> addParent(interfaceBuilder, shape, parentIri, shapeIndex));
 
         // Synthetic union superinterfaces (when this shape is a permitted member)
         for (var unionName : unionPlan.unionsFor(shape.getId().toString())) {

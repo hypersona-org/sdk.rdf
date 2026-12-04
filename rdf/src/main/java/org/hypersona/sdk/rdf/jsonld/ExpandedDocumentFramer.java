@@ -67,23 +67,7 @@ public class ExpandedDocumentFramer {
         boolean frameDefault = frameKeysExpanded.contains(Keywords.GRAPH);
 
         // 14.
-        final FramingState state = new FramingState();
-
-        state.setEmbed(options.getEmbed());     // 14.1.
-        state.setEmbedded(false);               // 14.2.
-        state.setExplicitInclusion(options.isExplicit());   // 14.3.
-        state.setRequireAll(options.isRequiredAll());       // 14.4.
-        state.setOmitDefault(options.isOmitDefault());      // 14.5.
-
-        state.setGraphMap(NodeMapBuilder.with(input.expandedDocument(), new NodeMap()).build());   // 14.7.
-
-        if (frameDefault) {
-            state.setGraphName(Keywords.DEFAULT); // 14.6.
-
-        } else {
-            state.setGraphName(Keywords.MERGED);
-            state.getGraphMap().merge();
-        }
+        final FramingState state = framingState(frameDefault);
 
         // 15.
         final JsonMapBuilder resultMap = JsonMapBuilder.create();
@@ -122,48 +106,15 @@ public class ExpandedDocumentFramer {
                                             .ordered(options.isOrdered())
                                             .compact(filtered.build());
 
-        // 19.1.
-        if (JsonUtils.isEmptyArray(compactedResults)) {
-            compactedResults = JsonValue.EMPTY_JSON_OBJECT;
-
-        // 19.2.
-        } else if (JsonUtils.isArray(compactedResults)) {
-
-            final String key = activeContext.uriCompaction().vocab(true).compact(Keywords.GRAPH);
-
-            compactedResults = JsonProvider.instance().createObjectBuilder()
-                                    .add(key, compactedResults).build();
-
-        }
+        // 19.1. and 19.2.
+        compactedResults = asObject(compactedResults, activeContext);
 
         // 20.
         compactedResults = replaceNull(compactedResults);
 
-        final boolean omitGraph;
-
-        if (options.isOmitGraph() == null) {
-
-            omitGraph = activeContext.runtime().isV11();
-
-        } else {
-            omitGraph = options.isOmitGraph();
-        }
-
         // 21.
-        if (!omitGraph && !compactedResults.asJsonObject().containsKey(Keywords.GRAPH)) {
-
-            if (compactedResults.asJsonObject().isEmpty()) {
-
-                compactedResults = JsonProvider.instance().createObjectBuilder().add(Keywords.GRAPH,
-                        JsonValue.EMPTY_JSON_ARRAY
-                        ).build();
-
-            } else {
-
-                compactedResults = JsonProvider.instance().createObjectBuilder().add(Keywords.GRAPH,
-                                        JsonProvider.instance().createArrayBuilder().add(compactedResults)
-                                        ).build();
-            }
+        if (!omitGraph(activeContext) && !compactedResults.asJsonObject().containsKey(Keywords.GRAPH)) {
+            compactedResults = inGraph(compactedResults);
         }
 
         // 19.3.
@@ -173,6 +124,54 @@ public class ExpandedDocumentFramer {
 
         return compactedResults.asJsonObject();
 	}
+
+    /** Step 14: the framing state, on the default graph when the frame names {@code @graph}, else on the merged one. */
+    private FramingState framingState(boolean frameDefault) throws JsonLdError {
+        final FramingState state = new FramingState();
+
+        state.setEmbed(options.getEmbed());     // 14.1.
+        state.setEmbedded(false);               // 14.2.
+        state.setExplicitInclusion(options.isExplicit());   // 14.3.
+        state.setRequireAll(options.isRequiredAll());       // 14.4.
+        state.setOmitDefault(options.isOmitDefault());      // 14.5.
+
+        state.setGraphMap(NodeMapBuilder.with(input.expandedDocument(), new NodeMap()).build());   // 14.7.
+
+        if (frameDefault) {
+            state.setGraphName(Keywords.DEFAULT); // 14.6.
+
+        } else {
+            state.setGraphName(Keywords.MERGED);
+            state.getGraphMap().merge();
+        }
+        return state;
+    }
+
+    /** Steps 19.1 and 19.2: an empty array becomes an empty object, any other array the value of {@code @graph}. */
+    private static JsonValue asObject(JsonValue compactedResults, ActiveContext activeContext) throws JsonLdError {
+        if (JsonUtils.isEmptyArray(compactedResults)) {
+            return JsonValue.EMPTY_JSON_OBJECT;
+        }
+        if (JsonUtils.isArray(compactedResults)) {
+            final String key = activeContext.uriCompaction().vocab(true).compact(Keywords.GRAPH);
+            return JsonProvider.instance().createObjectBuilder().add(key, compactedResults).build();
+        }
+        return compactedResults;
+    }
+
+    /** The omitGraph option, which defaults to true in JSON-LD 1.1 processing mode. */
+    private boolean omitGraph(ActiveContext activeContext) {
+        return options.isOmitGraph() == null ? activeContext.runtime().isV11() : options.isOmitGraph();
+    }
+
+    /** Step 21: the result as the only member of {@code @graph}, or an empty {@code @graph} for an empty result. */
+    private static JsonValue inGraph(JsonValue compactedResults) {
+        final JsonArrayBuilder graph = JsonProvider.instance().createArrayBuilder();
+        if (!compactedResults.asJsonObject().isEmpty()) {
+            graph.add(compactedResults);
+        }
+        return JsonProvider.instance().createObjectBuilder().add(Keywords.GRAPH, graph).build();
+    }
 	
 	private JsonObject frameObject() throws JsonLdError {
         final JsonStructure frameStructure =

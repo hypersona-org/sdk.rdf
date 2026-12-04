@@ -13,12 +13,17 @@ import org.hypersona.sdk.rdf.annotation.Type;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Proxy;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -345,42 +350,36 @@ class RdfProxyInvocationHandlerTest {
                     () -> assertThat(proxy.getNestedWithType().get().getString(), is(equalTo("value"))));
         }
 
-        @Test
-        void proxyWithTypeEmpty_whenHasValueButLacksType() {
-            var proxy = proxy("""
-                    {
-                        "@id": "uri:model-id",
-                        "uri:nested-with-type": {
-                            "uri:string": "value"
-                        }
+        @ParameterizedTest
+        @ValueSource(strings = {
+                // A value without a type
+                """
+                {
+                    "@id": "uri:model-id",
+                    "uri:nested-with-type": {
+                        "uri:string": "value"
                     }
-                    """, "uri:model-id", ModelProxy.class);
-
-            assertThat(proxy.getNestedWithType().isPresent(), is(false));
-        }
-
-        @Test
-        void proxyWithTypeEmpty_whenHasValueButLacksCorrectType() {
-            var proxy = proxy("""
-                    {
-                        "@id": "uri:model-id",
-                        "uri:nested-with-type": {
-                            "http://www.w3.org/1999/02/22-rdf-syntax-ns#type": "uri:wrong-nested-type",
-                            "uri:string": "value"
-                        }
+                }
+                """,
+                // A value with another type
+                """
+                {
+                    "@id": "uri:model-id",
+                    "uri:nested-with-type": {
+                        "http://www.w3.org/1999/02/22-rdf-syntax-ns#type": "uri:wrong-nested-type",
+                        "uri:string": "value"
                     }
-                    """, "uri:model-id", ModelProxy.class);
-
-            assertThat(proxy.getNestedWithType().isPresent(), is(false));
-        }
-
-        @Test
-        void proxyWithTypeEmpty_whenHasNoValue() {
-            var proxy = proxy("""
-                    {
-                        "@id": "uri:model-id"
-                    }
-                    """, "uri:model-id", ModelProxy.class);
+                }
+                """,
+                // No value
+                """
+                {
+                    "@id": "uri:model-id"
+                }
+                """
+        })
+        void proxyWithTypeEmpty(String json) {
+            var proxy = proxy(json, "uri:model-id", ModelProxy.class);
 
             assertThat(proxy.getNestedWithType().isPresent(), is(false));
         }
@@ -647,160 +646,142 @@ class RdfProxyInvocationHandlerTest {
             String otherValue();
         }
 
-        @Test
-        void modelsAreEqual() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo"
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo"
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeEquals(proxyA, proxyB);
+        @ParameterizedTest(name = "{0}")
+        @MethodSource
+        void modelsAreEqual(String name, String a, String b) {
+            assertObjectAndHashCodeEquals(proxy(a, "uri:model-id", ModelProxy.class),
+                    proxy(b, "uri:model-id", ModelProxy.class));
         }
 
-        @Test
-        void modelsHaveDifferentPredicateValue() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo"
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "bar"
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeNotEquals(proxyA, proxyB);
+        static Stream<Arguments> modelsAreEqual() {
+            return Stream.of(
+                    Arguments.of("modelsAreEqual",
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo"
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo"
+                            }
+                            """),
+                    Arguments.of("bothModelsHaveMissingAttribute",
+                            """
+                            {
+                                "@id": "uri:model-id"
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:different-model-id"
+                            }
+                            """),
+                    Arguments.of("nestedModelsAreEqual",
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo",
+                                "uri:reader": {
+                                    "@id": "reader:1",
+                                    "uri:string": "bar"
+                                }
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo",
+                                "uri:reader": {
+                                    "@id": "reader:1",
+                                    "uri:string": "bar"
+                                }
+                            }
+                            """));
         }
 
-        @Test
-        void modelsHaveDifferentId() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo"
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:different-model-id",
-                    "uri:string": "foo"
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeNotEquals(proxyA, proxyB);
+        @ParameterizedTest(name = "{0}")
+        @MethodSource
+        void modelsAreNotEqual(String name, String a, String b) {
+            assertObjectAndHashCodeNotEquals(proxy(a, "uri:model-id", ModelProxy.class),
+                    proxy(b, "uri:model-id", ModelProxy.class));
         }
 
-        @Test
-        void modelAHasMissingAttribute() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id"
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo"
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeNotEquals(proxyA, proxyB);
-        }
-
-        @Test
-        void modelBHasMissingAttribute() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo"
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:model-id"
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeNotEquals(proxyA, proxyB);
-        }
-
-        @Test
-        void bothModelsHaveMissingAttribute() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id"
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:different-model-id"
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeEquals(proxyA, proxyB);
-        }
-
-        @Test
-        void nestedModelsAreEqual() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo",
-                    "uri:reader": {
-                        "@id": "reader:1",
-                        "uri:string": "bar"
-                    }
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo",
-                    "uri:reader": {
-                        "@id": "reader:1",
-                        "uri:string": "bar"
-                    }
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeEquals(proxyA, proxyB);
-        }
-
-        @Test
-        void nestedModelsHaveDifferentAttribute() {
-            var proxyA = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo",
-                    "uri:reader": {
-                        "@id": "reader:1",
-                        "uri:string": "bar"
-                    }
-                }
-                """, "uri:model-id", ModelProxy.class);
-            var proxyB = proxy("""
-                {
-                    "@id": "uri:model-id",
-                    "uri:string": "foo",
-                    "uri:reader": {
-                        "@id": "reader:1",
-                        "uri:string": "different"
-                    }
-                }
-                """, "uri:model-id", ModelProxy.class);
-
-            assertObjectAndHashCodeNotEquals(proxyA, proxyB);
+        static Stream<Arguments> modelsAreNotEqual() {
+            return Stream.of(
+                    Arguments.of("modelsHaveDifferentPredicateValue",
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo"
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "bar"
+                            }
+                            """),
+                    Arguments.of("modelsHaveDifferentId",
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo"
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:different-model-id",
+                                "uri:string": "foo"
+                            }
+                            """),
+                    Arguments.of("modelAHasMissingAttribute",
+                            """
+                            {
+                                "@id": "uri:model-id"
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo"
+                            }
+                            """),
+                    Arguments.of("modelBHasMissingAttribute",
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo"
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:model-id"
+                            }
+                            """),
+                    Arguments.of("nestedModelsHaveDifferentAttribute",
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo",
+                                "uri:reader": {
+                                    "@id": "reader:1",
+                                    "uri:string": "bar"
+                                }
+                            }
+                            """,
+                            """
+                            {
+                                "@id": "uri:model-id",
+                                "uri:string": "foo",
+                                "uri:reader": {
+                                    "@id": "reader:1",
+                                    "uri:string": "different"
+                                }
+                            }
+                            """));
         }
 
         @Test

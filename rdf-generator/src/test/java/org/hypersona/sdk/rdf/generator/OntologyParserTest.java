@@ -6,6 +6,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -13,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -327,96 +331,37 @@ class OntologyParserTest {
             assertThat(ontology.shapes().get(0).name()).isEqualTo("UnlabeledShape");
         }
 
-        @Test
-        void fallsBackToIriSlashSegment() throws IOException {
-            var ttl = """
-                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
-                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-                    <https://example.org/ontology/SlashShape> rdf:type hsd:Shape .
-                    """;
-            var ontology = parser.parse(
-                    new ByteArrayInputStream(ttl.getBytes()),
-                    RDFFormat.TURTLE, "https://example.org/");
-
-            assertThat(ontology.shapes().get(0).name()).isEqualTo("SlashShape");
-        }
-
-        @Test
-        void fallsBackToFullIriWhenEndsWithHash() throws IOException {
-            var ttl = """
-                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
-                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-                    <https://example.org/ontology#> rdf:type hsd:Shape .
-                    """;
-            var ontology = parser.parse(
-                    new ByteArrayInputStream(ttl.getBytes()),
-                    RDFFormat.TURTLE, "https://example.org/");
-
-            // IRI ends with # — no fragment after hash, falls through to slash check
-            assertThat(ontology.shapes().get(0).name()).isEqualTo("ontology#");
-        }
-
-        @Test
-        void fallsBackToFullIriWhenEndsWithSlash() throws IOException {
-            var ttl = """
-                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
-                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-                    <https://example.org/> rdf:type hsd:Shape .
-                    """;
-            var ontology = parser.parse(
-                    new ByteArrayInputStream(ttl.getBytes()),
-                    RDFFormat.TURTLE, "https://example.org/");
-
-            // IRI ends with / — no segment after slash, returns full IRI
-            assertThat(ontology.shapes().get(0).name()).isEqualTo("https://example.org/");
-        }
-
-        @Test
-        void fallsBackToUnknownForBlankNodeSubject() throws IOException {
-            var ttl = """
-                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
-                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-                    [] rdf:type hsd:Shape .
-                    """;
-            var ontology = parser.parse(
-                    new ByteArrayInputStream(ttl.getBytes()),
-                    RDFFormat.TURTLE, "https://example.org/");
-
-            // blank-node subject has no IRI → name falls back to "unknown"
-            assertThat(ontology.shapes().get(0).name()).isEqualTo("unknown");
-        }
-
-        @Test
-        void prefersHsdNameOverLabel() throws IOException {
+        @ParameterizedTest(name = "{1}")
+        @MethodSource
+        void nameFallsBack(String shape, String expected) throws IOException {
             var ttl = """
                     @prefix hsd: <https://hypersona.org/sdk/domain#> .
                     @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
                     @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-                    <urn:shape> rdf:type hsd:Shape ;
-                        hsd:name "ExplicitName" ;
-                        rdfs:label "LabelName" .
-                    """;
+                    """ + shape + "\n";
             var ontology = parser.parse(
                     new ByteArrayInputStream(ttl.getBytes()),
                     RDFFormat.TURTLE, "https://example.org/");
 
-            assertThat(ontology.shapes().get(0).name()).isEqualTo("ExplicitName");
+            assertThat(ontology.shapes().get(0).name()).isEqualTo(expected);
         }
 
-        @Test
-        void prefersLabelOverIriFallback() throws IOException {
-            var ttl = """
-                    @prefix hsd: <https://hypersona.org/sdk/domain#> .
-                    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-                    @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-                    <https://example.org/ontology#SomeShape> rdf:type hsd:Shape ;
-                        rdfs:label "FromLabel" .
-                    """;
-            var ontology = parser.parse(
-                    new ByteArrayInputStream(ttl.getBytes()),
-                    RDFFormat.TURTLE, "https://example.org/");
-
-            assertThat(ontology.shapes().get(0).name()).isEqualTo("FromLabel");
+        static Stream<Arguments> nameFallsBack() {
+            return Stream.of(
+                    // The last path segment of the IRI
+                    Arguments.of("<https://example.org/ontology/SlashShape> rdf:type hsd:Shape .", "SlashShape"),
+                    // An IRI that ends with # has no fragment, so it falls through to the slash check
+                    Arguments.of("<https://example.org/ontology#> rdf:type hsd:Shape .", "ontology#"),
+                    // An IRI that ends with / has no segment after it, so the name is the full IRI
+                    Arguments.of("<https://example.org/> rdf:type hsd:Shape .", "https://example.org/"),
+                    // A blank node has no IRI
+                    Arguments.of("[] rdf:type hsd:Shape .", "unknown"),
+                    // hsd:name wins over rdfs:label
+                    Arguments.of("<urn:shape> rdf:type hsd:Shape ; hsd:name \"ExplicitName\" ; rdfs:label \"LabelName\" .",
+                            "ExplicitName"),
+                    // rdfs:label wins over the IRI
+                    Arguments.of("<https://example.org/ontology#SomeShape> rdf:type hsd:Shape ; rdfs:label \"FromLabel\" .",
+                            "FromLabel"));
         }
 
         @Test
