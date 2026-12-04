@@ -23,8 +23,8 @@ class ShapeContainerTest {
 		assertTrue(created.shape().getModel().contains(null, RDF.TYPE, Simple.iri(SHAPE)));
 		assertEquals(CONTAINER_IRI, created.container().getIdResource().stringValue());
 		assertTrue(created.container().getModel().contains(null, RDF.TYPE, Simple.iri(ShapeContainer.CONTAINER)));
-		assertTrue(created.container().getModel().filter(null, Simple.iri(ShapeContainer.TITLE), null)
-				.objects().iterator().next().stringValue().equals("Todos"));
+		assertEquals("Todos", created.container().getModel().filter(null, Simple.iri(ShapeContainer.TITLE), null)
+				.objects().iterator().next().stringValue());
 		assertTrue(created.container().getModel().filter(null, Simple.iri(ShapeContainer.CONFORMS_TO), null).isEmpty());
 		assertTrue(created.shape().getModel().filter(null, RDF.TYPE, Simple.iri(ShapeContainer.CONTAINER)).isEmpty());
 	}

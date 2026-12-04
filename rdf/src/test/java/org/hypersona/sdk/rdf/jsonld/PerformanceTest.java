@@ -39,7 +39,7 @@ class PerformanceTest {
 	@Nested
 	class Titanium {
 		
-		public static final int numIterations = 50;
+		public static final int NUM_ITERATIONS = 50;
 	
 		private static JsonDocument largeDocument;
 		private static JsonDocument frame;
@@ -81,7 +81,7 @@ class PerformanceTest {
 				});
 			}
 	
-			@RepeatedTest(numIterations)
+			@RepeatedTest(NUM_ITERATIONS)
 			void timeFramingOfLargeObject() throws Exception {
 				time("Framing a large structure", () -> {
 					var framed = JsonLd
@@ -92,7 +92,7 @@ class PerformanceTest {
 				});
 			}
 			
-			@RepeatedTest(numIterations)
+			@RepeatedTest(NUM_ITERATIONS)
 			void timeFramingOfLargeObjectUsingRdfToJsonLdConverter(RepetitionInfo ri) throws Exception {
 				log.info("*** Converting and framing a large dataset, iteration {}/{} ***", ri.getCurrentRepetition(), ri.getTotalRepetitions());
 				var start = System.currentTimeMillis();
@@ -105,7 +105,7 @@ class PerformanceTest {
 			
 			@AfterAll
 			static void printResults() {
-				log.info("Total elapsed time: {} ms, avg. time per iteration: {} ms", totalElapsed, (double)totalElapsed/numIterations);
+				log.info("Total elapsed time: {} ms, avg. time per iteration: {} ms", totalElapsed, (double)totalElapsed/NUM_ITERATIONS);
 			}
 		}
 		
@@ -134,7 +134,7 @@ class PerformanceTest {
 				expandedInput = new ExpandedDocument(largeDocument, converter.expanded(rdf));
 			}
 			
-			@RepeatedTest(numIterations)
+			@RepeatedTest(NUM_ITERATIONS)
 			void timeFramingOfExpandedObject() throws Exception {
 				totalElapsed += time("Framing a large pre-expanded structure", () -> {
 					var options = new com.apicatalog.jsonld.JsonLdOptions();
@@ -147,7 +147,7 @@ class PerformanceTest {
 			
 			@AfterAll
 			static void printResults() {
-				log.info("Total elapsed time: {} ms, avg. time per iteration: {} ms", totalElapsed, (double)totalElapsed/numIterations);
+				log.info("Total elapsed time: {} ms, avg. time per iteration: {} ms", totalElapsed, (double)totalElapsed/NUM_ITERATIONS);
 			}
 		}
 		

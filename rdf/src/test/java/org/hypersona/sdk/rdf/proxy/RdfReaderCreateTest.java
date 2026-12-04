@@ -293,7 +293,7 @@ class RdfProxyCreateTest {
     @Nested
     class NamedGraphContext {
 
-        private final IRI GRAPH = VF.createIRI("uri:my-graph");
+        private static final IRI GRAPH = VF.createIRI("uri:my-graph");
 
         @Test
         void getGraphContextReturnsExpectedGraphIri() {

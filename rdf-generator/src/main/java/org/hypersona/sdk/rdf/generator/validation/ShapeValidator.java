@@ -113,7 +113,7 @@ public final class ShapeValidator {
                             "Not a member of " + member.enumeration(), value));
                 }
             }
-            case ValueKind.AnyIri ignored -> {
+            case ValueKind.AnyIri _ -> {
                 if (!value.isIRI()) {
                     errors.add(location.error(ErrorKind.NOT_AN_IRI, "Expected an IRI", value));
                 }
@@ -140,7 +140,9 @@ public final class ShapeValidator {
                 }
                 permitted.forEach(shape -> check(data, (Resource) value, shape, location.path() + ".", errors, visited));
             }
-            case ValueKind.Unconstrained ignored -> { }
+            case ValueKind.Unconstrained _ -> {
+                // Any value is accepted.
+            }
         }
     }
 

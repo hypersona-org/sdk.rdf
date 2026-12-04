@@ -80,7 +80,7 @@ class ShapeSchemaWriterTest {
     }
 
     @Test
-    void contextWithoutDeclaredJsonLdContextsIsEmpty() throws IOException {
+    void contextWithoutDeclaredJsonLdContextsIsEmpty() {
         // Address shape has no hsd:jsonLdContext declared.
         var schema = writer.build(findShape(sample, "Address"), GenerationContext.of(sample));
         var contextSchema = schema.getProperties().get("@context");

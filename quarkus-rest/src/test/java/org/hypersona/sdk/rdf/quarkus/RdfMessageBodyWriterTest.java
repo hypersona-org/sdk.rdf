@@ -347,7 +347,7 @@ class RdfMessageBodyWriterTest {
 			var json = parseJson(write(w, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE));
 
 			// then
-			assertThat(json.get(PRED_SIZE)).isEqualTo(Json.createValue(47));
+			assertThat(json).containsEntry(PRED_SIZE, Json.createValue(47));
 		}
 
 		@Test
@@ -364,7 +364,7 @@ class RdfMessageBodyWriterTest {
 
 			// then
 			assertThat(writeable).isTrue();
-			assertThat(json.get(PRED_SIZE)).isEqualTo(Json.createValue(47));
+			assertThat(json).containsEntry(PRED_SIZE, Json.createValue(47));
 		}
 	}
 
@@ -512,9 +512,7 @@ class RdfMessageBodyWriterTest {
 		@Test
 		void throwsWhenEntityIsNotProxyAndNotRdfProxyAware() {
 			// Create an anonymous implementation of NonReaderAwareProxy that is NOT a dynamic proxy
-			var entity = new NonReaderAwareProxy() {
-				@Override public String getId() { return "test"; }
-			};
+			NonReaderAwareProxy entity = () -> "test";
 			var output = new ByteArrayOutputStream();
 
 			assertThatThrownBy(() -> writer.writeTo(entity, entity.getClass(), NonReaderAwareProxy.class,
@@ -596,7 +594,7 @@ class RdfMessageBodyWriterTest {
 			// when
 			try {
 				write(w, RdfMediaTypes.APPLICATION_LD_JSON_TYPE);
-			} catch (RdfBodyException expected) {
+			} catch (RdfBodyException _) {
 				// the urn:ctx contexts cannot be loaded; only the resolver arguments matter here
 			}
 

@@ -50,10 +50,10 @@ class ConnectedPackageTimingTest {
             }
             turtle.append(" .\n");
             for (int property = 0; property < 9; property++) {
-                turtle.append("ex:S%d_p%d a hsd:Property ; rdfs:label \"p%d\" ; hsd:path ex:p%d_%d ; hsd:datatype xsd:string ; hsd:maxCount 1 .\n"
+                turtle.append("ex:S%d_p%d a hsd:Property ; rdfs:label \"p%d\" ; hsd:path ex:p%d_%d ; hsd:datatype xsd:string ; hsd:maxCount 1 .%n"
                         .formatted(shape, property, property, shape, property));
             }
-            turtle.append("ex:S%d_next a hsd:Property ; rdfs:label \"next\" ; hsd:path ex:next ; hsd:nodeShape ex:S%dShape ; hsd:maxCount 1 .\n"
+            turtle.append("ex:S%d_next a hsd:Property ; rdfs:label \"next\" ; hsd:path ex:next ; hsd:nodeShape ex:S%dShape ; hsd:maxCount 1 .%n"
                     .formatted(shape, (shape + 1) % size));
         }
         return new OntologyParser().parse(new ByteArrayInputStream(turtle.toString().getBytes(StandardCharsets.UTF_8)),

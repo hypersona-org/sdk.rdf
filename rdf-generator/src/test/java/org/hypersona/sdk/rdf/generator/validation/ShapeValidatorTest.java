@@ -48,7 +48,7 @@ class ShapeValidatorTest {
     private static ShapeValidator validator;
 
     @BeforeAll
-    static void parse() throws IOException {
+    static void parse() {
         todo = ontology("/todo-ontology.ttl");
         validator = ShapeValidator.of(todo);
     }

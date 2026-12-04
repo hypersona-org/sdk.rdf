@@ -152,7 +152,7 @@ class ContainerListingWriteReadTest {
 			assertThat(actual.getString("@context")).isEqualTo(LWS_CONTEXT);
 			assertThat(actual.getString("id")).isEqualTo(CONTAINER_ID);
 			assertThat(actual.getString("type")).isEqualTo("Container");
-			assertThat(actual.get("totalItems")).isEqualTo(Json.createValue(2));
+			assertThat(actual).containsEntry("totalItems", Json.createValue(2));
 			assertThat(actual.getJsonArray("items")).containsExactlyInAnyOrder(
 					json("""
 							{"id": "https://h/s/1/root/c/a", "type": "DataResource", "format": "text/plain",
@@ -176,8 +176,7 @@ class ContainerListingWriteReadTest {
 			var actual = json(write(listing, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE));
 
 			// then
-			assertThat(actual.get("totalItems")).isEqualTo(Json.createValue(0));
-			assertThat(actual).doesNotContainKey("items");
+			assertThat(actual).containsEntry("totalItems", Json.createValue(0)).doesNotContainKey("items");
 		}
 
 		@Test
@@ -197,7 +196,7 @@ class ContainerListingWriteReadTest {
 			// then
 			assertThat(empty.getJsonArray("items")).isEmpty();
 			assertThat(two.getJsonArray("items")).hasSize(2);
-			assertThat(two.get("totalItems")).isEqualTo(Json.createValue(2));
+			assertThat(two).containsEntry("totalItems", Json.createValue(2));
 		}
 
 		@Test
@@ -211,7 +210,7 @@ class ContainerListingWriteReadTest {
 			// then
 			assertThat(actual.get("items").getValueType()).isEqualTo(jakarta.json.JsonValue.ValueType.ARRAY);
 			assertThat(actual.getJsonArray("items")).hasSize(1);
-			assertThat(actual.get("totalItems")).isEqualTo(Json.createValue(1));
+			assertThat(actual).containsEntry("totalItems", Json.createValue(1));
 		}
 
 		@Test
@@ -354,7 +353,7 @@ class ContainerListingWriteReadTest {
 			// then
 			assertThat(framed).isEqualTo(json(write(listing, RdfMediaTypes.APPLICATION_LWS_JSON_TYPE)));
 			assertThat(framed.getString("@context")).isEqualTo(LWS_CONTEXT);
-			assertThat(framed.get("totalItems")).isEqualTo(Json.createValue(2));
+			assertThat(framed).containsEntry("totalItems", Json.createValue(2));
 			assertThat(framed.getJsonArray("items")).hasSize(2);
 		}
 
@@ -370,7 +369,7 @@ class ContainerListingWriteReadTest {
 			assertThat(actual.getJsonArray("items")).containsExactly(json("""
 					{"id": "https://h/s/1/root/c/a", "type": "DataResource", "format": "text/plain",
 					 "size": 47, "modified": "2025-11-24T12:00:00Z"}"""));
-			assertThat(actual.get("totalItems")).isEqualTo(Json.createValue(1));
+			assertThat(actual).containsEntry("totalItems", Json.createValue(1));
 		}
 	}
 }

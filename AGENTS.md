@@ -25,7 +25,7 @@ The full rules are the [working agreement](https://github.com/thundr-be/hyperson
 
 ## Project Overview
 
-Hypersona RDF SDK — a Java 21 multi-module library for type-safe RDF data access using annotation-driven dynamic proxies, built on RDF4J with Titanium JSON-LD integration, plus a Quarkus REST integration layer.
+Hypersona RDF SDK — a Java 25 multi-module library for type-safe RDF data access using annotation-driven dynamic proxies, built on RDF4J with Titanium JSON-LD integration, plus a Quarkus REST integration layer.
 
 ## Modules
 
@@ -59,7 +59,7 @@ The root `build.gradle.kts` is orchestration-only (sonar plugin). Each module ha
 ./gradlew publish                        # Publish to GitHub Packages (requires GITHUB_ACTOR and GITHUB_TOKEN)
 ```
 
-CI runs on Java 25 (Temurin), but the compiler toolchain targets Java 21.
+CI runs on Java 25 (Temurin), and the compiler toolchain targets Java 25 too (`build.gradle.kts`), so consumers need Java 25.
 
 ### Dependency verification
 
