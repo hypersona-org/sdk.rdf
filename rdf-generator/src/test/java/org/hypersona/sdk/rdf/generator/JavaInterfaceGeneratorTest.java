@@ -73,6 +73,25 @@ class JavaInterfaceGeneratorTest {
         assertThat(content).contains("URI type()");
     }
 
+    @Test
+    void skipsTheExtendsClauseForAnUnknownParent(@TempDir Path tempDir) throws IOException {
+        var ttl = """
+                @prefix hsd: <https://hypersona.org/sdk/domain#> .
+                @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+                <urn:shape:Child> rdf:type hsd:Shape ;
+                    hsd:name "Child" ;
+                    hsd:extends <urn:shape:Missing> .
+                """;
+        var orphan = new OntologyParser().parse(
+                new java.io.ByteArrayInputStream(ttl.getBytes(StandardCharsets.UTF_8)), RDFFormat.TURTLE,
+                "https://example.org/");
+
+        generator.generate(orphan, tempDir);
+
+        var content = Files.readString(tempDir.resolve("com/example/domain/Child.java"), StandardCharsets.UTF_8);
+        assertThat(content).contains("public interface Child {").doesNotContain("extends");
+    }
+
     @Nested
     class ExtendedOntologyTests {
 
