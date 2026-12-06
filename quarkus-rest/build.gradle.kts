@@ -7,14 +7,6 @@ plugins {
 
 dependencies {
     implementation(project(":rdf"))
-
-    compileOnly(libs.lombok)
-    // Quarkus REST (RESTEasy Reactive)
-    compileOnly(libs.quarkus.rest)
-    annotationProcessor(libs.lombok)
-    testCompileOnly(libs.lombok)
-    testAnnotationProcessor(libs.lombok)
-
     // RDF4J Rio parsers/writers for additional formats (Turtle comes transitively from :rdf)
     implementation(libs.rdf4j.rio.nquads) {
         exclude(group = "com.fasterxml.jackson.core")
@@ -23,7 +15,14 @@ dependencies {
         exclude(group = "com.fasterxml.jackson.core")
     }
 
+    compileOnly(libs.lombok)
+    // Quarkus REST (RESTEasy Reactive)
+    compileOnly(libs.quarkus.rest)
+    annotationProcessor(libs.lombok)
+
     // Test dependencies
+    testCompileOnly(libs.lombok)
+    testAnnotationProcessor(libs.lombok)
     testImplementation(testFixtures(project(":rdf")))
     testImplementation(libs.quarkus.rest)
     testImplementation(libs.junit.jupiter.engine)
