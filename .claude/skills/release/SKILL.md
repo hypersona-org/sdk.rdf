@@ -6,26 +6,24 @@ Guide the user through the release process for this multi-module library. Releas
 2. release-please opens a **Release PR** that bumps `version.txt` and updates `CHANGELOG.md`
 3. Merging the Release PR triggers a tag + GitHub Release creation
 
-## Version bump rules (pre-1.0)
+## Version bump rules
 
-The `release-please-config.json` sets both `bump-minor-pre-major: true` and `bump-patch-for-minor-pre-major: true`, with `release-type: simple` (version held in `version.txt`). Net effect pre-1.0:
+`release-please-config.json` uses `release-type: simple` (version held in `version.txt`). The SDK is past 1.0 (4.x), so the pre-major caps in the config no longer apply:
 
 | Commit type | Version change |
 |-------------|---------------|
-| `feat` | `0.X.Y` → `0.X.(Y+1)` (patch — demoted by `bump-patch-for-minor-pre-major`) |
-| `fix` | `0.X.Y` → `0.X.(Y+1)` (patch) |
-| `feat!` / `BREAKING CHANGE` | `0.X.Y` → `0.(X+1).0` (minor — capped by `bump-minor-pre-major`) |
+| `feat` | minor |
+| `fix` | patch |
+| `feat!` / `BREAKING CHANGE` | major |
 | `chore`, `test`, `refactor`, `docs` | no bump |
-
-After the first stable `1.0.0`, these caps lift and `feat` resumes bumping minor, breaking changes bump major.
 
 ## Steps to cut a release
 
 1. Ensure all intended changes are merged to `main` with correct conventional commit messages
 2. Check the open Release PR on GitHub — confirm the version bump and changelog are correct
 3. If the changelog is missing entries, check that commits use the correct type prefix
-4. Approve and merge the Release PR
-5. The CI pipeline will create the tag and publish to GitHub Packages automatically
+4. Merging the Release PR publishes the packages, so Laurens decides and merges it. An agent never merges it, creates a tag or starts a publish: report the release PR and its version to him instead.
+5. After his merge, the CI pipeline creates the tag and publishes to GitHub Packages, and hypersona-app picks the version up in its own pull request
 
 ## Diagnosing a stuck release
 
