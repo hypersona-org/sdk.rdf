@@ -1,14 +1,12 @@
-Kick off implementation of a GitHub or Linear issue — gathers context, validates scope, and produces a dependency-aware implementation plan ready for `/implement`.
+Kick off implementation of a Linear issue — gathers context, validates scope, and produces a dependency-aware implementation plan ready for `/implement`.
 
 ## Input
 
-The argument is a GitHub issue number (e.g., `42`) or a Linear issue ID (e.g., `HYP-123`).
+The argument is a Linear issue ID (e.g., `THU-123`). Hypersona tracks work in Linear only, never in GitHub issues.
 
 ## Step 1: Fetch the issue
 
-Determine the source from the ID format:
-- **Numeric only** → GitHub: `gh issue view <id> --json title,body,labels,assignees`
-- **Contains letters/dash** → Linear: use the Linear MCP `get_issue` tool
+Use the Linear MCP `get_issue` tool, and `list_comments` for its discussion.
 
 Read the full issue description. If the issue is too thin to plan against — no acceptance criteria, no clear user story, or ambiguous scope — flag this to the user before continuing. Ask them to flesh out the issue or provide the missing context inline.
 

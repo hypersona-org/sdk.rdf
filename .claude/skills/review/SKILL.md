@@ -7,7 +7,7 @@ description: >
   and writes a structured Blocker / Major / Minor review to review.md.
 
   Use when asked to review a PR, audit changes, or run automated code review.
-  Also invoked automatically by the CI code-review workflow on every PR.
+  Run by a fresh reviewer session on one PR at one head SHA (working agreement in hypersona-app).
 ---
 
 # review
@@ -65,6 +65,10 @@ Split the review into 2-3 specialized passes that run as separate code-reviewer 
 - Hidden complexity (premature abstractions, half-finished implementations, dead branches)
 
 Each reviewer should be told to read the **diff plus the specific files touched** — not skim. Each emits its own short findings list (Blocker / Major / Minor) before you aggregate.
+
+## Step 2b: Docs check
+
+Every review checks that the docs match the change (Laurens, 3 Dec 2026). Search `AGENTS.md`, `README.md`, `docs/` in this repository and the hypersona-app engineering docs for every name, annotation, option, error code and number the PR changes. A page that still describes the old behaviour, or new public behaviour with no page, is a Blocker. List the pages you checked in the review.
 
 ## Step 3: Aggregate and write review.md
 
@@ -170,7 +174,7 @@ _All commit messages follow Conventional Commits._ (if applicable)
 
 ### Verdict
 
-**Approve ✅** / **Request Changes ❌**
+**PASS** / **FAIL** on `<head SHA>`
 
-[One sentence justifying the verdict.]
+[One sentence justifying the verdict. Post it as one GitHub review on that SHA; the verdict in the body is what counts, because reviews post from Laurens's account and show as comments.]
 ```
