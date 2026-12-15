@@ -61,6 +61,15 @@ tasks.jacocoTestReport {
     })
 }
 
+// The plugin is mostly covered by the functional tests, so the coverage rule
+// reads the same merged execution data as the report.
+tasks.jacocoTestCoverageVerification {
+    dependsOn(functionalTestTask)
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")) {
+        include("*.exec")
+    })
+}
+
 publishing {
     publications {
         // gradlePlugin auto-creates publications; add repository config

@@ -57,6 +57,9 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
                 ? getJsonSchemaDir().get().getAsFile().toPath()
                 : null;
 
+        var buildDir = getProject().getLayout().getBuildDirectory().get().getAsFile().toPath();
+        GeneratedOutputs.clearAll(buildDir, outputDir, contextDir, jsonSchemaDir);
+
         var options = RdfGeneratorOptions.builder(packageName)
                 .generateJsonLdContexts(generateContexts)
                 .generateSetters(getGenerateSetters().get())

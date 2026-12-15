@@ -194,6 +194,34 @@ class RdfGeneratorPluginFunctionalTest {
     }
 
     @Test
+    void aShapeRemovedFromTheOntologyLeavesNoGeneratedFile() throws IOException {
+        writeOntology();
+        writeBuildFile("""
+                plugins {
+                    id 'java'
+                    id 'org.hypersona.sdk.rdf-generator'
+                }
+                rdfGenerator {
+                    defaultPackage = 'com.example.domain'
+                }
+                """);
+        runner("generateRdfInterfaces").build();
+        var sources = projectDir.resolve("build/generated/sources/rdf/com/example/domain");
+        var contexts = projectDir.resolve("build/generated/resources/rdf");
+        assertThat(sources.resolve("Address.java")).exists();
+
+        var ontology = projectDir.resolve("src/main/ontology/shapes.ttl");
+        Files.writeString(ontology, Files.readString(ontology).replace("ex:AddressShape", "ex:GoneShape")
+                .replace("rdfs:label \"Address\"", "rdfs:label \"Place\""));
+        runner("generateRdfInterfaces").build();
+
+        assertThat(sources.resolve("Address.java")).doesNotExist();
+        assertThat(contexts.resolve("Address.context.jsonld")).doesNotExist();
+        assertThat(sources.resolve("Place.java")).exists();
+        assertThat(sources.resolve("Person.java")).exists();
+    }
+
+    @Test
     void contextsWrittenToOutputDirWhenContextDirUnset() throws IOException {
         writeOntology();
         writeBuildFile("""

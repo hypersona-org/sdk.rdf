@@ -41,6 +41,8 @@ Place ontology files (`.ttl`, `.nq`, `.jsonld`) in `src/main/ontology/`. Run:
 
 Generated Java sources, JSON-LD contexts, and JSON Schemas appear in the build directory and are automatically wired into the main source set.
 
+The task empties each output directory that lies inside the build directory before it writes, so a shape you remove from the ontology leaves no stale interface, context or schema behind. Only a strict subdirectory of the build directory is emptied, compared by real location so a symbolic link cannot lead outside it; the build directory itself and any directory outside it are never emptied. Give the task output directories of its own: anything else written there is removed.
+
 ### Programmatic Usage
 
 The canonical form takes an `RdfGeneratorOptions` record (use the builder for ergonomics):
@@ -392,7 +394,7 @@ The mappings follow these rules:
   ```
 
 - Nested-shape, `hsd:uri`, and `hsd:oneOf` properties map with `"@type": "@id"`.
-- The context also defines the type-scoped terms of every shape reached through `hsd:nodeShape` or `hsd:oneOf`, transitively. A Todo with an embedded `{"@type": "Checklist", "title": "Groceries"}` then keeps the checklist's properties with only the Todo context. A referenced shape without `hsd:targetClass` cannot be selected by `@type`, so its terms are not embedded.
+- The context also defines the type-scoped terms of every shape reached through `hsd:nodeShape` or `hsd:oneOf`, transitively. A Todo with an embedded `{"@type": "Checklist", "title": "Groceries"}` then keeps the checklist's properties with only the Todo context. A referenced shape without `hsd:targetClass` cannot be selected by `@type`, so its terms become a property-scoped `@context` on the `hsd:nodeShape` property that reaches it, and an untyped embedded node (an ODRL constraint, say) keeps its properties too. An untyped shape that nests itself gets its terms at the first level only. Typed shapes it nests are defined as above.
 
 A shape without `hsd:targetClass` falls back to a flat property-mapping context (no type scope).
 
