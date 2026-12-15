@@ -181,6 +181,62 @@ class JsonLdContextGeneratorTest {
         assertThat(tempDir.resolve("CollectionPrimaryValue.context.jsonld")).doesNotExist();
     }
 
+    @Test
+    void untypedNestedShapeTermsArePropertyScoped() throws IOException {
+        var constraint = scope(parse("/untyped-nested-ontology.ttl"), "Policy").getJsonObject("constraint");
+
+        assertThat(constraint.getString("@id")).isEqualTo("https://example.org/ontology#constraint");
+        assertThat(constraint.getString("@container")).isEqualTo("@set");
+        var terms = constraint.getJsonObject("@context");
+        assertThat(terms.getString("operand")).isEqualTo("https://example.org/ontology#operand");
+        assertThat(terms.getJsonObject("until")).isEqualTo(json("""
+                {"@id": "https://example.org/ontology#until", "@type": "xsd:dateTime"}"""));
+        assertThat(terms.getString("xsd")).isEqualTo("http://www.w3.org/2001/XMLSchema#");
+    }
+
+    @Test
+    void anUntypedShapeThatNestsItselfStopsAtTheSecondLevel() throws IOException {
+        var terms = scope(parse("/untyped-nested-ontology.ttl"), "Policy").getJsonObject("constraint")
+                .getJsonObject("@context");
+
+        var and = terms.getJsonObject("and");
+        assertThat(and.getString("@id")).isEqualTo("https://example.org/ontology#and");
+        assertThat(and).doesNotContainKey("@context");
+    }
+
+    @Test
+    void aTypedShapeReachedThroughAnUntypedOneKeepsItsTypeScopedTerms() throws IOException {
+        var context = context(parse("/untyped-nested-ontology.ttl"), "Policy");
+
+        assertThat(context).containsKey("Party");
+        assertThat(context.getJsonObject("Party").getJsonObject("@context").getString("name"))
+                .isEqualTo("https://example.org/ontology#name");
+    }
+
+    @Test
+    void anUntypedNestedNodeReadsBackWithItsTerms() throws Exception {
+        var context = context(parse("/untyped-nested-ontology.ttl"), "Policy");
+        var document = Json.createObjectBuilder()
+                .add("@context", context)
+                .add("@id", "https://example.org/p1")
+                .add("@type", "Policy")
+                .add("constraint", Json.createArrayBuilder().add(Json.createObjectBuilder()
+                        .add("operand", "client")
+                        .add("until", "2027-01-01T00:00:00Z")
+                        .add("party", Json.createObjectBuilder().add("@type", "Party").add("name", "Ada"))))
+                .build();
+
+        var model = new org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter(null).toRdf4jModel(document.toString());
+
+        assertThat(model.filter(null, Values.iri("https://example.org/ontology#operand"), Values.literal("client")))
+                .hasSize(1);
+        assertThat(model.filter(null, Values.iri("https://example.org/ontology#until"), null).objects())
+                .allSatisfy(until -> assertThat(((org.eclipse.rdf4j.model.Literal) until).getDatatype().stringValue())
+                        .isEqualTo("http://www.w3.org/2001/XMLSchema#dateTime"));
+        assertThat(model.filter(null, Values.iri("https://example.org/ontology#name"), Values.literal("Ada")))
+                .hasSize(1);
+    }
+
     private JsonObject context(ParsedOntology parsed, String shapeName) {
         var shape = parsed.shapes().stream()
                 .filter(s -> s.name().equals(shapeName))

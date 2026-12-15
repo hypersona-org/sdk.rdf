@@ -1,0 +1,57 @@
+@prefix hsd:  <https://hypersona.org/sdk/domain#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/ontology#> .
+
+# A typed Policy nests untyped Constraint nodes, which nest a typed Party and loop back to themselves.
+
+ex:PolicyShape a hsd:Shape ;
+    rdfs:label "Policy" ;
+    hsd:targetClass ex:Policy ;
+    hsd:property ex:PolicyShape_constraint .
+
+ex:PolicyShape_constraint a hsd:Property ;
+    rdfs:label "constraint" ;
+    hsd:path ex:constraint ;
+    hsd:nodeShape ex:ConstraintShape ;
+    hsd:maxCount -1 .
+
+ex:ConstraintShape a hsd:Shape ;
+    rdfs:label "Constraint" ;
+    hsd:property ex:ConstraintShape_operand, ex:ConstraintShape_until, ex:ConstraintShape_party,
+                 ex:ConstraintShape_and .
+
+ex:ConstraintShape_operand a hsd:Property ;
+    rdfs:label "operand" ;
+    hsd:path ex:operand ;
+    hsd:datatype xsd:string ;
+    hsd:maxCount 1 .
+
+ex:ConstraintShape_until a hsd:Property ;
+    rdfs:label "until" ;
+    hsd:path ex:until ;
+    hsd:datatype xsd:dateTime ;
+    hsd:maxCount 1 .
+
+ex:ConstraintShape_party a hsd:Property ;
+    rdfs:label "party" ;
+    hsd:path ex:party ;
+    hsd:nodeShape ex:PartyShape ;
+    hsd:maxCount 1 .
+
+ex:ConstraintShape_and a hsd:Property ;
+    rdfs:label "and" ;
+    hsd:path ex:and ;
+    hsd:nodeShape ex:ConstraintShape ;
+    hsd:maxCount -1 .
+
+ex:PartyShape a hsd:Shape ;
+    rdfs:label "Party" ;
+    hsd:targetClass ex:Party ;
+    hsd:property ex:PartyShape_name .
+
+ex:PartyShape_name a hsd:Property ;
+    rdfs:label "name" ;
+    hsd:path ex:name ;
+    hsd:datatype xsd:string ;
+    hsd:maxCount 1 .

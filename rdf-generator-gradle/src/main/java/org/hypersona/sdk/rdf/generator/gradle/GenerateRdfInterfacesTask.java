@@ -8,6 +8,11 @@ import org.hypersona.sdk.rdf.generator.RdfGenerator;
 import org.hypersona.sdk.rdf.generator.RdfGeneratorOptions;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 /**
  * Gradle task that runs the RDF generator: reads ontology files and produces
@@ -57,6 +62,13 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
                 ? getJsonSchemaDir().get().getAsFile().toPath()
                 : null;
 
+        var buildDir = getProject().getLayout().getBuildDirectory().get().getAsFile().toPath();
+        clearIfGenerated(outputDir, buildDir);
+        clearIfGenerated(contextDir, buildDir);
+        if (jsonSchemaDir != null) {
+            clearIfGenerated(jsonSchemaDir, buildDir);
+        }
+
         var options = RdfGeneratorOptions.builder(packageName)
                 .generateJsonLdContexts(generateContexts)
                 .generateSetters(getGenerateSetters().get())
@@ -67,5 +79,28 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
 
         getLogger().lifecycle("RDF Generator: generated {} interface(s) and {} enumeration(s) from {}",
                 model.shapes().size(), model.enumerations().size(), sourceDir);
+    }
+
+    /**
+     * Empties an output directory before generating, so a shape removed from the ontology leaves no interface,
+     * context or schema behind. Only a directory inside the build directory is cleared: one that points into the
+     * sources keeps its files.
+     */
+    static void clearIfGenerated(Path dir, Path buildDir) throws IOException {
+        var target = dir.toAbsolutePath().normalize();
+        if (!target.startsWith(buildDir.toAbsolutePath().normalize()) || !Files.isDirectory(target)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(target)) {
+            walk.sorted(Comparator.reverseOrder())
+                    .filter(path -> !path.equals(target))
+                    .forEach(path -> {
+                        try {
+                            Files.delete(path);
+                        } catch (IOException e) {
+                            throw new UncheckedIOException(e);
+                        }
+                    });
+        }
     }
 }
