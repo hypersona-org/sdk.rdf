@@ -41,7 +41,7 @@ Place ontology files (`.ttl`, `.nq`, `.jsonld`) in `src/main/ontology/`. Run:
 
 Generated Java sources, JSON-LD contexts, and JSON Schemas appear in the build directory and are automatically wired into the main source set.
 
-The task empties each output directory that lies inside the build directory before it writes, so a shape you remove from the ontology leaves no stale interface, context or schema behind. An output directory outside the build directory is never emptied.
+The task empties each output directory that lies inside the build directory before it writes, so a shape you remove from the ontology leaves no stale interface, context or schema behind. Only a strict subdirectory of the build directory is emptied, compared by real location so a symbolic link cannot lead outside it; the build directory itself and any directory outside it are never emptied. Give the task output directories of its own: anything else written there is removed.
 
 ### Programmatic Usage
 

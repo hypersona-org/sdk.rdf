@@ -179,7 +179,7 @@ Source root: `rdf-generator-gradle/src/main/java/org/hypersona/sdk/rdf/generator
 Gradle plugin (`org.hypersona.sdk.rdf-generator`) that exposes the code generator as a build task:
 - **RdfGeneratorPlugin** — registers the `rdfGenerator` extension and `generateRdfInterfaces` task
 - **RdfGeneratorExtension** — DSL for configuring ontology source dir, output dir, and package name
-- **GenerateRdfInterfacesTask** — Gradle task that invokes `RdfGenerator` with configured inputs/outputs. It empties each output directory that lies inside the build directory first, so a removed shape leaves no stale interface, context or schema
+- **GenerateRdfInterfacesTask** — Gradle task that invokes `RdfGenerator` with configured inputs/outputs. It empties each output directory that is a strict subdirectory of the build directory (compared by real path, so a symlink cannot lead outside) first, so a removed shape leaves no stale interface, context or schema; `GeneratedOutputs` holds the guard and `GeneratedOutputsTest` pins it
 
 ## Key Design Principles
 
