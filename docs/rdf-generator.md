@@ -165,12 +165,15 @@ Example:
 | `xsd:int` | `int` |
 | `xsd:dateTime` | `OffsetDateTime` |
 | `xsd:boolean` | `Boolean` |
+| `rdf:JSON` | `String` holding the JSON text; the `@Predicate` names `rdf:JSON`, so the setter writes an `rdf:JSON` literal |
 
 ### XSD datatype to JSON
 
 `LiteralDatatype` holds one row per literal datatype, and the JSON-LD context, the JSON Schema and `ShapeValidator` all read it. The guarantee is one rule: `ShapeValidator` accepts a literal only if framing it with native types against the generated context yields JSON that the generated schema accepts, in both bundlings. So data a write accepted can always be read back. The rule does not run the other way. Where the schema is looser than the validator, a client can send JSON the schema accepts and the validator rejects, which fails safe.
 
-The rows follow Titanium 1.7. With native types on, framing turns only `xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double` and `xsd:float` literals into JSON natives, and a term coerced to one of those types no longer compacts them. Every other datatype is coerced and travels as its lexical form in a JSON string. Titanium reads `true` and `false` as booleans ignoring case, but XSD already rejects other casings such as `TRUE`, so only the two lowercase labels reach it. It reads integers with `Long.parseLong` and doubles with `Double.parseDouble`, and throws on a label those cannot read or on a double that is not finite.
+The rows follow Titanium 1.7. With native types on, framing turns only `xsd:boolean`, `xsd:integer`, `xsd:int`, `xsd:long`, `xsd:double` and `xsd:float` literals into JSON natives, and a term coerced to one of those types no longer compacts them. Every other datatype is coerced and travels as its lexical form in a JSON string. Titanium reads `true` and `false` as booleans ignoring case, but XSD already rejects other casings such as `TRUE`, so only the two lowercase labels reach it. It reads integers with `Long.parseLong` and doubles with `Double.parseDouble`, and throws on a label those cannot read or on a double that is not finite. With native types on it also leaves an `rdf:JSON` literal a typed string; `RdfToJsonLdConverter` converts that literal with native types off, so a term typed `@json` frames it as the JSON it holds.
+
+A property of `rdf:JSON` holds one JSON value (JSON-LD 1.1 JSON literals), such as a JWK. Under a term typed `@json` a JSON array is one value, not a list, so declare such a property with `hsd:maxCount 1`.
 
 | Datatype | JSON when written | JSON when framed | Context coerces | JSON Schema | Literals the validator accepts |
 |----------|-------------------|------------------|-----------------|-------------|--------------------------------|
@@ -183,6 +186,7 @@ The rows follow Titanium 1.7. With native types on, framing turns only `xsd:bool
 | `xsd:decimal` | string | string | yes | `string` with a decimal `pattern` | `xsd:decimal` matching the pattern |
 | `xsd:nonNegativeInteger`, `xsd:positiveInteger`, `xsd:nonPositiveInteger`, `xsd:negativeInteger`, `xsd:unsignedLong`, `xsd:unsignedInt`, `xsd:unsignedShort`, `xsd:unsignedByte`, `xsd:short`, `xsd:byte` | integer or string | string | yes | `oneOf` an `integer` in the type's range and a `string` with a sign `pattern` | the declared type, matching the sign pattern |
 | `xsd:dateTime` | string | string | yes | `string` with `format: date-time` and an RFC 3339 `pattern` that excludes the `-00:00` offset | `xsd:dateTime` matching the pattern |
+| `rdf:JSON` | any JSON value | the same JSON value | yes, to `@json` | `{}` (any JSON) | `rdf:JSON` whose label is one JSON value |
 | any other datatype | string | string | yes | `string` | the declared type |
 
 The validator also checks that the label is a valid value of both the declared datatype and the literal's own datatype, so `"9000000000"^^xsd:long` fails a property declared `xsd:int` and `"5.0"^^xsd:integer` fails a property declared `xsd:double`. A literal that is valid XSD but cannot frame fails with `UNPARSEABLE` and a message that names the reason. The validator is stricter than XSD in these cases:

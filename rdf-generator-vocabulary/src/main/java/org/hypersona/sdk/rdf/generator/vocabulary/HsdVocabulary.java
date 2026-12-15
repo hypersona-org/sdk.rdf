@@ -124,4 +124,6 @@ public final class HsdVocabulary {
     public static final String XSD_DATE_TIME = XSD_NAMESPACE + "dateTime";
     public static final String XSD_BOOLEAN = XSD_NAMESPACE + "boolean";
     public static final String XSD_ANY_URI = XSD_NAMESPACE + "anyURI";
+    /** {@code rdf:JSON}: a JSON value as a literal (JSON-LD 1.1 {@code "@type": "@json"}). */
+    public static final String RDF_JSON = "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON";
 }

@@ -64,7 +64,7 @@ class DatatypeAgreementTest {
                     "dateTime", "date", "anyURI", "gYear", "time", "gYearMonth", "duration", "base64Binary",
                     "hexBinary", "gMonth", "gDay", "gMonthDay", "normalizedString", "token", "language",
                     "dateTimeStamp").map(name -> Values.iri(XSD_NS + name)),
-            Stream.of(RDF.LANGSTRING, RDF.HTML, Values.iri(EX + "Custom"))).toList();
+            Stream.of(RDF.LANGSTRING, RDF.HTML, RDF.JSON, Values.iri(EX + "Custom"))).toList();
 
     private static final Map<IRI, List<String>> STORED = stored();
 
@@ -111,7 +111,9 @@ class DatatypeAgreementTest {
                     "\"2026-11-05T10:00:00Z\"^^xsd:dateTime"),
             new Sample(XSD.DATE, List.of("\"2026-11-03\""), "\"2026-11-03\"^^xsd:date"),
             new Sample(XSD.ANYURI, List.of("\"https://example.org/x\""), "\"https://example.org/x\"^^xsd:anyURI"),
-            new Sample(XSD.GYEAR, List.of("\"2026\""), "\"2026\"^^xsd:gYear"));
+            new Sample(XSD.GYEAR, List.of("\"2026\""), "\"2026\"^^xsd:gYear"),
+            new Sample(RDF.JSON, List.of("{\"kty\": \"OKP\", \"x\": \"abc\"}", "[1, {\"a\": null}]", "\"text\"", "42",
+                    "true"), "\"{\\\"kty\\\":\\\"OKP\\\"}\"^^<http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON>"));
 
     static Stream<Arguments> samples() {
         return SAMPLES.stream().flatMap(sample -> KEYS.stream().map(key -> Arguments.of(sample, key)));
@@ -262,6 +264,7 @@ class DatatypeAgreementTest {
         stored.put(XSD.DATE, List.of("2026-11-03", "2026-11-03Z", "2026-02-30", "11/03/2026"));
         stored.put(XSD.ANYURI, List.of("https://example.org/x", "relative/path", "not a uri", ""));
         stored.put(XSD.GYEAR, List.of("2026", "-0001", "20260", "abcd"));
+        stored.put(RDF.JSON, List.of("{\"a\":1}", "[1,2]", "\"s\"", "42", "true", "null", "{\"a\":", "1 2", ""));
         stored.put(XSD.TIME, List.of("10:00:00", "10:00:00Z", "10:00:00.5+01:00", "25:00:00", "10:00"));
         stored.put(XSD.GYEARMONTH, List.of("2026-11", "2026-13", "2026"));
         stored.put(XSD.DURATION, List.of("P1Y2M3DT4H5M6S", "PT0S", "P", "1 day"));
