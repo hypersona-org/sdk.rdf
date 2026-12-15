@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.0](https://github.com/thundr-be/sdk.rdf/compare/v4.3.2...v4.4.0) (2026-12-15)
+
+
+### Features
+
+* **generator:** support JSON literals (rdf:JSON, "[@type](https://github.com/type)": "[@json](https://github.com/json)") ([#177](https://github.com/thundr-be/sdk.rdf/issues/177)) ([566e74d](https://github.com/thundr-be/sdk.rdf/commit/566e74dbf2da9d7f40455bb6c8db951e443bead0))
+
 ## [4.3.2](https://github.com/thundr-be/sdk.rdf/compare/v4.3.1...v4.3.2) (2026-12-15)
 
 
