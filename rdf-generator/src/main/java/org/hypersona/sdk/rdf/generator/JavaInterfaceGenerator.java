@@ -50,7 +50,9 @@ public class JavaInterfaceGenerator {
      * {@code datatype} on {@code @Predicate} to preserve round-trip fidelity when serializing.
      */
     private static final Set<String> XSD_NEEDS_EXPLICIT_DATATYPE = Set.of(
-            HsdVocabulary.XSD_NON_NEGATIVE_INTEGER
+            HsdVocabulary.XSD_NON_NEGATIVE_INTEGER,
+            // The JSON text is a Java String; the setter writes it as an rdf:JSON literal, not xsd:string.
+            HsdVocabulary.RDF_JSON
     );
 
     private final String packageName;

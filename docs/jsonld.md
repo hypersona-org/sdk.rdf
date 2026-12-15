@@ -55,6 +55,15 @@ stay value objects, so mint counts as `xsd:integer` literals (for an `@Rdf` sett
 is lossless for those datatypes. Keep the term free of `@type` coercion in the context so the compacted value stays
 a bare number.
 
+### JSON literals
+
+An `rdf:JSON` literal (JSON-LD 1.1 JSON literals) frames as the JSON it holds, with or without native types, so a
+term typed `"@type": "@json"` compacts it to a bare JSON value, such as `"publicKeyJwk": {"kty": "OKP", ...}`.
+Without such a term it stays `{"@value": {...}, "@type": "@json"}`. Converting back with `JsonLdToRdfConverter`
+gives the `rdf:JSON` literal again, in canonical JSON. For an `@Rdf` setter:
+`@Predicate(value = "...", datatype = "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON")` on a `String` holding the
+JSON text (the generator emits this for `hsd:datatype rdf:JSON`).
+
 Context URIs passed to `contextBuilder()` keep their insertion order (later contexts override earlier terms, and
 `@protected` terms are checked in that order). Framing still loads that array. The document `@context` is a string
 when one URI was added and an array when several were.

@@ -204,7 +204,8 @@ public class JsonLdContextGenerator {
             definition.put(TYPE, "@id");
         } else {
             prop.datatype().map(Values::iri).map(LiteralDatatype::of).filter(LiteralDatatype::coerced)
-                    .ifPresent(datatype -> definition.put(TYPE, compactXsd(datatype.iri().stringValue())));
+                    .ifPresent(datatype -> definition.put(TYPE, datatype.json() == LiteralDatatype.JsonForm.JSON
+                            ? "@json" : compactXsd(datatype.iri().stringValue())));
         }
         if (prop.isMultiValued()) {
             definition.put("@container", "@set");

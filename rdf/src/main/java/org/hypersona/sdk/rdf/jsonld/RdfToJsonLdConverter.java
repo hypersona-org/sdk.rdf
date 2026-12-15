@@ -154,7 +154,7 @@ public class RdfToJsonLdConverter {
     
     private JsonArray fromRdf(RdfDataset rdf) {
         try {
-          var quadsToJsonld = new LanguagePreservingQuadsToJsonld().useNativeTypes(useNativeTypes);
+          var quadsToJsonld = new JsonLd11QuadsToJsonld().useNativeTypes(useNativeTypes);
           QuadEmitter.create(quadsToJsonld).emit(rdf);
           return quadsToJsonld.toJsonLd();
         } catch (RdfConsumerException | JsonLdError e) {
@@ -198,15 +198,19 @@ public class RdfToJsonLdConverter {
     }
 
     /**
-     * Titanium 1.7.0 applies its native-types conversion to every literal with a datatype, and a
-     * language-tagged string arrives typed {@code rdf:langString}, so its {@code @language} is lost.
+     * Titanium 1.7.0 applies its native-types conversion to every literal with a datatype and only then looks for
+     * the JSON-LD 1.1 forms. With native types on, a language-tagged string arrives typed {@code rdf:langString}, so
+     * its {@code @language} is lost, and an {@code rdf:JSON} literal stays a string typed {@code rdf:JSON} instead of
+     * the JSON it holds ({@code "@type": "@json"}). Both are converted with native types off.
      */
-    private static final class LanguagePreservingQuadsToJsonld extends QuadsToJsonld {
+    private static final class JsonLd11QuadsToJsonld extends QuadsToJsonld {
+
+        private static final String RDF_JSON = "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON";
 
         @Override
         public RdfQuadConsumer quad(String subject, String predicate, String object, String datatype,
                                     String language, String direction, String graph) throws RdfConsumerException {
-            if (language == null || !useNativeTypes) {
+            if ((language == null && !RDF_JSON.equals(datatype)) || !useNativeTypes) {
                 return super.quad(subject, predicate, object, datatype, language, direction, graph);
             }
             useNativeTypes = false;

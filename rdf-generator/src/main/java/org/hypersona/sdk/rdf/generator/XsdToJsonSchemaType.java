@@ -25,6 +25,7 @@ final class XsdToJsonSchemaType {
             case NUMBER -> JsonSchema.builder().type("number").build();
             case LEXICAL -> lexical(datatype);
             case LEXICAL_INTEGER -> JsonSchema.oneOf(List.of(integer(datatype), lexical(datatype)));
+            case JSON -> JsonSchema.builder().build();
         };
     }
 

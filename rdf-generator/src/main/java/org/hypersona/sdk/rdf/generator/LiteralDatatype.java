@@ -51,7 +51,12 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
         /** The lexical form in a JSON string, coerced to the datatype. */
         LEXICAL(true),
         /** Written as a JSON integer or a lexical string, framed as the lexical string. Coerced. */
-        LEXICAL_INTEGER(true);
+        LEXICAL_INTEGER(true),
+        /**
+         * Any JSON value, held as an {@code rdf:JSON} literal (JSON-LD 1.1 {@code "@type": "@json"}). Coerced to
+         * {@code @json}.
+         */
+        JSON(true);
 
         private final boolean coerced;
 
@@ -92,7 +97,9 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
             lexicalInteger(XSD.UNSIGNED_BYTE, BigInteger.ZERO, BigInteger.valueOf(255), UNSIGNED),
             lexicalInteger(XSD.SHORT, BigInteger.valueOf(Short.MIN_VALUE), BigInteger.valueOf(Short.MAX_VALUE), SIGNED),
             lexicalInteger(XSD.BYTE, BigInteger.valueOf(Byte.MIN_VALUE), BigInteger.valueOf(Byte.MAX_VALUE), SIGNED),
-            lexical(XSD.DATETIME, RFC_3339, "date-time"));
+            lexical(XSD.DATETIME, RFC_3339, "date-time"),
+            new LiteralDatatype(RDF.JSON, JsonForm.JSON, Optional.empty(), Optional.empty(),
+                    Optional.empty(), Optional.empty(), Set.of(RDF.JSON)));
 
     /** Returns the row for {@code iri}, or a coerced string accepted only as a literal of exactly {@code iri}. */
     public static LiteralDatatype of(IRI iri) {
@@ -146,6 +153,8 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
             case LEXICAL, LEXICAL_INTEGER -> pattern.filter(regex -> !label.matches(regex))
                     .map(regex -> "The lexical form does not match " + regex + ", which the schema for " + iri
                             + " requires");
+            case JSON -> isJson(label) ? Optional.empty()
+                    : Optional.of("Not one JSON value, so JSON-LD cannot frame this " + stored.iri);
         };
     }
 
@@ -154,6 +163,16 @@ public record LiteralDatatype(IRI iri, JsonForm json, Optional<BigInteger> minim
             Long.parseLong(label);
             return true;
         } catch (NumberFormatException _) {
+            return false;
+        }
+    }
+
+    private static boolean isJson(String label) {
+        try (var parser = jakarta.json.Json.createParser(new java.io.StringReader(label))) {
+            parser.next();
+            parser.getValue();
+            return !parser.hasNext();
+        } catch (RuntimeException _) {
             return false;
         }
     }
