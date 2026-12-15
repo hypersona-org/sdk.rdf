@@ -195,6 +195,14 @@ class JsonLdContextGeneratorTest {
     }
 
     @Test
+    void anUntypedShapeWithoutPropertiesAddsNoScopedContext() throws IOException {
+        var marker = scope(parse("/untyped-nested-ontology.ttl"), "Policy").getJsonObject("marker");
+
+        assertThat(marker.getString("@id")).isEqualTo("https://example.org/ontology#marker");
+        assertThat(marker).doesNotContainKey("@context");
+    }
+
+    @Test
     void anUntypedShapeThatNestsItselfStopsAtTheSecondLevel() throws IOException {
         var terms = scope(parse("/untyped-nested-ontology.ttl"), "Policy").getJsonObject("constraint")
                 .getJsonObject("@context");

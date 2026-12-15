@@ -70,7 +70,7 @@ class GeneratedOutputsTest {
         var link = build.resolve("generated");
         try {
             Files.createSymbolicLink(link, project.resolve("outside"));
-        } catch (UnsupportedOperationException | IOException e) {
+        } catch (UnsupportedOperationException | IOException _) {
             assumeTrue(false, "symbolic links are not allowed here");
         }
 
@@ -86,7 +86,7 @@ class GeneratedOutputsTest {
         var linkedBuild = project.resolve("linked-build");
         try {
             Files.createSymbolicLink(linkedBuild, project.resolve("real-build"));
-        } catch (UnsupportedOperationException | IOException e) {
+        } catch (UnsupportedOperationException | IOException _) {
             assumeTrue(false, "symbolic links are not allowed here");
         }
 
@@ -94,6 +94,26 @@ class GeneratedOutputsTest {
 
         assertThat(file).doesNotExist();
         assertThat(real).isEmptyDirectory();
+    }
+
+    @Test
+    void keepsEverythingWhenTheBuildDirectoryIsMissing() throws IOException {
+        var out = Files.createDirectories(project.resolve("elsewhere/generated"));
+        var file = Files.writeString(out.resolve("Keep.java"), "keep");
+
+        GeneratedOutputs.clearIfGenerated(out, project.resolve("no-build"));
+
+        assertThat(file).exists();
+    }
+
+    @Test
+    void clearAllSkipsAnUnsetDirectory() throws IOException {
+        var out = Files.createDirectories(build.resolve("generated/sources/rdf"));
+        Files.writeString(out.resolve("Old.java"), "stale");
+
+        GeneratedOutputs.clearAll(build, out, out, null);
+
+        assertThat(out).isEmptyDirectory();
     }
 
     @Test

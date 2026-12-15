@@ -8,7 +8,6 @@ import org.hypersona.sdk.rdf.generator.RdfGenerator;
 import org.hypersona.sdk.rdf.generator.RdfGeneratorOptions;
 
 import java.io.IOException;
-import java.nio.file.Path;
 
 /**
  * Gradle task that runs the RDF generator: reads ontology files and produces
@@ -59,11 +58,7 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
                 : null;
 
         var buildDir = getProject().getLayout().getBuildDirectory().get().getAsFile().toPath();
-        GeneratedOutputs.clearIfGenerated(outputDir, buildDir);
-        GeneratedOutputs.clearIfGenerated(contextDir, buildDir);
-        if (jsonSchemaDir != null) {
-            GeneratedOutputs.clearIfGenerated(jsonSchemaDir, buildDir);
-        }
+        GeneratedOutputs.clearAll(buildDir, outputDir, contextDir, jsonSchemaDir);
 
         var options = RdfGeneratorOptions.builder(packageName)
                 .generateJsonLdContexts(generateContexts)
