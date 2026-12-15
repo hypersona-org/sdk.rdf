@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.2](https://github.com/thundr-be/sdk.rdf/compare/v4.3.1...v4.3.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **generator:** define untyped nested shapes' terms and clear stale generated files ([#175](https://github.com/thundr-be/sdk.rdf/issues/175)) ([0f57736](https://github.com/thundr-be/sdk.rdf/commit/0f57736e6fcac0168c912fe1073f2ba35ee0d666))
+
 ## [4.3.1](https://github.com/thundr-be/sdk.rdf/compare/v4.3.0...v4.3.1) (2026-12-02)
 
 
