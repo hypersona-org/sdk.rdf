@@ -50,16 +50,18 @@ class JsonLiteralGenerationTest {
                 .build()).generate(source, java, contexts, schemas);
 
         var context = Files.readString(contexts.resolve("Key.context.jsonld")).replaceAll("\\s", "");
-        assertThat(context).contains("\"publicKeyJwk\":{\"@id\":\"https://example.org/ontology#publicKeyJwk\","
-                + "\"@type\":\"@json\"}");
-        assertThat(context).doesNotContain("xsd");
+        assertThat(context)
+                .contains("\"publicKeyJwk\":{\"@id\":\"https://example.org/ontology#publicKeyJwk\","
+                        + "\"@type\":\"@json\"}")
+                .doesNotContain("xsd");
 
         var schema = Files.readString(schemas.resolve("Key.schema.json")).replaceAll("\\s", "");
         assertThat(schema).contains("\"publicKeyJwk\":{}");
 
         var binding = Files.readString(java.resolve("com/example/keys/Key.java"));
-        assertThat(binding).contains("String publicKeyJwk()");
-        assertThat(binding).contains("void setPublicKeyJwk(String publicKeyJwk)");
-        assertThat(binding).contains("datatype = \"http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON\"");
+        assertThat(binding)
+                .contains("String publicKeyJwk()")
+                .contains("void setPublicKeyJwk(String publicKeyJwk)")
+                .contains("datatype = \"http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON\"");
     }
 }
