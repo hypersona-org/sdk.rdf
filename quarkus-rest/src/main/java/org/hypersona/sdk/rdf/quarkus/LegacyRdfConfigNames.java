@@ -17,9 +17,8 @@ import java.util.Set;
  * this library reads it. An application that still sets the old names keeps working, with those warnings, until it
  * renames them.</p>
  *
- * @deprecated only for the old names; set {@code rdf.*} instead. Removed in the next major version.
+ * <p>Only for the old names: set {@code rdf.*} instead. The next major version drops this class.</p>
  */
-@Deprecated(since = "4.5.0", forRemoval = true)
 public class LegacyRdfConfigNames extends FallbackConfigSourceInterceptor {
 
     @Serial

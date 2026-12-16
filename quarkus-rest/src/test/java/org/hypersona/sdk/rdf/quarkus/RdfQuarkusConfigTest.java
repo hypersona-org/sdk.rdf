@@ -51,7 +51,6 @@ class RdfQuarkusConfigTest {
 	}
 
 	@Test
-	@SuppressWarnings("removal")
 	void shouldStillReadTheNamesBefore450WhereTheNewNameIsNotSet() {
 		// given
 		var properties = Map.of(
