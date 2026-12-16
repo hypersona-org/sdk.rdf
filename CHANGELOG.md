@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.0](https://github.com/thundr-be/sdk.rdf/compare/v4.4.0...v4.5.0) (2026-12-16)
+
+
+### Features
+
+* **quarkus:** read configuration under rdf.* with a fallback for quarkus.rdf.* ([#179](https://github.com/thundr-be/sdk.rdf/issues/179)) ([b928b9a](https://github.com/thundr-be/sdk.rdf/commit/b928b9a8917f765b5be0089751bb1c5097be6fd6))
+
 ## [4.4.0](https://github.com/thundr-be/sdk.rdf/compare/v4.3.2...v4.4.0) (2026-12-15)
 
 
