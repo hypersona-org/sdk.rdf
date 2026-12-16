@@ -104,7 +104,7 @@ var loader = ResourceDocumentLoader.fromClasspath("contexts", Map.of(
 ```
 
 Unmapped URIs fail with `LOADING_DOCUMENT_FAILED`; nothing is fetched over the network. In a Quarkus application
-with `rdf-quarkus`, configure the same mapping with `quarkus.rdf.json-ld-contexts` instead (see
+with `rdf-quarkus`, configure the same mapping with `rdf.json-ld-contexts` instead (see
 [Quarkus REST Integration](quarkus-rest.md#bundled-json-ld-contexts)).
 
 ### WhitelistDocumentLoader

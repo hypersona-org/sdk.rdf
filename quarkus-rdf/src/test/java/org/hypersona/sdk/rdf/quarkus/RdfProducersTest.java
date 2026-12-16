@@ -118,7 +118,7 @@ class RdfProducersTest {
             // when / then
             assertThatThrownBy(() -> producers.jsonLdToRdfConverter(broken))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("quarkus.rdf.json-ld-contexts")
+                    .hasMessageContaining("rdf.json-ld-contexts")
                     .hasMessageContaining("contexts/missing.jsonld")
                     .hasMessageContaining(LWS_CONTEXT);
         }
@@ -132,7 +132,7 @@ class RdfProducersTest {
         // when / then
         assertThatThrownBy(() -> producers.rdfToJsonLdConverter(broken))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("quarkus.rdf.json-ld-contexts")
+                .hasMessageContaining("rdf.json-ld-contexts")
                 .hasMessageContaining("contexts/malformed.jsonld")
                 .hasMessageContaining(LWS_CONTEXT)
                 .hasCauseInstanceOf(com.apicatalog.jsonld.JsonLdError.class);

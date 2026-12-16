@@ -14,7 +14,7 @@ import java.util.Optional;
  *
  * <p>{@link RdfMessageBodyWriter} consults it for JSON-LD media types only. When it returns a frame, the model is
  * framed with {@link RdfToJsonLdConverter#convert(org.eclipse.rdf4j.model.Model, JsonStructure)} (native types still
- * follow {@code quarkus.rdf.json-ld-native-types}); when it returns {@link Optional#empty()}, the generated frame is
+ * follow {@code rdf.json-ld-native-types}); when it returns {@link Optional#empty()}, the generated frame is
  * used as before.</p>
  */
 public interface JsonLdFrameResolver {

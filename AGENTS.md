@@ -35,7 +35,7 @@ Hypersona RDF SDK — a Java 25 multi-module library for type-safe RDF data acce
 |--------|------|----------|-------------|
 | `rdf` | `rdf/` | `org.hypersona.sdk:rdf` | Core library — proxy binding, builder API, JSON-LD conversion |
 | `quarkus-rest` | `quarkus-rest/` | `org.hypersona.sdk:rdf-quarkus-rest` | Quarkus REST — `MessageBodyReader`/`Writer` for `@Rdf` proxies |
-| `quarkus-rdf` | `quarkus-rdf/` | `org.hypersona.sdk:rdf-quarkus` | CDI producers wiring the converters and `RdfBodyHandler` from `quarkus.rdf.*` config |
+| `quarkus-rdf` | `quarkus-rdf/` | `org.hypersona.sdk:rdf-quarkus` | CDI producers wiring the converters and `RdfBodyHandler` from `rdf.*` config (`quarkus.rdf.*` before 4.5.0, still read) |
 | `rdf-bom` | `rdf-bom/` | `org.hypersona.sdk:rdf-bom` | BOM aligning the published SDK artifacts |
 | `rdf-generator-vocabulary` | `rdf-generator-vocabulary/` | `org.hypersona.sdk:rdf-generator-vocabulary` | `HsdVocabulary` constants for the `hsd:` ontology namespace |
 | `rdf-generator` | `rdf-generator/` | `org.hypersona.sdk:rdf-generator` | Code generator — transforms RDF ontologies into `@Rdf` Java interfaces, JSON-LD contexts, and JSON Schemas |
@@ -123,9 +123,9 @@ Source root: `quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/`
 JAX-RS integration for using `@Rdf` proxies as request/response body types:
 - **RdfMessageBodyReader** — deserializes RDF content (Turtle, NQuads, RDF/XML, JSON-LD) into `@Rdf` proxy instances
 - **RdfMessageBodyWriter** — serializes `@Rdf` proxies into RDF content; uses `@JsonLdContext` annotation for JSON-LD context, overridable via `JsonLdContextResolver` CDI bean; JSON-LD frame overridable via `JsonLdFrameResolver`
-- **RdfBodyHandler** — core parsing/writing utility dispatching to RDF4J Rio or `JsonLdToRdfConverter`/`RdfToJsonLdConverter`; a `writeModel(..., nativeTypes)` overload forces native JSON types (used by the writer for `quarkus.rdf.json-ld-native-types`)
+- **RdfBodyHandler** — core parsing/writing utility dispatching to RDF4J Rio or `JsonLdToRdfConverter`/`RdfToJsonLdConverter`; a `writeModel(..., nativeTypes)` overload forces native JSON types (used by the writer for `rdf.json-ld-native-types`)
 - **RdfMediaTypes** — media type constants: `TEXT_TURTLE`, `APPLICATION_N_QUADS`, `APPLICATION_RDF_XML`, `APPLICATION_LD_JSON`; `KNOWN_TYPES` set for all four. `APPLICATION_LWS_JSON` (`application/lws+json`) is deliberately not in `KNOWN_TYPES`: it is JSON-LD only when listed as an alias. JSON-LD detection uses `type/subtype` only, so parameters (e.g. `profile`) are ignored
-- **RdfQuarkusConfig** — `@ConfigMapping(prefix = "quarkus.rdf")`: `jsonLdAliases()` (`Optional<List<String>>`, extra media types treated as JSON-LD, e.g. `application/lws+json`); `jsonLdNativeTypes()` (`json-ld-native-types`, default `false`: the writer emits `xsd:integer`/`xsd:double`/`xsd:boolean` as JSON natives); `jsonLdContexts()` (`json-ld-contexts."<url>"=<classpath resource>`, resolved by the `quarkus-rdf` producers)
+- **RdfQuarkusConfig** — `@ConfigMapping(prefix = "rdf")` (was `quarkus.rdf` before 4.5.0; `LegacyRdfConfigNames`, a SmallRye fallback interceptor, still reads the old names where a new one is not set): `jsonLdAliases()` (`Optional<List<String>>`, extra media types treated as JSON-LD, e.g. `application/lws+json`); `jsonLdNativeTypes()` (`json-ld-native-types`, default `false`: the writer emits `xsd:integer`/`xsd:double`/`xsd:boolean` as JSON natives); `jsonLdContexts()` (`json-ld-contexts."<url>"=<classpath resource>`, resolved by the `quarkus-rdf` producers)
 - **JsonLdContextResolver** — CDI interface to override `@JsonLdContext` annotation at runtime
 - **JsonLdFrameResolver** — optional CDI hook `Optional<JsonStructure> resolveFrame(Class<?> rdfType, ModelWithId model, RdfToJsonLdConverter.Context context)`; consulted for JSON-LD media types only. A returned frame replaces the generated one (`RdfToJsonLdConverter.convert(model, frame)`, native types still honoured); empty keeps the generated frame. Used to default absent properties, e.g. LWS `"items": {"@default": []}` (an empty array survives compaction only for `@set`/`@list` terms)
 
@@ -133,7 +133,7 @@ JAX-RS integration for using `@Rdf` proxies as request/response body types:
 
 Source root: `quarkus-rdf/src/main/java/org/hypersona/sdk/rdf/quarkus/`
 
-- **RdfProducers** — `@DefaultBean` producers for `JsonLdToRdfConverter`, `RdfToJsonLdConverter` and `RdfBodyHandler`. Both converters get a classpath-only document loader (`ResourceDocumentLoader` → `VerboseErrorDocumentLoader` → `CachingDocumentLoader`) built from `quarkus.rdf.json-ld-contexts`; unmapped URLs fail, missing or malformed (non-JSON) resources fail at startup, and no network fetch ever happens (no mapping = no context loading). `RdfToJsonLdConverter` gets `quarkus.rdf.json-ld-native-types`
+- **RdfProducers** — `@DefaultBean` producers for `JsonLdToRdfConverter`, `RdfToJsonLdConverter` and `RdfBodyHandler`. Both converters get a classpath-only document loader (`ResourceDocumentLoader` → `VerboseErrorDocumentLoader` → `CachingDocumentLoader`) built from `rdf.json-ld-contexts`; unmapped URLs fail, missing or malformed (non-JSON) resources fail at startup, and no network fetch ever happens (no mapping = no context loading). `RdfToJsonLdConverter` gets `rdf.json-ld-native-types`
 - **ContainerListingWriteReadTest** — end-to-end regression for the LWS container listing use case (nested items, `@set`, native numbers, short type terms, alias media types, Turtle/N-Quads, read-back, empty container via `JsonLdFrameResolver`)
 
 ### Generator vocabulary module (`rdf-generator-vocabulary/`)
