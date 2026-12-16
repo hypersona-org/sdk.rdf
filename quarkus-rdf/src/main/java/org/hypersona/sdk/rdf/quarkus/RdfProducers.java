@@ -23,9 +23,9 @@ import java.util.Map;
  * these beans auto-wired — no manual construction or subclassing needed.
  *
  * <p>Both converters resolve JSON-LD contexts only from the classpath documents configured in
- * {@code quarkus.rdf.json-ld-contexts} (URL → classpath resource); any other context URL fails to load and nothing
+ * {@code rdf.json-ld-contexts} (URL → classpath resource); any other context URL fails to load and nothing
  * is fetched over the network. Without that configuration no context can be loaded at all, as before.
- * {@code quarkus.rdf.json-ld-native-types} sets the native-types flag of the produced {@link RdfToJsonLdConverter}.</p>
+ * {@code rdf.json-ld-native-types} sets the native-types flag of the produced {@link RdfToJsonLdConverter}.</p>
  *
  * <p>All producers are {@link DefaultBean}s: an application that needs a different document loader can produce its
  * own {@link JsonLdToRdfConverter}, {@link RdfToJsonLdConverter} or {@link RdfBodyHandler} and it replaces these.</p>
@@ -33,7 +33,7 @@ import java.util.Map;
 @ApplicationScoped
 public class RdfProducers {
 
-    static final String CONTEXTS_KEY = "quarkus.rdf.json-ld-contexts";
+    static final String CONTEXTS_KEY = RdfQuarkusConfig.PREFIX + ".json-ld-contexts";
 
     @Produces
     @DefaultBean
@@ -78,7 +78,7 @@ public class RdfProducers {
     }
 
     /**
-     * Builds a classpath-only document loader from {@code quarkus.rdf.json-ld-contexts}, or {@code null} (no context
+     * Builds a classpath-only document loader from {@code rdf.json-ld-contexts}, or {@code null} (no context
      * loading) when nothing is configured. Fails fast when a configured resource is missing from the classpath or is
      * not a JSON document.
      */

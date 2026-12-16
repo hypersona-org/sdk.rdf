@@ -109,12 +109,16 @@ When deserializing, the reader must determine which subject in the parsed model 
 
 When serializing to JSON-LD, the output is automatically framed using `RdfToJsonLdConverter`. The converter creates a JSON-LD frame based on the root subject and the context URIs (from `@JsonLdContext` or the CDI resolver), producing a compact, human-readable JSON-LD document rather than raw expanded form.
 
+## Configuration names
+
+Every setting of the Quarkus integration starts with `rdf.`. Before 4.5.0 the names started with `quarkus.rdf.`, which Quarkus keeps for its own extensions: it logged each one as an unrecognized key at every start, although this library read it. The old names are still read where the new name is not set, and still give those warnings, so rename them. The old names go in the next major version.
+
 ## JSON-LD Media Type Aliases
 
 Some APIs use vendor media types (e.g. `application/lws+json`, `application/json`) that carry JSON-LD content but do not advertise `application/ld+json`. Configure aliases in `application.properties` so the reader and writer treat them as JSON-LD:
 
 ```properties
-quarkus.rdf.json-ld-aliases=application/lws+json,application/json
+rdf.json-ld-aliases=application/lws+json,application/json
 ```
 
 When a client sends `Content-Type: application/lws+json` the body is parsed as JSON-LD. When a client sends `Accept: application/lws+json` the response is serialised as JSON-LD and the `Content-Type` header on the wire reflects the negotiated type — the endpoint does not need a `byte[]` workaround.
@@ -129,7 +133,7 @@ public Person get(@PathParam("id") String id) { ... }
 ```
 
 `RdfMediaTypes.APPLICATION_LWS_JSON` (`application/lws+json`) names the W3C Linked Web Storage type. Like any vendor
-type it is JSON-LD only once it is listed in `quarkus.rdf.json-ld-aliases`.
+type it is JSON-LD only once it is listed in `rdf.json-ld-aliases`.
 
 The writer decides "JSON-LD or not" from `type/subtype` alone, so parameters do not matter:
 `application/ld+json; profile="https://www.w3.org/ns/lws/v1"` is written as JSON-LD. The `Content-Type` on the wire is
@@ -143,7 +147,7 @@ JSON-LD output keeps typed literals as value objects by default (`{"@value": "47
 native JSON types to write `xsd:integer`, `xsd:double` and `xsd:boolean` literals as JSON numbers and booleans:
 
 ```properties
-quarkus.rdf.json-ld-native-types=true
+rdf.json-ld-native-types=true
 ```
 
 Only those three datatypes are converted (as JSON-LD specifies), so mint counts as `xsd:integer` literals. On an
@@ -206,7 +210,7 @@ public interface JsonLdFrameResolver {
   `@context` to compact with it. Put `context.documentContext()` there when the document should carry the
   profile IRIs. One declared IRI is a string. Several are an array.
 - When it returns a frame, the model is framed with `RdfToJsonLdConverter.convert(model, frame)`. Native types still
-  follow `quarkus.rdf.json-ld-native-types`. Returning `Optional.empty()` keeps the generated frame.
+  follow `rdf.json-ld-native-types`. Returning `Optional.empty()` keeps the generated frame.
 - Frame `@default` values are compacted like any value: an empty array survives only for a term with
   `"@container": "@set"` (or `@list`).
 
@@ -217,8 +221,8 @@ types (or incoming documents) use to a JSON-LD document on the classpath; the re
 through this mapping:
 
 ```properties
-quarkus.rdf.json-ld-contexts."https\://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
-quarkus.rdf.json-ld-contexts."https\://www.w3.org/ns/cid/v1"=contexts/cid-v1.jsonld
+rdf.json-ld-contexts."https\://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
+rdf.json-ld-contexts."https\://www.w3.org/ns/cid/v1"=contexts/cid-v1.jsonld
 ```
 
 In `application.properties` the `:` inside a quoted key must be escaped (`https\://`); otherwise the
@@ -241,9 +245,9 @@ A [Linked Web Storage](https://www.w3.org/TR/lws10-core/) container listing (§8
 `application/ld+json`, `application/json`, Turtle and N-Quads:
 
 ```properties
-quarkus.rdf.json-ld-aliases=application/lws+json,application/json
-quarkus.rdf.json-ld-native-types=true
-quarkus.rdf.json-ld-contexts."https\://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
+rdf.json-ld-aliases=application/lws+json,application/json
+rdf.json-ld-native-types=true
+rdf.json-ld-contexts."https\://www.w3.org/ns/lws/v1"=contexts/lws-v1.jsonld
 ```
 
 ```java
@@ -329,7 +333,7 @@ and non-empty listings are identical to the generated-frame output above. See
 | [`RdfMessageBodyWriter`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMessageBodyWriter.java) | JAX-RS `MessageBodyWriter` — serializes `@Rdf` proxies into RDF content |
 | [`RdfBodyHandler`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyHandler.java) | Core utility for format-agnostic RDF parsing and writing |
 | [`RdfMediaTypes`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfMediaTypes.java) | Media type constants, `MediaType` instances, and format conversion for all supported RDF formats |
-| [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `quarkus.rdf.json-ld-aliases`, `quarkus.rdf.json-ld-native-types` and `quarkus.rdf.json-ld-contexts` |
+| [`RdfQuarkusConfig`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfQuarkusConfig.java) | `@ConfigMapping(prefix = "quarkus.rdf")` — exposes `rdf.json-ld-aliases`, `rdf.json-ld-native-types` and `rdf.json-ld-contexts` |
 | [`JsonLdContextResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdContextResolver.java) | CDI interface for overriding `@JsonLdContext` annotation at runtime |
 | [`JsonLdFrameResolver`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/JsonLdFrameResolver.java) | Optional CDI hook supplying a custom JSON-LD frame per `@Rdf` type |
 | [`RdfBodyException`](../quarkus-rest/src/main/java/org/hypersona/sdk/rdf/quarkus/RdfBodyException.java) | Runtime exception thrown when RDF parsing or writing fails |
