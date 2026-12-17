@@ -129,8 +129,8 @@ class AnyValueGenerationTest {
                     .asJsonObject();
 
             assertThat(model.filter(null, operand, null)).as(form).hasSize(1);
-            assertThat(framed.get("rightOperand")).as(form)
-                    .isEqualTo(Json.createReader(new StringReader(form)).readValue());
+            assertThat(framed).as(form)
+                    .containsEntry("rightOperand", Json.createReader(new StringReader(form)).readValue());
         }
     }
 
