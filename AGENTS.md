@@ -92,6 +92,7 @@ Annotation-driven proxy binding using `java.lang.reflect.Proxy`. Interfaces anno
 - **Annotations**: `@Rdf`, `@Id`, `@Predicate(iri)`, `@Type(iri)`, `@RdfProxy`, `@JsonLdContext(uris)`, `@RdfEnum(baseIri)`, `@RdfValue(iri)`
 - **Enum support**: enums annotated with `@RdfEnum` map constants to RDF IRIs by appending the constant name to a base namespace; individual constants can use `@RdfValue` to override. Resolved by `EnumRdfValueResolver` (bidirectional mapping with caching)
 - **IRI/URI return types**: proxy getter methods annotated with `@Predicate` can return `IRI` (RDF4J) or `java.net.URI` directly, as well as `List<IRI>` and `List<URI>`
+- **Any value**: a getter can return RDF4J `Value` (`Optional<Value>`, `List<Value>`) for a property that holds an IRI or a literal of any datatype; the setter takes a `Value` and writes it unchanged
 - **InvocationHandlerUtils** — extracted utility for typed value extraction from RDF quads: `getString`, `getInt`, `getIri`, `getUri`, `getEnum`, and their list variants
 - Setter methods on `@Rdf` interfaces use the same `@Predicate` annotation, `void` return, one parameter
 
@@ -165,7 +166,7 @@ Code generation pipeline that reads RDF ontology files and produces Java interfa
 `@Rdf` proxy interfaces for reading `hsd:` ontology resources:
 - **HsdNamed** — common base with name resolution: `hsd:name` → `rdfs:label` → IRI local-name fallback
 - **HsdShape** — shape with properties, target class, inheritance (`hsd:extends`), JSON-LD contexts, and `icon()` (`hsd:icon`, the name of an icon; parse model only, the generators do not project it)
-- **HsdPropertyDef** — property with path IRI, datatype, cardinality (`minCount`/`maxCount`), URI/enumeration/nested-shape/union flags (`isUnion()` reflects `hsd:oneOf`)
+- **HsdPropertyDef** — property with path IRI, datatype, cardinality (`minCount`/`maxCount`), URI/enumeration/nested-shape/union flags (`isUnion()` reflects `hsd:oneOf`) and `isAnyValue()` (`hsd:anyValue true`: any RDF value, generated as RDF4J `Value`, no coercion in the context, open schema, any term valid; wins over `hsd:datatype` and `hsd:uri`)
 - **HsdEnumeration** — enumeration with members and base IRI
 - **HsdMember** — enumeration member
 - **HsdPackage** — extends `HsdNamed`; package with `slug()`, `version()`, `contains()` (list of contained resource IRIs), `dependsOn()` (list of dependency package IRIs), `owner()` and `icon()` (`hsd:icon`). Parse-model only — no Java interface, JSON-LD context, or JSON Schema is emitted for packages

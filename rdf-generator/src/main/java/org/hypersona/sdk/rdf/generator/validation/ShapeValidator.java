@@ -171,6 +171,9 @@ public final class ShapeValidator {
 
     private static ValueKind kind(HsdPropertyDef property, Map<String, HsdShape> shapes,
                                   Map<String, HsdEnumeration> enumerations) {
+        if (property.isAnyValue()) {
+            return new ValueKind.Unconstrained();
+        }
         if (property.isUnion()) {
             var members = property.oneOfRefs().stream().filter(shapes::containsKey).toList();
             return members.isEmpty() ? new ValueKind.AnyIri() : new ValueKind.OneOf(members);

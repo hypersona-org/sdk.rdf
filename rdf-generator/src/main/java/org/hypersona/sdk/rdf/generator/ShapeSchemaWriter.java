@@ -133,6 +133,10 @@ final class ShapeSchemaWriter {
 
     private JsonSchema resolveBody(HsdShape shape, HsdPropertyDef prop,
                                    JsonSchemaGenerator.GenerationContext ctx) {
+        if (prop.isAnyValue()) {
+            return JsonSchema.empty();
+        }
+
         if (prop.isUnion()) {
             var unionName = ctx.unionPlan().unionNameFor(shape, prop);
             if (unionName == null) {

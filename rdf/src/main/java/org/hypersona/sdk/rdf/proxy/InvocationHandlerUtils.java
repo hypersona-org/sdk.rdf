@@ -2,6 +2,7 @@ package org.hypersona.sdk.rdf.proxy;
 
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Resource;
+import org.eclipse.rdf4j.model.Value;
 
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -80,6 +81,16 @@ class InvocationHandlerUtils {
     static List<IRI> getIris(RdfProxy proxy, String predicate) {
         return query(proxy, predicate)
                 .map(q -> asIri(q, predicate))
+                .toList();
+    }
+
+    static Value getValue(RdfProxy proxy, String predicate) {
+        return getQuadValue(proxy, predicate, Quad::getObject);
+    }
+
+    static List<Value> getValues(RdfProxy proxy, String predicate) {
+        return query(proxy, predicate)
+                .map(Quad::getObject)
                 .toList();
     }
 

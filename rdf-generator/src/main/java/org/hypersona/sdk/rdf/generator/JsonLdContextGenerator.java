@@ -195,18 +195,10 @@ public class JsonLdContextGenerator {
                            Optional<Map<String, Object>> untyped) {
         var definition = new LinkedHashMap<String, Object>();
         definition.put("@id", path);
-        var enumeration = prop.isUnion() || prop.isUri()
+        var enumeration = prop.isUnion() || prop.isUri() || prop.isAnyValue()
                 ? Optional.<HsdEnumeration>empty()
                 : prop.enumerationRef().map(enumerations::get);
-        if (enumeration.isPresent()) {
-            definition.put(TYPE, "@vocab");
-        } else if (prop.isUnion() || prop.isUri() || prop.isEnumeration() || prop.isNestedShape()) {
-            definition.put(TYPE, "@id");
-        } else {
-            prop.datatype().map(Values::iri).map(LiteralDatatype::of).filter(LiteralDatatype::coerced)
-                    .ifPresent(datatype -> definition.put(TYPE, datatype.json() == LiteralDatatype.JsonForm.JSON
-                            ? "@json" : compactXsd(datatype.iri().stringValue())));
-        }
+        coercion(prop, enumeration.isPresent()).ifPresent(type -> definition.put(TYPE, type));
         if (prop.isMultiValued()) {
             definition.put("@container", "@set");
         }
@@ -217,6 +209,25 @@ public class JsonLdContextGenerator {
         });
         untyped.ifPresent(terms -> definition.put(CONTEXT, terms));
         return definition.size() == 1 ? path : definition;
+    }
+
+    /**
+     * The {@code @type} of a term. A property that takes any RDF value has none: a string stays a string, an IRI
+     * frames as a node object and any other literal as a value object that names its datatype.
+     */
+    private static Optional<String> coercion(HsdPropertyDef prop, boolean enumerated) {
+        if (prop.isAnyValue()) {
+            return Optional.empty();
+        }
+        if (enumerated) {
+            return Optional.of("@vocab");
+        }
+        if (prop.isUnion() || prop.isUri() || prop.isEnumeration() || prop.isNestedShape()) {
+            return Optional.of("@id");
+        }
+        return prop.datatype().map(Values::iri).map(LiteralDatatype::of).filter(LiteralDatatype::coerced)
+                .map(datatype -> datatype.json() == LiteralDatatype.JsonForm.JSON
+                        ? "@json" : compactXsd(datatype.iri().stringValue()));
     }
 
     private static String compactXsd(String datatype) {
