@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.0](https://github.com/thundr-be/sdk.rdf/compare/v4.5.0...v4.6.0) (2026-12-17)
+
+
+### Features
+
+* **generator:** let a property hold any RDF value (hsd:anyValue) ([#181](https://github.com/thundr-be/sdk.rdf/issues/181)) ([3b2b0ce](https://github.com/thundr-be/sdk.rdf/commit/3b2b0cee4d2700d42cb67602b822a7ea3ade3a69))
+
 ## [4.5.0](https://github.com/thundr-be/sdk.rdf/compare/v4.4.0...v4.5.0) (2026-12-16)
 
 
