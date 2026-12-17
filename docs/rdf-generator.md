@@ -101,6 +101,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:nodeShape` | Reference to another `hsd:Shape` (nested object) |
 | `hsd:enumeration` | Reference to an `hsd:Enumeration` |
 | `hsd:uri` | Marks the property as an external URI reference |
+| `hsd:anyValue` | Marks the property as holding any RDF value, an IRI or a literal of any datatype (see [Any-value properties](#any-value-properties-hsdanyvalue)) |
 | `hsd:oneOf` | List of shape IRIs forming a polymorphic range — generates a sealed interface (see [Polymorphic Properties](#polymorphic-properties-hsdoneof)) |
 | `hsd:minCount` | Minimum cardinality (0 = optional, 1+ = required) |
 | `hsd:maxCount` | Maximum cardinality (1 = single, -1 = unbounded) |
@@ -219,6 +220,27 @@ The schema is looser than the validator in these cases. The schema accepts the J
 | `hsd:enumeration <Enum>` | Generated enum type (e.g. `Status`) — annotated with `@RdfEnum` |
 | `hsd:nodeShape <Shape>` | Generated interface type (e.g. `Address`) |
 | `hsd:oneOf (<ShapeA> <ShapeB> ...)` | Generated synthetic sealed interface (e.g. `CollectionItemsValue`) permitting each referenced shape |
+| `hsd:anyValue true` | `org.eclipse.rdf4j.model.Value` |
+
+### Any-value properties (`hsd:anyValue`)
+
+Some vocabularies let one property hold a string in one document, an IRI in the next and a typed literal in a third. The ODRL `rightOperand` is one: `"todo"`, `{"@id": "https://example.org/shapes#Todo"}` and `{"@value": "2027-01-01T00:00:00Z", "@type": "xsd:dateTime"}` are all valid. Mark such a property `hsd:anyValue true`:
+
+```turtle
+ex:ConstraintShape_rightOperand a hsd:Property ;
+    rdfs:label "rightOperand" ;
+    hsd:path odrl:rightOperand ;
+    hsd:anyValue true ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 .
+```
+
+- The Java binding is typed RDF4J `Value` (`Optional<Value>`, `List<Value>` by cardinality). The getter returns the term as it is in the model. The setter writes the term unchanged: build it with `Values.literal(...)` or `Values.iri(...)`.
+- The context maps the term without `@type`, so a string frames as a string, an IRI as `{"@id": ...}` and any other literal as a value object that names its datatype.
+- The schema is `{}` (any JSON), or an array of it for a multi-valued property.
+- `ShapeValidator` accepts every term and still checks `hsd:minCount` and `hsd:maxCount`.
+
+The marker wins over `hsd:datatype` and `hsd:uri` on the same property. Do not combine it with `hsd:enumeration`, `hsd:nodeShape` or `hsd:oneOf`. Use it only where the vocabulary really leaves the value open: the code that reads the value has to check its kind itself.
 
 ### Cardinality to Return Type
 
@@ -236,6 +258,7 @@ When `generateSetters = true` (Gradle) or when constructing `RdfGenerator` with 
 - Single-valued optional properties → `void setXxx(T value)` (boxed if base type is primitive, accepting `null` to represent "unset")
 - Multi-valued properties → `void setXxx(List<T> values)`
 - `hsd:uri` properties → `void setXxx(URI value)` (dispatches to `setResource` at runtime)
+- `hsd:anyValue` properties → `void setXxx(Value value)` (an IRI is written as a link, any other term unchanged)
 - `hsd:enumeration` properties → `void setXxx(EnumType value)` (dispatches to `setResource` at runtime via `EnumRdfValueResolver`)
 - Inherited properties are **not** re-emitted as setters on child shapes
 
@@ -398,6 +421,7 @@ The mappings follow these rules:
   ```
 
 - Nested-shape, `hsd:uri`, and `hsd:oneOf` properties map with `"@type": "@id"`.
+- `hsd:anyValue` properties map without `@type`.
 - The context also defines the type-scoped terms of every shape reached through `hsd:nodeShape` or `hsd:oneOf`, transitively. A Todo with an embedded `{"@type": "Checklist", "title": "Groceries"}` then keeps the checklist's properties with only the Todo context. A referenced shape without `hsd:targetClass` cannot be selected by `@type`, so its terms become a property-scoped `@context` on the `hsd:nodeShape` property that reaches it, and an untyped embedded node (an ODRL constraint, say) keeps its properties too. An untyped shape that nests itself gets its terms at the first level only. Typed shapes it nests are defined as above.
 
 A shape without `hsd:targetClass` falls back to a flat property-mapping context (no type scope).

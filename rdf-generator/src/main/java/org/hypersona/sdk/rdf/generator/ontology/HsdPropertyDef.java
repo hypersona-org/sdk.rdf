@@ -30,6 +30,9 @@ public interface HsdPropertyDef extends HsdNamed {
     @Predicate(HsdVocabulary.URI)
     Optional<String> uri();
 
+    @Predicate(HsdVocabulary.ANY_VALUE)
+    Optional<String> anyValue();
+
     @Predicate(HsdVocabulary.ONE_OF)
     List<String> oneOfRefs();
 
@@ -61,6 +64,11 @@ public interface HsdPropertyDef extends HsdNamed {
 
     default boolean isUri() {
         return Boolean.parseBoolean(uri().orElse("false"));
+    }
+
+    /** True when the property takes any RDF value: an IRI or a literal of any datatype. */
+    default boolean isAnyValue() {
+        return Boolean.parseBoolean(anyValue().orElse("false"));
     }
 
     default boolean isUnion() {

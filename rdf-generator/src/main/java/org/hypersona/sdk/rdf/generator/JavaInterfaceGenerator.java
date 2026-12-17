@@ -8,6 +8,8 @@ import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.hypersona.sdk.rdf.generator.vocabulary.HsdVocabulary;
 import org.hypersona.sdk.rdf.validation.ValidationResult;
 
+import org.eclipse.rdf4j.model.Value;
+
 import javax.lang.model.element.Modifier;
 import java.io.IOException;
 import java.net.URI;
@@ -190,6 +192,7 @@ public class JavaInterfaceGenerator {
         var predicateAnnotation = AnnotationSpec.builder(PREDICATE_ANNOTATION)
                 .addMember(VALUE, "$S", pathIri);
         prop.datatype()
+                .filter(dt -> !prop.isAnyValue())
                 .filter(XSD_NEEDS_EXPLICIT_DATATYPE::contains)
                 .ifPresent(dt -> predicateAnnotation.addMember("datatype", "$S", dt));
 
@@ -230,6 +233,7 @@ public class JavaInterfaceGenerator {
         var setterAnnotation = AnnotationSpec.builder(PREDICATE_ANNOTATION)
                 .addMember(VALUE, "$S", pathIri);
         prop.datatype()
+                .filter(dt -> !prop.isAnyValue())
                 .filter(XSD_NEEDS_EXPLICIT_DATATYPE::contains)
                 .ifPresent(dt -> setterAnnotation.addMember("datatype", "$S", dt));
         return MethodSpec.methodBuilder(setterName)
@@ -244,6 +248,10 @@ public class JavaInterfaceGenerator {
                                       Map<String, HsdShape> shapeIndex,
                                       Map<String, HsdEnumeration> enumerationIndex,
                                       UnionPlan unionPlan) {
+        if (prop.isAnyValue()) {
+            return ClassName.get(Value.class);
+        }
+
         if (prop.isUnion()) {
             var unionName = unionPlan.unionNameFor(shape, prop);
             if (unionName != null) {

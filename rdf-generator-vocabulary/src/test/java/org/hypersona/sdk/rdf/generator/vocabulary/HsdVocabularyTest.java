@@ -106,6 +106,23 @@ class HsdVocabularyTest {
         assertThat(declaration).contains("a rdf:Property", "rdfs:range xsd:string").doesNotContain("rdfs:domain");
     }
 
+    // ── Any value ─────────────────────────────────────────────────────────
+
+    @Test
+    void anyValueConstantIsDeclaredInTheVocabularyDocument() throws Exception {
+        String turtle;
+        try (var in = HsdVocabulary.class.getResourceAsStream("/vocabulary.ttl")) {
+            turtle = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+
+        int start = turtle.indexOf("hsd:anyValue\n");
+        String declaration = turtle.substring(start, turtle.indexOf(" .\n", start));
+
+        assertThat(HsdVocabulary.ANY_VALUE).isEqualTo("https://hypersona.org/sdk/domain#anyValue");
+        assertThat(start).isNotNegative();
+        assertThat(declaration).contains("a rdf:Property", "rdfs:domain hsd:Property", "rdfs:range xsd:boolean");
+    }
+
     // ── XSD anyURI ────────────────────────────────────────────────────────
 
     @Test

@@ -10,6 +10,7 @@ import org.hypersona.sdk.rdf.validation.ValidationResult;
 import org.eclipse.rdf4j.model.Resource;
 
 import org.eclipse.rdf4j.model.IRI;
+import org.eclipse.rdf4j.model.Value;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 
 import java.lang.reflect.InvocationHandler;
@@ -38,6 +39,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             Map.entry(Quad.class,             InvocationHandlerUtils::getQuad),
             Map.entry(RdfProxy.class,         InvocationHandlerUtils::getRdfProxy),
             Map.entry(IRI.class,              InvocationHandlerUtils::getIri),
+            Map.entry(Value.class,            InvocationHandlerUtils::getValue),
             Map.entry(URI.class,              InvocationHandlerUtils::getUri));
 
     private static final Map<Class<?>, BiFunction<RdfProxy, String, ?>> LIST_GETTERS = Map.of(
@@ -45,6 +47,7 @@ class RdfProxyInvocationHandler implements InvocationHandler {
             Quad.class,      InvocationHandlerUtils::getQuads,
             RdfProxy.class,  InvocationHandlerUtils::getRdfProxies,
             IRI.class,       InvocationHandlerUtils::getIris,
+            Value.class,     InvocationHandlerUtils::getValues,
             URI.class,       InvocationHandlerUtils::getUris);
 
     RdfProxyInvocationHandler(RdfProxy proxy, DynamicResolver resolver, Class<?> rdfClass) {

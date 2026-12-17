@@ -68,6 +68,8 @@ Methods annotated with `@Predicate` can return:
 | `Quad` | Raw RDF statement |
 | `List<IRI>` | Multiple IRI values |
 | `List<URI>` | Multiple `java.net.URI` values |
+| `Value` | Any RDF value as RDF4J `Value`: an IRI or a literal of any datatype, returned as it is in the model |
+| `List<Value>` | Multiple values of any kind |
 | `List<Quad>` | Multiple raw statements |
 | `List<String>` | Multiple string values |
 | `RdfProxy` | Sub-node proxy (empty if no sub-node exists) |

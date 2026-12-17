@@ -100,6 +100,13 @@ hsd:uri
     rdfs:domain hsd:Property ;
     rdfs:range xsd:boolean .
 
+hsd:anyValue
+    a rdf:Property ;
+    rdfs:label "any value" ;
+    rdfs:comment "When true, property holds any RDF value: an IRI or a literal of any datatype. Wins over hsd:datatype and hsd:uri." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range xsd:boolean .
+
 hsd:minCount
     a rdf:Property ;
     rdfs:label "minimum count" ;

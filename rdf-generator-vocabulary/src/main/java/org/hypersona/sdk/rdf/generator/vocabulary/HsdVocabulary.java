@@ -72,6 +72,12 @@ public final class HsdVocabulary {
     public static final String URI = NAMESPACE + "uri";
 
     /**
+     * Marker: property holds any RDF value, an IRI or a literal of any datatype (for example an ODRL
+     * {@code rightOperand}). It wins over {@code hsd:datatype} and {@code hsd:uri}.
+     */
+    public static final String ANY_VALUE = NAMESPACE + "anyValue";
+
+    /**
      * Declares a property as a polymorphic union: a repeatable reference to each
      * permitted member shape. Mutually exclusive with {@link #NODE_SHAPE}; if both
      * are present, {@code hsd:oneOf} takes precedence.
