@@ -72,6 +72,13 @@ public final class HsdVocabulary {
     public static final String URI = NAMESPACE + "uri";
 
     /**
+     * The class a resource that an {@link #URI} property links to has, like SHACL's {@code sh:class}
+     * (repeatable: the link may point to a resource of any of them). Nothing checks it on write: it tells
+     * tools, agents and readers what a link is, not only that it is an address.
+     */
+    public static final String LINK_CLASS = NAMESPACE + "class";
+
+    /**
      * Marker: property holds any RDF value, an IRI or a literal of any datatype (for example an ODRL
      * {@code rightOperand}). It wins over {@code hsd:datatype} and {@code hsd:uri}.
      */

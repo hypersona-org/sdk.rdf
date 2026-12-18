@@ -30,6 +30,10 @@ public interface HsdPropertyDef extends HsdNamed {
     @Predicate(HsdVocabulary.URI)
     Optional<String> uri();
 
+    /** The classes a resource this link points to may have ({@code hsd:class}); empty when it does not say. */
+    @Predicate(HsdVocabulary.LINK_CLASS)
+    List<String> linkClasses();
+
     @Predicate(HsdVocabulary.ANY_VALUE)
     Optional<String> anyValue();
 

@@ -101,6 +101,7 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:nodeShape` | Reference to another `hsd:Shape` (nested object) |
 | `hsd:enumeration` | Reference to an `hsd:Enumeration` |
 | `hsd:uri` | Marks the property as an external URI reference |
+| `hsd:class` | On an `hsd:uri` property: a class the linked resource has, like `sh:class`. Repeat it for several classes (see [What a link points to](#what-a-link-points-to-hsdclass)) |
 | `hsd:anyValue` | Marks the property as holding any RDF value, an IRI or a literal of any datatype (see [Any-value properties](#any-value-properties-hsdanyvalue)) |
 | `hsd:oneOf` | List of shape IRIs forming a polymorphic range — generates a sealed interface (see [Polymorphic Properties](#polymorphic-properties-hsdoneof)) |
 | `hsd:minCount` | Minimum cardinality (0 = optional, 1+ = required) |
@@ -241,6 +242,26 @@ ex:ConstraintShape_rightOperand a hsd:Property ;
 - `ShapeValidator` accepts every term and still checks `hsd:minCount` and `hsd:maxCount`.
 
 The marker wins over `hsd:datatype` and `hsd:uri` on the same property. Do not combine it with `hsd:enumeration`, `hsd:nodeShape` or `hsd:oneOf`. Use it only where the vocabulary really leaves the value open: the code that reads the value has to check its kind itself.
+
+### What a link points to (`hsd:class`)
+
+An `hsd:uri` property says that a value is a link, not what kind of resource it links to. Add `hsd:class` to say that. It works like `sh:class` in SHACL, and you can repeat it when the link may point to one of several classes:
+
+```turtle
+ex:Page-author a hsd:Property ;
+    hsd:path schema:author ;
+    hsd:uri true ;
+    hsd:class schema:Person ;
+    hsd:maxCount 1 .
+```
+
+- The parse model reads the classes as `HsdPropertyDef.linkClasses()`.
+- The JSON Schema gives the property a `description`, `"A link to a resource of class https://schema.org/Person."`, with several classes in IRI order joined by `or`. On a multi-valued property the description sits on the array.
+- The generated Java getter gets the same sentence as its Javadoc.
+- The JSON-LD context does not change: the property still maps with `"@type": "@id"`.
+- `ShapeValidator` does not check it. The linked resource usually lives in another document that a write does not load, so the class is a statement for readers and tools, not a write rule.
+
+`hsd:class` on a property that is not `hsd:uri` (or that is `hsd:anyValue`) means nothing. The parser records an `OntologyDiagnostic` with code `LINK_CLASS_WITHOUT_URI` and severity `WARNING`.
 
 ### Cardinality to Return Type
 
