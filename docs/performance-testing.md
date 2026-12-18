@@ -52,7 +52,7 @@ PROFILING_ENABLED=true TEST_MAX_HEAP=4g ./gradlew :rdf:test --rerun \
 
 - `JSONLD_SCALING_SHAPES=PLAIN,LIST` runs only those shapes.
 - `JSONLD_SCALING_IMPL=titanium` times `JsonLd.toRdf` from Titanium instead of `JsonLdToRdfConverter`.
-- `TEST_MAX_HEAP` sets the test JVM heap. The default 512 MiB is too small for 10 MiB documents.
+- `TEST_MAX_HEAP` sets the test JVM heap. It defaults to 2 GiB (`rdf/build.gradle.kts`); 10 MiB documents need more.
 
 The shapes are one array of values, nested arrays, an `@list`, distinct nodes, objects that share an `@id`, one node referenced from many keys, one node with many `@type` values, values and node ids whose `String.hashCode` collide, and a type-scoped context applied to many nodes.
 
