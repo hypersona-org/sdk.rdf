@@ -60,7 +60,7 @@ For Java-interface generation, assert on the emitted source (JavaPoet output) �
 
 ## Coverage
 
-Coverage is reported via JaCoCo and uploaded to SonarCloud and Codecov on CI. `jacocoTestCoverageVerification` enforces thresholds — a coverage drop fails the build.
+Coverage is reported via JaCoCo and uploaded to SonarCloud on CI. `jacocoTestCoverageVerification` enforces thresholds — a coverage drop fails the build.
 
 ```bash
 ./gradlew test jacocoTestReport

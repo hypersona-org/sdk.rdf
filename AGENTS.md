@@ -9,16 +9,16 @@ This SDK is part of Hypersona, a personal data store: "Hypersona exists so a per
 | Repository | What it is |
 | --- | --- |
 | [hypersona-app](https://github.com/thundr-be/hypersona-app) | The server: one Quarkus process with LWS, MCP, ShapeHub and the OAuth authorization server, plus the website. Holds the product docs, owner decisions and roadmap under `docs/engineering/`. |
-| sdk.rdf (this one) | Java RDF SDK, released with release-please. |
+| sdk.rdf (this one) | Java RDF SDK, released with release-please. Moved from thundr-be/sdk.rdf to hypersona-org on 18 Dec 2026; PR numbers in older commit messages and the changelog point at the old address, which GitHub redirects. |
 | [hypersona-design-system](https://github.com/thundr-be/hypersona-design-system) | Vue 3 components, `@thundr-be/hypersona-ui`. |
 | [infra](https://github.com/thundr-be/infra) | OpenTofu: homelab runners, Tailscale, Cloudflare DNS, Scaleway staging and production, Build's Cloudflare resources. |
-| [hypersona-org](https://github.com/hypersona-org) | Since 9 Dec 2026: the TypeScript SDK (`sdk`), developer.hypersona.org (`developer-docs`), Hypersona Build (`build`), the coding-agent plugin, the ShapeHub GitHub Action and the apps. None of them use this SDK directly. |
+| [hypersona-org](https://github.com/hypersona-org) | Since 9 Dec 2026: the TypeScript SDK (`sdk`), developer.hypersona.org (`developer-docs`), Hypersona Build (`build`), the coding-agent plugin, the ShapeHub GitHub Action, the apps and, since 18 Dec 2026, this SDK. None of the others use this SDK directly. |
 
 The full rules are the [working agreement](https://github.com/thundr-be/hypersona-app/blob/main/docs/engineering/reference/working-agreement.md). The ones that matter most here:
 
 - One pull request per slice, on a fresh branch from current `main` (never a reused branch that carries old commits), with acceptance criteria and what ran in the body. Do not stack pull requests.
 - A change the server needs (like F4, #133) lands here first. The hypersona-app pull request states the merge order and builds against the merged or released SDK.
-- Merging needs green checks on the head, re-read right before the merge, and a squash merge with the SHA guard. Anything beyond a mechanical change needs an independent review PASS from a separate session on the exact head SHA. No self-approval, no auto-merge, no admin override. The Sonar gate passes with no open issue on the pull request, and the squash title has a Conventional Commits prefix, or release-please skips it.
+- Merging needs green checks on the head, re-read right before the merge, and a squash merge with the SHA guard. Anything beyond a mechanical change needs an independent review PASS from a separate session on the exact head SHA. No self-approval, no auto-merge, no admin override. The Sonar gate (SonarQube Cloud organization `hypersona-org`, project `hypersona-org_sdk.rdf`) passes with no open issue on the pull request, and the squash title has a Conventional Commits prefix, or release-please skips it.
 - Publishing a release (merging the release-please pull request) is publication: Laurens decides. A breaking change to a public API or a data format needs an independent review and a `!` commit.
 - CI and the release run on GitHub-hosted runners (`ubuntu-latest`): the repository is public, so it never uses the homelab runners, where a fork's pull request could run code (Laurens, 18 Dec 2026). Do not change runner labels or workflow permissions without Laurens.
 - Never weaken, skip or delete a test to get green. Say what ran and what did not; do not report tests as passing when they did not run.
@@ -59,7 +59,7 @@ The root `build.gradle.kts` is orchestration-only (sonar plugin). Each module ha
 ./gradlew :rdf-generator-gradle:functionalTest  # Run Gradle plugin functional tests
 ./gradlew :rdf:test --tests "ClassName"  # Run a single test class in core module
 ./gradlew :rdf:test :rdf:jacocoTestReport  # Run tests with JaCoCo coverage report
-./gradlew publish                        # Publish to GitHub Packages (requires GITHUB_ACTOR and GITHUB_TOKEN)
+./gradlew publish                        # Publish to GitHub Packages, maven.pkg.github.com/hypersona-org/sdk.rdf (requires GITHUB_ACTOR and GITHUB_TOKEN)
 ```
 
 CI runs on Java 25 (Temurin), and the compiler toolchain targets Java 25 too (`build.gradle.kts`), so consumers need Java 25.

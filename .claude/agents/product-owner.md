@@ -71,7 +71,7 @@ Identify dependencies between tasks to enable parallel execution:
 ```
 
 ## Quality gate awareness
-- JaCoCo coverage verified on CI (`jacocoTestCoverageVerification`) and uploaded to SonarCloud + Codecov
-- SonarQube quality gate must pass (`thundr-be_sdk.rdf`)
+- JaCoCo coverage verified on CI (`jacocoTestCoverageVerification`) and uploaded to SonarCloud
+- SonarQube quality gate must pass (`hypersona-org_sdk.rdf`)
 - Conventional commits required (release-please); pre-1.0 `feat`/`fix` → patch, breaking → minor
 - Core `rdf` module must stay framework-free (no Quarkus/CDI)

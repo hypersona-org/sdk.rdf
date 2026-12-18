@@ -6,8 +6,8 @@ version = file("version.txt").readText().trim()
 
 sonar {
     properties {
-        property("sonar.projectKey", "thundr-be_sdk.rdf")
-        property("sonar.organization", "thundr")
+        property("sonar.projectKey", "hypersona-org_sdk.rdf")
+        property("sonar.organization", "hypersona-org")
     }
 }
 
@@ -77,7 +77,7 @@ subprojects {
         configure<PublishingExtension> {
             publications.withType<MavenPublication>().configureEach {
                 pom {
-                    url.set("https://github.com/thundr-be/sdk.rdf")
+                    url.set("https://github.com/hypersona-org/sdk.rdf")
                     licenses {
                         license {
                             name.set("Mozilla Public License 2.0")
@@ -90,15 +90,15 @@ subprojects {
                         url.set("https://thundr.be")
                     }
                     scm {
-                        url.set("https://github.com/thundr-be/sdk.rdf")
-                        connection.set("scm:git:https://github.com/thundr-be/sdk.rdf.git")
+                        url.set("https://github.com/hypersona-org/sdk.rdf")
+                        connection.set("scm:git:https://github.com/hypersona-org/sdk.rdf.git")
                     }
                 }
             }
             repositories {
                 maven {
                     name = "GitHubPackages"
-                    url = uri("https://maven.pkg.github.com/thundr-be/sdk.rdf")
+                    url = uri("https://maven.pkg.github.com/hypersona-org/sdk.rdf")
                     credentials {
                         username = System.getenv("GITHUB_ACTOR")
                         password = System.getenv("GITHUB_TOKEN")
