@@ -92,23 +92,34 @@ public class ShaclGenerator {
 
     /**
      * Writes {@code <Name>.shacl.ttl} for every shape, as {@link #shapesByShape} returns it, and
-     * {@code shapes.shacl.ttl} with all of them.
+     * {@code shapes.shacl.ttl} with all of them. Every name is checked before anything is written: a shape name
+     * that is no plain file name, or two shapes that would write the same file, is refused.
      *
      * @return the files written
      */
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
-        Files.createDirectories(outputDir);
-        var written = new ArrayList<Path>();
-        var byShape = shapesByShape(ontology);
+        var files = new LinkedHashMap<Path, HsdShape>();
+        var directory = outputDir.normalize();
         for (var shape : ontology.shapes()) {
-            var file = outputDir.resolve(shape.name() + FILE_SUFFIX).normalize();
-            if (!outputDir.normalize().equals(file.getParent())) {
+            var file = directory.resolve(shape.name() + FILE_SUFFIX).normalize();
+            if (!directory.equals(file.getParent()) || file.getFileName().toString().equals(ALL_SHAPES_FILE)) {
                 throw new IllegalArgumentException("Shape name '" + shape.name() + "' is not a plain file name");
             }
-            Files.writeString(file, turtle(byShape.get(Values.iri(shape.getId().toString()))), StandardCharsets.UTF_8);
-            written.add(file);
+            var other = files.putIfAbsent(file, shape);
+            if (other != null) {
+                throw new IllegalArgumentException("Shapes " + other.getId() + " and " + shape.getId()
+                        + " would both write " + file.getFileName());
+            }
         }
-        var all = outputDir.resolve(ALL_SHAPES_FILE);
+        Files.createDirectories(directory);
+        var written = new ArrayList<Path>();
+        var byShape = shapesByShape(ontology);
+        for (var entry : files.entrySet()) {
+            var shapeIri = Values.iri(entry.getValue().getId().toString());
+            Files.writeString(entry.getKey(), turtle(byShape.get(shapeIri)), StandardCharsets.UTF_8);
+            written.add(entry.getKey());
+        }
+        var all = directory.resolve(ALL_SHAPES_FILE);
         Files.writeString(all, turtle(shapes(ontology)), StandardCharsets.UTF_8);
         written.add(all);
         return written;

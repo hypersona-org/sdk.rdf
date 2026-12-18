@@ -274,19 +274,39 @@ class ShaclGeneratorTest {
                 generator.shapes(ontology))).isTrue();
     }
 
-    @Test
-    void generateRefusesAShapeNameThatIsNoPlainFileName(@TempDir Path dir) {
+    @ParameterizedTest(name = "{0}")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"../escape", "a/b", "shapes"})
+    void generateRefusesAShapeNameThatIsNoPlainFileNameAndWritesNothing(String badName, @TempDir Path dir) {
         var ontology = ontology("""
                 @prefix hsd:  <https://hypersona.org/sdk/domain#> .
                 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
                 @prefix ex:   <https://example.org/ontology#> .
-                ex:EscapeShape a hsd:Shape ; rdfs:label "../escape" ; hsd:targetClass ex:Escape .
+                ex:AShape a hsd:Shape ; rdfs:label "Fine" ; hsd:targetClass ex:A .
+                ex:BShape a hsd:Shape ; rdfs:label "%s" ; hsd:targetClass ex:B .
+                """.formatted(badName));
+        var out = dir.resolve("out");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> generator.generate(ontology, out))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(badName);
+        assertThat(out).doesNotExist();
+        assertThat(dir.resolve("escape.shacl.ttl")).doesNotExist();
+    }
+
+    @Test
+    void generateRefusesTwoShapesThatWouldWriteTheSameFile(@TempDir Path dir) {
+        var ontology = ontology("""
+                @prefix hsd:  <https://hypersona.org/sdk/domain#> .
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                @prefix ex:   <https://example.org/ontology#> .
+                ex:AShape a hsd:Shape ; rdfs:label "Twin" ; hsd:targetClass ex:A .
+                ex:BShape a hsd:Shape ; rdfs:label "Twin" ; hsd:targetClass ex:B .
                 """);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> generator.generate(ontology, dir))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("../escape");
-        assertThat(dir.getParent().resolve("escape.shacl.ttl")).doesNotExist();
+                .hasMessageContaining("Twin.shacl.ttl");
+        assertThat(dir).isEmptyDirectory();
     }
 
     private static boolean shaclConforms(Model shapes, Model data) {
