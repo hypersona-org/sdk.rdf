@@ -28,10 +28,12 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -93,23 +95,28 @@ public class ShaclGenerator {
     /**
      * Writes {@code <Name>.shacl.ttl} for every shape, as {@link #shapesByShape} returns it, and
      * {@code shapes.shacl.ttl} with all of them. Every name is checked before anything is written: a shape name
-     * that is no plain file name, or two shapes that would write the same file, is refused.
+     * that is no plain file name, or two shapes that would write the same file, is refused. Names are compared
+     * ignoring case, because macOS and Windows file systems do: {@code Note} and {@code note} would overwrite each
+     * other there, and {@code Shapes} would overwrite {@code shapes.shacl.ttl}.
      *
      * @return the files written
      */
     public List<Path> generate(ParsedOntology ontology, Path outputDir) throws IOException {
         var files = new LinkedHashMap<Path, HsdShape>();
+        var byFolded = new HashMap<String, HsdShape>();
         var directory = outputDir.normalize();
         for (var shape : ontology.shapes()) {
             var file = directory.resolve(shape.name() + FILE_SUFFIX).normalize();
-            if (!directory.equals(file.getParent()) || file.getFileName().toString().equals(ALL_SHAPES_FILE)) {
+            var folded = file.getFileName().toString().toLowerCase(Locale.ROOT);
+            if (!directory.equals(file.getParent()) || folded.equals(ALL_SHAPES_FILE)) {
                 throw new IllegalArgumentException("Shape name '" + shape.name() + "' is not a plain file name");
             }
-            var other = files.putIfAbsent(file, shape);
+            var other = byFolded.putIfAbsent(folded, shape);
             if (other != null) {
                 throw new IllegalArgumentException("Shapes " + other.getId() + " and " + shape.getId()
-                        + " would both write " + file.getFileName());
+                        + " would both write " + file.getFileName() + ", ignoring case");
             }
+            files.put(file, shape);
         }
         Files.createDirectories(directory);
         var written = new ArrayList<Path>();

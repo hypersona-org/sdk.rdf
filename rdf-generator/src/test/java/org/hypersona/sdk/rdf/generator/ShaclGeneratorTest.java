@@ -275,7 +275,7 @@ class ShaclGeneratorTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"../escape", "a/b", "shapes"})
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"../escape", "a/b", "shapes", "Shapes", "SHAPES"})
     void generateRefusesAShapeNameThatIsNoPlainFileNameAndWritesNothing(String badName, @TempDir Path dir) {
         var ontology = ontology("""
                 @prefix hsd:  <https://hypersona.org/sdk/domain#> .
@@ -306,6 +306,23 @@ class ShaclGeneratorTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> generator.generate(ontology, dir))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Twin.shacl.ttl");
+        assertThat(dir).isEmptyDirectory();
+    }
+
+    @Test
+    void generateRefusesTwoShapeNamesThatDifferOnlyInCase(@TempDir Path dir) {
+        var ontology = ontology("""
+                @prefix hsd:  <https://hypersona.org/sdk/domain#> .
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                @prefix ex:   <https://example.org/ontology#> .
+                ex:AShape a hsd:Shape ; rdfs:label "Note" ; hsd:targetClass ex:A .
+                ex:BShape a hsd:Shape ; rdfs:label "note" ; hsd:targetClass ex:B .
+                """);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> generator.generate(ontology, dir))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("note.shacl.ttl")
+                .hasMessageContaining("ignoring case");
         assertThat(dir).isEmptyDirectory();
     }
 
