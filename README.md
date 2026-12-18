@@ -290,3 +290,9 @@ sdk.rdf/
 - Java 25 language features are used throughout, such as unnamed variables (`_`)
 - The project uses [Lombok](https://projectlombok.org/) for reducing boilerplate
 - Artifacts are published to GitHub Packages
+
+## License
+
+The Hypersona RDF SDK is licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0), copyright Thundr CommV. MPL-2.0 is a file-level copyleft: you can use the SDK in an application under any license, open or closed, but changes you distribute to the SDK's own files stay under MPL-2.0 and must be shared in source form.
+
+`rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/LinearNodeMapBuilder.java` is a modified copy of a class from [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld) and stays under the Apache License 2.0; its license ships as `META-INF/LICENSE-titanium-json-ld.txt` in the `rdf` jar.
