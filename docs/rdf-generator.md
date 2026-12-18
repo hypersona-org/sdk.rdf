@@ -495,7 +495,7 @@ Model all = shacl.shapes(ontology);                     // every shape in one gr
 Map<IRI, Model> byShape = shacl.shapesByShape(ontology); // each shape with the shapes it reaches
 shacl.generate(ontology, outputDir);                    // <Name>.shacl.ttl per shape, plus shapes.shacl.ttl;
                                                         // every name is checked first: a name that is no plain file
-                                                        // name, or two shapes with one file name, is refused
+                                                        // name, or two shapes whose file names differ only in case, is refused
 String turtle = ShaclGenerator.turtle(all);
 ```
 
