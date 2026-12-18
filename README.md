@@ -10,7 +10,7 @@ The SDK provides type-safe, annotation-driven proxy binding for RDF models, a fl
 |--------|----------|-------------|
 | [`rdf`](rdf/) | `org.hypersona.sdk:rdf` | Core library — proxy binding, builder API, JSON-LD conversion |
 | [`quarkus-rest`](quarkus-rest/) | `org.hypersona.sdk:rdf-quarkus-rest` | Quarkus REST integration — `MessageBodyReader`/`Writer` for `@Rdf` proxies |
-| [`rdf-generator`](rdf-generator/) | `org.hypersona.sdk:rdf-generator` | Code generation — ontology parsing of `hsd:Shape`, `hsd:Enumeration`, and `hsd:Package` resources; Java interface + JSON-LD context + JSON Schema generation |
+| [`rdf-generator`](rdf-generator/) | `org.hypersona.sdk:rdf-generator` | Code generation — ontology parsing of `hsd:Shape`, `hsd:Enumeration`, and `hsd:Package` resources; Java interface + JSON-LD context + JSON Schema + SHACL generation |
 | [`rdf-generator-gradle`](rdf-generator-gradle/) | `org.hypersona.sdk:rdf-generator-gradle` | Gradle plugin — `generateRdfInterfaces` task |
 | [`rdf-generator-vocabulary`](rdf-generator-vocabulary/) | `org.hypersona.sdk:rdf-generator-vocabulary` | `hsd:` vocabulary constants |
 
@@ -267,6 +267,7 @@ sdk.rdf/
 │       ├── JavaEnumGenerator.java          # ParsedOntology → @RdfEnum Java enums
 │       ├── JsonLdContextGenerator.java     # ParsedOntology → type-scoped JSON-LD contexts
 │       ├── JsonSchemaGenerator.java        # ParsedOntology → JSON Schema (Draft 2020-12) — orchestrator
+│       ├── ShaclGenerator.java             # ParsedOntology → SHACL node shapes
 │       ├── ShapeSchemaWriter.java          # Per-shape JSON Schema document
 │       ├── EnumSchemaWriter.java           # Per-enumeration JSON Schema document
 │       ├── UnionSchemaWriter.java          # Per-synthetic-union JSON Schema document

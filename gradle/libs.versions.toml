@@ -30,6 +30,7 @@ parsson = { module = "org.eclipse.parsson:parsson", version.ref = "parsson" }
 rdf4j-rio-turtle = { module = "org.eclipse.rdf4j:rdf4j-rio-turtle", version.ref = "rdf4j" }
 rdf4j-rio-nquads = { module = "org.eclipse.rdf4j:rdf4j-rio-nquads", version.ref = "rdf4j" }
 rdf4j-rio-rdfxml = { module = "org.eclipse.rdf4j:rdf4j-rio-rdfxml", version.ref = "rdf4j" }
+rdf4j-shacl = { module = "org.eclipse.rdf4j:rdf4j-shacl", version.ref = "rdf4j" }
 
 quarkus-rest = { module = "io.quarkus:quarkus-rest", version.ref = "quarkus" }
 javapoet = { module = "com.palantir.javapoet:javapoet", version.ref = "javapoet" }
