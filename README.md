@@ -27,7 +27,7 @@ Add the dependency to your `build.gradle.kts`:
 ```kotlin
 repositories {
     maven {
-        url = uri("https://maven.pkg.github.com/thundr-be/sdk.rdf")
+        url = uri("https://maven.pkg.github.com/hypersona-org/sdk.rdf")
         credentials {
             username = System.getenv("GITHUB_ACTOR")
             password = System.getenv("GITHUB_TOKEN")
@@ -37,10 +37,10 @@ repositories {
 
 dependencies {
     // Core RDF library
-    implementation("org.hypersona.sdk:rdf:4.1.0")
+    implementation("org.hypersona.sdk:rdf:4.7.1")
 
     // Quarkus REST integration (optional)
-    implementation("org.hypersona.sdk:rdf-quarkus-rest:4.1.0")
+    implementation("org.hypersona.sdk:rdf-quarkus-rest:4.7.1")
 }
 ```
 
