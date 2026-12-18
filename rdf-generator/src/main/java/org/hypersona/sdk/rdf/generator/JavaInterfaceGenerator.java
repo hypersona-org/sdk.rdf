@@ -199,6 +199,10 @@ public class JavaInterfaceGenerator {
         var method = MethodSpec.methodBuilder(prop.name())
                 .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
                 .addAnnotation(predicateAnnotation.build());
+        var linksTo = ShapeSchemaWriter.linksTo(prop);
+        if (linksTo != null) {
+            method.addJavadoc("$L\n", linksTo);
+        }
 
         var baseType = resolveBaseType(shape, prop, shapeIndex, enumerationIndex, unionPlan);
         TypeName returnType;

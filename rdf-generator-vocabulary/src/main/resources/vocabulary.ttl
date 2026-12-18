@@ -100,6 +100,13 @@ hsd:uri
     rdfs:domain hsd:Property ;
     rdfs:range xsd:boolean .
 
+hsd:class
+    a rdf:Property ;
+    rdfs:label "link class" ;
+    rdfs:comment "The class a resource that an hsd:uri property links to has, like sh:class. Repeatable: the link may point to a resource of any of them. Not checked on write." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range rdfs:Class .
+
 hsd:anyValue
     a rdf:Property ;
     rdfs:label "any value" ;

@@ -114,13 +114,15 @@ final class ShapeSchemaWriter {
     JsonSchema buildProperty(HsdShape shape, HsdPropertyDef prop,
                              JsonSchemaGenerator.GenerationContext ctx) {
         var body = resolveBody(shape, prop, ctx);
+        var linksTo = linksTo(prop);
 
         if (!prop.isMultiValued()) {
-            return body;
+            return linksTo == null ? body : body.toBuilder().description(linksTo).build();
         }
 
         var array = JsonSchema.builder()
                 .type("array")
+                .description(linksTo)
                 .items(body);
         prop.minCount().ifPresent(min -> {
             if (min > 0) array.minItems(min);
@@ -129,6 +131,19 @@ final class ShapeSchemaWriter {
             if (max > 0) array.maxItems(max);
         });
         return array.build();
+    }
+
+    /**
+     * What a link points to, from its {@code hsd:class} (THU-552), as the property's {@code description}: JSON Schema
+     * has no keyword for the class of a linked resource, and an annotation is ignored by validators. Null when the
+     * property is no link or names no class.
+     */
+    static String linksTo(HsdPropertyDef prop) {
+        if (!prop.isUri() || prop.isAnyValue() || prop.linkClasses().isEmpty()) {
+            return null;
+        }
+        return "A link to a resource of class " + String.join(" or ", prop.linkClasses().stream().sorted().toList())
+                + ".";
     }
 
     private JsonSchema resolveBody(HsdShape shape, HsdPropertyDef prop,

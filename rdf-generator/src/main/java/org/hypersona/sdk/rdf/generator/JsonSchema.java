@@ -18,7 +18,7 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  * "any value" schema.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class JsonSchema {
 
     private static final String STRING = "string";
@@ -26,6 +26,7 @@ public class JsonSchema {
     String schemaUri;
     String id;
     String title;
+    String description;
     String type;
     String format;
     String pattern;
@@ -52,6 +53,7 @@ public class JsonSchema {
         add(json, "$schema", schemaUri);
         add(json, "$id", id);
         add(json, "title", title);
+        add(json, "description", description);
         add(json, "type", type);
         add(json, "format", format);
         add(json, "pattern", pattern);
