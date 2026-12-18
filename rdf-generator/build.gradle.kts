@@ -30,6 +30,7 @@ dependencies {
     testImplementation(libs.junit.jupiter.params)
     testImplementation(libs.assertj.core)
     testImplementation(libs.json.skema)
+    testImplementation(libs.rdf4j.shacl)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

@@ -483,6 +483,41 @@ When `generateJsonSchema = true`, one `<Name>.schema.json` document is emitted p
 - **Inherited properties** (`hsd:extends`) flatten into the child schema, mirroring the Java interface's superinterface chain.
 - **Unresolved references fall back to `{ type: "string", format: "uri" }`** — consistent across nested-shape, enumeration, and union reference failures (the missing referent could only have been an IRI).
 
+## SHACL shapes
+
+`ShaclGenerator` maps every `hsd:Shape` to SHACL, so any RDF tool can check data against a Hypersona shape. It is not part of the Gradle plugin; call it in code:
+
+```java
+ParsedOntology ontology = new OntologyParser().parseAll(files);
+ShaclGenerator shacl = new ShaclGenerator();
+
+Model all = shacl.shapes(ontology);                     // every shape in one graph
+Map<IRI, Model> byShape = shacl.shapesByShape(ontology); // each shape with the shapes it reaches
+shacl.generate(ontology, outputDir);                    // <Name>.shacl.ttl per shape, plus shapes.shacl.ttl
+String turtle = ShaclGenerator.turtle(all);
+```
+
+Each shape becomes a `sh:NodeShape` with the shape's own IRI, `rdfs:label` and `sh:targetClass`. Every property, inherited ones included, becomes a `sh:property` with `sh:path` and `sh:name`, and with what `ShapeValidator` checks:
+
+| `hsd:` | SHACL |
+|--------|-------|
+| `hsd:minCount` 1 or more, `hsd:maxCount` 1 or more | `sh:minCount`, `sh:maxCount` |
+| `hsd:datatype` | `sh:datatype`, or `sh:or` of the [accepted datatypes](#xsd-datatype-to-json) (an `xsd:integer` property also takes `xsd:int` and `xsd:long`), with the row's `sh:pattern` and its bounds as `sh:minInclusive` and `sh:maxInclusive` |
+| `hsd:enumeration` | `sh:in` with the members |
+| `hsd:nodeShape` | `sh:nodeKind sh:BlankNodeOrIRI` and `sh:node` |
+| `hsd:oneOf` | `sh:nodeKind sh:BlankNodeOrIRI` and `sh:or` of `[ sh:class <targetClass> ; sh:node <shape> ]` per shape that has a target class |
+| `hsd:uri` | `sh:nodeKind sh:IRI` |
+| `hsd:anyValue` | only the counts |
+
+`ShaclGeneratorTest` runs RDF4J's SHACL engine and `ShapeValidator` on the same data and expects the same verdict. Where SHACL cannot say what `ShapeValidator` checks, the two differ:
+
+- A reference that leads back to its own shape (a block with child blocks) gets no `sh:node`, because SHACL leaves recursive shapes undefined and RDF4J's engine fails on them. Its node kind and class stay. `ShapeValidator` checks such a nested node, and a SHACL engine only does when the node has the shape's target class.
+- `hsd:class` is not written as `sh:class`. The linked resource usually lives in another document, and nothing checks it on write.
+- An `rdf:JSON` literal gets `sh:datatype rdf:JSON` only. That it holds one JSON value has no SHACL form.
+- A node whose type no shape targets is `MISSING` for `ShapeValidator`. SHACL does not look at it.
+- For `hsd:oneOf`, `ShapeValidator` checks a node against every permitted shape whose class it has, and `sh:or` asks for one.
+- A property that no value can satisfy (an enumeration without members, a union of shapes without a target class) gets `sh:maxCount 0`.
+
 ## Runtime artefacts
 
 An application that loads `hsd:` packages at runtime gets the same artefacts in memory, with no files:
@@ -544,6 +579,7 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 │   ├── EnumSchemaWriter          Per-enumeration schema (URI-string with member-IRI enum)
 │   ├── UnionSchemaWriter         Per-synthetic-union schema (oneOf over member refs)
 │   └── SchemaBundler             Inlines referenced schemas under $defs for Bundling.SELF_CONTAINED
+├── ShaclGenerator                ParsedOntology → SHACL node shapes (RDF4J Model, Turtle files)
 ├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder) with a jakarta.json tree form
 ├── PrettyJson                    Writes generated JSON files with Jackson's pretty printer
 ├── validation/
