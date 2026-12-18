@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.7.1](https://github.com/thundr-be/sdk.rdf/compare/v4.7.0...v4.7.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **generator:** SHACL file names compared ignoring case ([#187](https://github.com/thundr-be/sdk.rdf/issues/187)) ([ceeeb2d](https://github.com/thundr-be/sdk.rdf/commit/ceeeb2d520460b614b5cd1cc21d25918a0073fb6))
+
 ## [4.7.0](https://github.com/thundr-be/sdk.rdf/compare/v4.6.0...v4.7.0) (2026-12-18)
 
 
