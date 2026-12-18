@@ -20,8 +20,9 @@ The full rules are the [working agreement](https://github.com/thundr-be/hyperson
 - A change the server needs (like F4, #133) lands here first. The hypersona-app pull request states the merge order and builds against the merged or released SDK.
 - Merging needs green checks on the head, re-read right before the merge, and a squash merge with the SHA guard. Anything beyond a mechanical change needs an independent review PASS from a separate session on the exact head SHA. No self-approval, no auto-merge, no admin override. The Sonar gate passes with no open issue on the pull request, and the squash title has a Conventional Commits prefix, or release-please skips it.
 - Publishing a release (merging the release-please pull request) is publication: Laurens decides. A breaking change to a public API or a data format needs an independent review and a `!` commit.
-- CI runs on the homelab runners, split by job size: `runs-on: [self-hosted, homelab-large]` for jobs that run Gradle, Docker or Dagger, `[self-hosted, homelab-small]` for Node and short jobs (see the [infra README](https://github.com/thundr-be/infra#github-runners)). Do not change runner labels or workflow permissions without Laurens.
+- CI and the release run on GitHub-hosted runners (`ubuntu-latest`): the repository is public, so it never uses the homelab runners, where a fork's pull request could run code (Laurens, 18 Dec 2026). Do not change runner labels or workflow permissions without Laurens.
 - Never weaken, skip or delete a test to get green. Say what ran and what did not; do not report tests as passing when they did not run.
+- The SDK is MPL-2.0 (`LICENSE`), copyright Thundr CommV, and every published POM says so. A file copied from another project keeps its own license header and ships that license (see `LinearNodeMapBuilder` and `META-INF/LICENSE-titanium-json-ld.txt`). Only add code under a license compatible with MPL-2.0 (Apache-2.0, MIT, BSD, EPL-2.0, MPL-2.0).
 - Synthetic data only. Never read or print secrets or tokens.
 - Linear for issues (team Thundr, `THU-` numbers), never GitHub issues.
 

@@ -44,6 +44,10 @@ publishing {
     }
 }
 
+// The test JVM runs every rdf test class, and the LargeDocuments cases keep a
+// wall-clock bound. With Gradle's 512 MiB default the heap fills up by the time
+// they run and GC triples their time (LIST: 2 s alone, 6 s in the full run, over
+// 10 s on a GitHub-hosted runner), so give the test JVM 2 GiB unless overridden.
 tasks.test {
-    providers.environmentVariable("TEST_MAX_HEAP").orNull?.let { maxHeapSize = it }
+    maxHeapSize = providers.environmentVariable("TEST_MAX_HEAP").orNull?.takeIf { it.isNotBlank() } ?: "2g"
 }

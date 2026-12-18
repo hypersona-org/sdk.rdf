@@ -28,6 +28,13 @@ subprojects {
         tasks.withType<Test> {
             useJUnitPlatform()
         }
+
+        // Every jar carries the SDK's license (MPL-2.0) as META-INF/LICENSE.
+        tasks.withType<Jar>().configureEach {
+            from(rootProject.file("LICENSE")) {
+                into("META-INF")
+            }
+        }
     }
 
     pluginManager.withPlugin("jacoco") {
@@ -68,6 +75,26 @@ subprojects {
 
     pluginManager.withPlugin("maven-publish") {
         configure<PublishingExtension> {
+            publications.withType<MavenPublication>().configureEach {
+                pom {
+                    url.set("https://github.com/thundr-be/sdk.rdf")
+                    licenses {
+                        license {
+                            name.set("Mozilla Public License 2.0")
+                            url.set("https://www.mozilla.org/MPL/2.0/")
+                            distribution.set("repo")
+                        }
+                    }
+                    organization {
+                        name.set("Thundr CommV")
+                        url.set("https://thundr.be")
+                    }
+                    scm {
+                        url.set("https://github.com/thundr-be/sdk.rdf")
+                        connection.set("scm:git:https://github.com/thundr-be/sdk.rdf.git")
+                    }
+                }
+            }
             repositories {
                 maven {
                     name = "GitHubPackages"
