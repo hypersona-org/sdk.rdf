@@ -11,7 +11,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ github.head_ref }}
       cancel-in-progress: true
-    runs-on: [self-hosted, homelab-large]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
