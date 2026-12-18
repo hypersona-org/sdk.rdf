@@ -139,6 +139,65 @@ class LinkClassTest {
                 });
     }
 
+    @Test
+    void aClassOnAnAnyValueOrBlankNodePropertyIsAWarningAndNoDescription() throws IOException {
+        var ontology = new OntologyParser().parse(new ByteArrayInputStream("""
+                @prefix hsd:    <https://hypersona.org/sdk/domain#> .
+                @prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+                @prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+                @prefix schema: <https://schema.org/> .
+                @prefix ex:     <https://example.org/ontology#> .
+
+                ex:RuleShape a hsd:Shape ;
+                    rdfs:label "Rule" ;
+                    hsd:targetClass ex:Rule ;
+                    hsd:property ex:Rule-operand, [
+                        a hsd:Property ;
+                        rdfs:label "note" ;
+                        hsd:path ex:note ;
+                        hsd:datatype xsd:string ;
+                        hsd:class schema:Person
+                    ] .
+
+                ex:Rule-operand a hsd:Property ;
+                    rdfs:label "operand" ;
+                    hsd:path ex:operand ;
+                    hsd:uri true ;
+                    hsd:anyValue true ;
+                    hsd:class schema:Person .
+                """.getBytes(StandardCharsets.UTF_8)), RDFFormat.TURTLE, "https://example.org/");
+
+        assertThat(ontology.diagnostics())
+                .extracting(OntologyDiagnostic::code, OntologyDiagnostic::subjectIri)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("LINK_CLASS_WITHOUT_URI",
+                                "https://example.org/ontology#Rule-operand"),
+                        org.assertj.core.groups.Tuple.tuple("LINK_CLASS_WITHOUT_URI", null));
+        assertThat(ontology.shapes().getFirst().properties())
+                .allSatisfy(prop -> assertThat(ShapeSchemaWriter.linksTo(prop)).isNull());
+    }
+
+    @Test
+    void aClassIriThatHoldsTheEndOfACommentStaysInsideTheJavadoc(@TempDir Path dir) throws IOException {
+        var source = Files.createDirectories(dir.resolve("ontology"));
+        Files.writeString(source.resolve("odd.ttl"), """
+                @prefix hsd:  <https://hypersona.org/sdk/domain#> .
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                @prefix ex:   <https://example.org/ontology#> .
+                ex:OddShape a hsd:Shape ; rdfs:label "Odd" ; hsd:targetClass ex:Odd ; hsd:property ex:Odd-link .
+                ex:Odd-link a hsd:Property ; rdfs:label "link" ; hsd:path ex:link ; hsd:uri true ;
+                    hsd:class <https://example.org/a*/b> ; hsd:maxCount 1 .
+                """);
+        var java = dir.resolve("java");
+
+        new RdfGenerator(RdfGeneratorOptions.builder("com.example.odd").build())
+                .generate(source, java, dir.resolve("contexts"));
+
+        var binding = Files.readString(java.resolve("com/example/odd/Odd.java"));
+        assertThat(binding).contains("A link to a resource of class https://example.org/a*&#47;b.")
+                .doesNotContain("a*/b");
+    }
+
     private static org.hypersona.sdk.rdf.generator.ontology.ParsedOntology parse() throws IOException {
         return new OntologyParser().parse(
                 new ByteArrayInputStream(ONTOLOGY.getBytes(StandardCharsets.UTF_8)), RDFFormat.TURTLE,

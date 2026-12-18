@@ -201,7 +201,8 @@ public class JavaInterfaceGenerator {
                 .addAnnotation(predicateAnnotation.build());
         var linksTo = ShapeSchemaWriter.linksTo(prop);
         if (linksTo != null) {
-            method.addJavadoc("$L\n", linksTo);
+            // An IRI may hold "*/", which would end the Javadoc comment early.
+            method.addJavadoc("$L\n", linksTo.replace("*/", "*&#47;"));
         }
 
         var baseType = resolveBaseType(shape, prop, shapeIndex, enumerationIndex, unionPlan);
