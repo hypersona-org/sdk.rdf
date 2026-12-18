@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.7.0](https://github.com/thundr-be/sdk.rdf/compare/v4.6.0...v4.7.0) (2026-12-18)
+
+
+### Features
+
+* **generator:** hsd:class says what a link points to ([#183](https://github.com/thundr-be/sdk.rdf/issues/183)) ([8fac1e2](https://github.com/thundr-be/sdk.rdf/commit/8fac1e2a242aaddad65313149caae883d1d25c88))
+* **generator:** SHACL shapes from hsd shapes ([#185](https://github.com/thundr-be/sdk.rdf/issues/185)) ([7dfebe6](https://github.com/thundr-be/sdk.rdf/commit/7dfebe606a1551fa70177d943c82912ba3f1a670))
+
+
+### Bug Fixes
+
+* **generator:** escape link-class Javadoc, check every SHACL file name first ([#186](https://github.com/thundr-be/sdk.rdf/issues/186)) ([55334f8](https://github.com/thundr-be/sdk.rdf/commit/55334f815072c703d75265d2a04a387d69e8bc19))
+
 ## [4.6.0](https://github.com/thundr-be/sdk.rdf/compare/v4.5.0...v4.6.0) (2026-12-17)
 
 
