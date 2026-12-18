@@ -493,7 +493,8 @@ ShaclGenerator shacl = new ShaclGenerator();
 
 Model all = shacl.shapes(ontology);                     // every shape in one graph
 Map<IRI, Model> byShape = shacl.shapesByShape(ontology); // each shape with the shapes it reaches
-shacl.generate(ontology, outputDir);                    // <Name>.shacl.ttl per shape, plus shapes.shacl.ttl
+shacl.generate(ontology, outputDir);                    // <Name>.shacl.ttl per shape, plus shapes.shacl.ttl;
+                                                        // a shape name that is no plain file name is refused
 String turtle = ShaclGenerator.turtle(all);
 ```
 
@@ -502,7 +503,7 @@ Each shape becomes a `sh:NodeShape` with the shape's own IRI, `rdfs:label` and `
 | `hsd:` | SHACL |
 |--------|-------|
 | `hsd:minCount` 1 or more, `hsd:maxCount` 1 or more | `sh:minCount`, `sh:maxCount` |
-| `hsd:datatype` | `sh:datatype`, or `sh:or` of the [accepted datatypes](#xsd-datatype-to-json) (an `xsd:integer` property also takes `xsd:int` and `xsd:long`), with the row's `sh:pattern` and its bounds as `sh:minInclusive` and `sh:maxInclusive` |
+| `hsd:datatype` | `sh:datatype`, or `sh:or` of the [accepted datatypes](#xsd-datatype-to-json) (an `xsd:integer` property also takes `xsd:int` and `xsd:long`), with the row's `sh:pattern` and its bounds as `sh:minInclusive` and `sh:maxInclusive`. `xsd:double` and `xsd:float` get the bounds `±Double.MAX_VALUE`, which reject `INF`, `-INF` and `NaN` as `ShapeValidator` does |
 | `hsd:enumeration` | `sh:in` with the members |
 | `hsd:nodeShape` | `sh:nodeKind sh:BlankNodeOrIRI` and `sh:node` |
 | `hsd:oneOf` | `sh:nodeKind sh:BlankNodeOrIRI` and `sh:or` of `[ sh:class <targetClass> ; sh:node <shape> ]` per shape that has a target class |

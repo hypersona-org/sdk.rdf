@@ -158,8 +158,7 @@ class ShaclGeneratorTest {
 
     @ParameterizedTest(name = "{1}")
     @MethodSource("cases")
-    void shaclAndShapeValidatorAgree(String ontologySource, String name, String data, String focus, boolean valid)
-            throws IOException {
+    void shaclAndShapeValidatorAgree(String ontologySource, String name, String data, String focus, boolean valid) {
         var ontology = ontology(ontologySource);
         var dataModel = turtle(PREFIXES + data);
 
@@ -273,6 +272,21 @@ class ShaclGeneratorTest {
                 Values.iri("https://example.org/ontology#DataResourceShape"));
         assertThat(Models.isomorphic(turtle(Files.readString(dir.resolve("shapes.shacl.ttl"))),
                 generator.shapes(ontology))).isTrue();
+    }
+
+    @Test
+    void generateRefusesAShapeNameThatIsNoPlainFileName(@TempDir Path dir) {
+        var ontology = ontology("""
+                @prefix hsd:  <https://hypersona.org/sdk/domain#> .
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                @prefix ex:   <https://example.org/ontology#> .
+                ex:EscapeShape a hsd:Shape ; rdfs:label "../escape" ; hsd:targetClass ex:Escape .
+                """);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> generator.generate(ontology, dir))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("../escape");
+        assertThat(dir.getParent().resolve("escape.shacl.ttl")).doesNotExist();
     }
 
     private static boolean shaclConforms(Model shapes, Model data) {

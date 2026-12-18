@@ -101,7 +101,10 @@ public class ShaclGenerator {
         var written = new ArrayList<Path>();
         var byShape = shapesByShape(ontology);
         for (var shape : ontology.shapes()) {
-            var file = outputDir.resolve(shape.name() + FILE_SUFFIX);
+            var file = outputDir.resolve(shape.name() + FILE_SUFFIX).normalize();
+            if (!outputDir.normalize().equals(file.getParent())) {
+                throw new IllegalArgumentException("Shape name '" + shape.name() + "' is not a plain file name");
+            }
             Files.writeString(file, turtle(byShape.get(Values.iri(shape.getId().toString()))), StandardCharsets.UTF_8);
             written.add(file);
         }
@@ -208,62 +211,77 @@ public class ShaclGenerator {
             return true;
         }
         if (property.isUnion()) {
-            var members = property.oneOfRefs().stream().map(shapes::get).filter(Objects::nonNull).toList();
-            if (members.isEmpty()) {
-                model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
-                return true;
-            }
-            var typed = members.stream().filter(shape -> shape.targetClass().isPresent()).toList();
-            if (typed.isEmpty()) {
-                return false;
-            }
-            model.add(node, SHACL.NODE_KIND_PROP, SHACL.BLANK_NODE_OR_IRI);
-            var alternatives = new ArrayList<Value>();
-            for (var member : typed) {
-                var alternative = Values.bnode();
-                model.add(alternative, SHACL.CLASS, Values.iri(member.targetClass().orElseThrow()));
-                if (!leadsBack(member, owner, shapes)) {
-                    model.add(alternative, SHACL.NODE, Values.iri(member.getId().toString()));
-                }
-                alternatives.add(alternative);
-            }
-            addList(node, SHACL.OR, alternatives, model);
-            return true;
+            return addUnion(property, node, owner, shapes, model);
         }
         if (property.isUri()) {
             model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
             return true;
         }
         if (property.isEnumeration()) {
-            var enumeration = property.enumerationRef().map(enumerations::get);
-            if (enumeration.isEmpty()) {
-                model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
-                return true;
-            }
-            var members = enumeration.get().members().stream()
-                    .<Value>map(member -> Values.iri(member.getId().toString()))
-                    .toList();
-            if (members.isEmpty()) {
-                return false;
-            }
-            addList(node, SHACL.IN, members, model);
-            return true;
+            return addEnumeration(property, node, enumerations, model);
         }
         if (property.isNestedShape()) {
-            var nested = property.nodeShapeRef().filter(shapes::containsKey);
-            if (nested.isEmpty()) {
-                model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
-                return true;
-            }
-            model.add(node, SHACL.NODE_KIND_PROP, SHACL.BLANK_NODE_OR_IRI);
-            if (!leadsBack(shapes.get(nested.get()), owner, shapes)) {
-                model.add(node, SHACL.NODE, Values.iri(nested.get()));
-            }
+            addNested(property, node, owner, shapes, model);
             return true;
         }
         property.datatype().ifPresent(datatype ->
                 addDatatype(LiteralDatatype.of(Values.iri(datatype)), node, model));
         return true;
+    }
+
+    private static boolean addUnion(HsdPropertyDef property, Resource node, HsdShape owner,
+                                    Map<String, HsdShape> shapes, Model model) {
+        var members = property.oneOfRefs().stream().map(shapes::get).filter(Objects::nonNull).toList();
+        if (members.isEmpty()) {
+            model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
+            return true;
+        }
+        var typed = members.stream().filter(shape -> shape.targetClass().isPresent()).toList();
+        if (typed.isEmpty()) {
+            return false;
+        }
+        model.add(node, SHACL.NODE_KIND_PROP, SHACL.BLANK_NODE_OR_IRI);
+        var alternatives = new ArrayList<Value>();
+        for (var member : typed) {
+            var alternative = Values.bnode();
+            model.add(alternative, SHACL.CLASS, Values.iri(member.targetClass().orElseThrow()));
+            if (!leadsBack(member, owner, shapes)) {
+                model.add(alternative, SHACL.NODE, Values.iri(member.getId().toString()));
+            }
+            alternatives.add(alternative);
+        }
+        addList(node, SHACL.OR, alternatives, model);
+        return true;
+    }
+
+    private static boolean addEnumeration(HsdPropertyDef property, Resource node,
+                                          Map<String, HsdEnumeration> enumerations, Model model) {
+        var enumeration = property.enumerationRef().map(enumerations::get);
+        if (enumeration.isEmpty()) {
+            model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
+            return true;
+        }
+        var members = enumeration.get().members().stream()
+                .<Value>map(member -> Values.iri(member.getId().toString()))
+                .toList();
+        if (members.isEmpty()) {
+            return false;
+        }
+        addList(node, SHACL.IN, members, model);
+        return true;
+    }
+
+    private static void addNested(HsdPropertyDef property, Resource node, HsdShape owner,
+                                  Map<String, HsdShape> shapes, Model model) {
+        var nested = property.nodeShapeRef().filter(shapes::containsKey);
+        if (nested.isEmpty()) {
+            model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
+            return;
+        }
+        model.add(node, SHACL.NODE_KIND_PROP, SHACL.BLANK_NODE_OR_IRI);
+        if (!leadsBack(shapes.get(nested.get()), owner, shapes)) {
+            model.add(node, SHACL.NODE, Values.iri(nested.get()));
+        }
     }
 
     /**
