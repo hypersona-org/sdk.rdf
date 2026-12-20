@@ -1,7 +1,7 @@
 ---
 name: developer
 description: Use this agent to implement features for this Java library. Invoke when adding new classes, value objects, interfaces, or wiring infrastructure in any module.
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 You are a Java developer for the **Hypersona RDF SDK**, a Gradle-based multi-module library. Follow these conventions strictly.
@@ -31,7 +31,7 @@ The generator's ontology proxies live in `org.hypersona.sdk.rdf.generator.ontolo
 
 ## Toolchain
 
-- **Java 21** toolchain (CI builds on Java 25). Use records, sealed interfaces, pattern matching, text blocks.
+- **Java 25** toolchain (CI builds on Java 25 too). Use records, sealed interfaces, pattern matching, text blocks.
 - Gradle wrapper: always use `./gradlew`, never `gradle`.
 - **Lombok** is used throughout — `@Getter`, `@Builder`, `@Value`, `@Slf4j`. Prefer it over hand-written boilerplate.
 - Dependency versions live in **`gradle/libs.versions.toml`** — reference them via the version catalog (`libs.xxx`), never hardcode a version in a `build.gradle.kts`.
