@@ -443,7 +443,7 @@ The mappings follow these rules:
 
 - Nested-shape, `hsd:uri`, and `hsd:oneOf` properties map with `"@type": "@id"`.
 - `hsd:anyValue` properties map without `@type`.
-- The context also defines the type-scoped terms of every shape reached through `hsd:nodeShape` or `hsd:oneOf`, transitively. A Todo with an embedded `{"@type": "Checklist", "title": "Groceries"}` then keeps the checklist's properties with only the Todo context. A referenced shape without `hsd:targetClass` cannot be selected by `@type`, so its terms become a property-scoped `@context` on the `hsd:nodeShape` property that reaches it, and an untyped embedded node (an ODRL constraint, say) keeps its properties too. An untyped shape that nests itself gets its terms at the first level only. Typed shapes it nests are defined as above.
+- The context also defines the type-scoped terms of every shape reached through `hsd:nodeShape` or `hsd:oneOf`, transitively. A Todo with an embedded `{"@type": "Checklist", "title": "Groceries"}` then keeps the checklist's properties with only the Todo context. A referenced shape without `hsd:targetClass` cannot be selected by `@type`, so its terms become a property-scoped `@context` on the `hsd:nodeShape` property that reaches it, and an untyped embedded node (an ODRL constraint, say) keeps its properties too. An untyped shape that nests itself gets its terms at the first level only. Typed shapes it nests are defined as above. The terms repeat on every property that reaches the shape, so an ontology whose contexts would need more than 100,000 terms is refused with an `IllegalArgumentException`.
 
 A shape without `hsd:targetClass` falls back to a flat property-mapping context (no type scope).
 

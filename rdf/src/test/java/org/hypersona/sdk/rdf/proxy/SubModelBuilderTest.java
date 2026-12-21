@@ -9,8 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
+import java.util.stream.IntStream;
 
 import org.eclipse.rdf4j.model.ValueFactory;
+import org.eclipse.rdf4j.model.impl.LinkedHashModel;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -362,5 +367,32 @@ class SubModelBuilderTest {
       
         assertEquals(4, proof.size());
 	}
-	
+
+	@Test
+	void densePartVisitsEachResourceOnce() {
+		var pred = valueFactory.createIRI("http://pred");
+		var model = new LinkedHashModel();
+		var nodes = IntStream.range(0, 40).mapToObj(i -> valueFactory.createIRI("http://node/" + i)).toList();
+		nodes.forEach(from -> nodes.forEach(to -> model.add(from, pred, to)));
+
+		var sub = assertTimeoutPreemptively(Duration.ofSeconds(5),
+				() -> new SubModelBuilder(model, nodes.getFirst()).subject(nodes.get(1)).build().getModel());
+
+		assertThat(sub).hasSize(39 * 40);
+		assertThat(sub.subjects()).doesNotContain(nodes.getFirst());
+	}
+
+	@Test
+	void longChainIsRead() {
+		var pred = valueFactory.createIRI("http://pred");
+		var model = new LinkedHashModel();
+		var length = 20_000;
+		for (var i = 0; i < length; i++) {
+			model.add(valueFactory.createIRI("http://node/" + i), pred, valueFactory.createIRI("http://node/" + (i + 1)));
+		}
+
+		var sub = new SubModelBuilder(model, null).subject(valueFactory.createIRI("http://node/0")).build().getModel();
+
+		assertThat(sub).hasSize(length);
+	}
 }

@@ -12,7 +12,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.function.Consumer;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A package whose shapes all reach each other through {@code hsd:nodeShape} is the worst case for
@@ -33,6 +35,40 @@ class ConnectedPackageTimingTest {
             new JsonSchemaGenerator().schemas(ontology, Bundling.SELF_CONTAINED);
             ShapeValidator.of(ontology);
         });
+    }
+
+    @Test
+    void shaclForARingOf25ShapesFitsTheBudget() throws IOException {
+        withinBudget(ring(25), ontology -> new ShaclGenerator().shapesByShape(ontology));
+    }
+
+    @Test
+    void contextsWithTooManyTermsAreRefused() throws IOException {
+        var ontology = untypedShapes(12);
+        var generator = new JsonLdContextGenerator();
+
+        var refused = assertTimeoutPreemptively(BUDGET,
+                () -> assertThrows(IllegalArgumentException.class, () -> generator.contexts(ontology)));
+
+        assertTrue(refused.getMessage().contains(String.valueOf(JsonLdContextGenerator.MAX_TERMS)));
+    }
+
+    /** Shapes without a target class, each with a property for every shape. */
+    private static ParsedOntology untypedShapes(int size) throws IOException {
+        var turtle = new StringBuilder("""
+                @prefix hsd:  <https://hypersona.org/sdk/domain#> .
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                @prefix ex:   <https://example.org/untyped#> .
+                """);
+        for (int shape = 0; shape < size; shape++) {
+            turtle.append("ex:S%d a hsd:Shape ; rdfs:label \"S%d\" .%n".formatted(shape, shape));
+            for (int target = 0; target < size; target++) {
+                turtle.append("ex:S%d hsd:property ex:S%d_p%d .%n".formatted(shape, shape, target));
+                turtle.append("ex:S%d_p%d a hsd:Property ; rdfs:label \"p%d\" ; hsd:path ex:p%d ; hsd:nodeShape ex:S%d .%n"
+                        .formatted(shape, target, target, target, target));
+            }
+        }
+        return parse(turtle, "https://example.org/untyped");
     }
 
     static ParsedOntology ring(int size) throws IOException {
@@ -56,8 +92,12 @@ class ConnectedPackageTimingTest {
             turtle.append("ex:S%d_next a hsd:Property ; rdfs:label \"next\" ; hsd:path ex:next ; hsd:nodeShape ex:S%dShape ; hsd:maxCount 1 .%n"
                     .formatted(shape, (shape + 1) % size));
         }
+        return parse(turtle, "https://example.org/ring");
+    }
+
+    private static ParsedOntology parse(StringBuilder turtle, String base) throws IOException {
         return new OntologyParser().parse(new ByteArrayInputStream(turtle.toString().getBytes(StandardCharsets.UTF_8)),
-                RDFFormat.TURTLE, "https://example.org/ring");
+                RDFFormat.TURTLE, base);
     }
 
     private static void withinBudget(ParsedOntology ontology, Consumer<ParsedOntology> work) throws IOException {
