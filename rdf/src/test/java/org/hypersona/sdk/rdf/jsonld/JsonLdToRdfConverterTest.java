@@ -6,10 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import com.apicatalog.rdf.model.RdfQuad;
 import org.eclipse.rdf4j.model.Literal;
 import org.eclipse.rdf4j.model.Model;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
@@ -47,6 +50,39 @@ class JsonLdToRdfConverterTest {
 				}
 				""");
 		assertThatModel(result).hasSize(1);
+	}
+
+	@Test
+	void showsEachStatementBeforeItIsKept() {
+		var quads = new ArrayList<RdfQuad>();
+		var result = converter.toRdf4jModel("""
+				{
+				  "@id": "https://example.com/a",
+				  "https://example.com/name": ["Ada", {"@value": "Ada", "@language": "en"}],
+				  "https://example.com/list": {"@list": [1, 2]},
+				  "https://example.com/graph": {"@graph": {"@id": "https://example.com/b", "@type": "https://example.com/T"}}
+				}
+				""", quads::add);
+
+		assertThatModel(result).hasSize(quads.size());
+		assertEquals(1, quads.stream().filter(quad -> quad.graphName().isPresent()).count());
+		assertEquals(2, quads.stream().filter(quad -> quad.object().isLiteral()
+				&& quad.object().asLiteral().lexicalValue().equals("Ada")).count());
+	}
+
+	@Test
+	void stopsWithWhatTheCallerThrows() {
+		var limit = new IllegalStateException("enough");
+		var seen = new AtomicInteger();
+
+		assertThatThrownBy(() -> converter.toRdf4jModel("""
+				{"https://example.com/list": [1, 2, 3, 4, 5]}
+				""", quad -> {
+					if (seen.incrementAndGet() == 3) {
+						throw limit;
+					}
+				})).isSameAs(limit);
+		assertEquals(3, seen.get());
 	}
 
 	@Test
