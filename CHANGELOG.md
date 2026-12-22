@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0](https://github.com/hypersona-org/sdk.rdf/compare/v4.7.1...v4.8.0) (2026-12-22)
+
+
+### Features
+
+* **rdf:** show each statement of a JSON-LD document to a callback ([#195](https://github.com/hypersona-org/sdk.rdf/issues/195)) ([57df64c](https://github.com/hypersona-org/sdk.rdf/commit/57df64c596b117fc64297f3b4776baa8225e41be))
+
 ## [4.7.1](https://github.com/thundr-be/sdk.rdf/compare/v4.7.0...v4.7.1) (2026-12-18)
 
 
