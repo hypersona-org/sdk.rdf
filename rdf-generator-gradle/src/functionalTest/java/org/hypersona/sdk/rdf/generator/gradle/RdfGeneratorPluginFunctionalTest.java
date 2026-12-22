@@ -46,6 +46,31 @@ class RdfGeneratorPluginFunctionalTest {
     }
 
     @Test
+    void runsUnderTheConfigurationCache() throws IOException {
+        writeOntology();
+        writeBuildFile("""
+                plugins {
+                    id 'java'
+                    id 'org.hypersona.sdk.rdf-generator'
+                }
+                rdfGenerator {
+                    defaultPackage = 'com.example.domain'
+                }
+                """);
+
+        var stored = runner("generateRdfInterfaces", "--configuration-cache").build();
+        assertThat(stored.task(":generateRdfInterfaces").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(stored.getOutput()).contains("Configuration cache entry stored");
+
+        var person = projectDir.resolve("build/generated/sources/rdf/com/example/domain/Person.java");
+        Files.delete(person);
+        var reused = runner("generateRdfInterfaces", "--configuration-cache").build();
+        assertThat(reused.task(":generateRdfInterfaces").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(reused.getOutput()).contains("Reusing configuration cache");
+        assertThat(person).exists();
+    }
+
+    @Test
     void generatesJsonLdContextsByDefault() throws IOException {
         writeOntology();
         writeBuildFile("""

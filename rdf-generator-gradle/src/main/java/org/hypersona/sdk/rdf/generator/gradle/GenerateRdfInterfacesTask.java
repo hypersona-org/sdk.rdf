@@ -2,11 +2,13 @@ package org.hypersona.sdk.rdf.generator.gradle;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.*;
 import org.hypersona.sdk.rdf.generator.RdfGenerator;
 import org.hypersona.sdk.rdf.generator.RdfGeneratorOptions;
 
+import javax.inject.Inject;
 import java.io.IOException;
 
 /**
@@ -43,6 +45,10 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
     @Input
     public abstract Property<Boolean> getGenerateSetters();
 
+    /** Gradle's own service: a task may not read its project while it runs under the configuration cache. */
+    @Inject
+    protected abstract ProjectLayout getLayout();
+
     @TaskAction
     public void generate() throws IOException {
         var packageName = getDefaultPackage().get();
@@ -57,7 +63,7 @@ public abstract class GenerateRdfInterfacesTask extends DefaultTask {
                 ? getJsonSchemaDir().get().getAsFile().toPath()
                 : null;
 
-        var buildDir = getProject().getLayout().getBuildDirectory().get().getAsFile().toPath();
+        var buildDir = getLayout().getBuildDirectory().get().getAsFile().toPath();
         GeneratedOutputs.clearAll(buildDir, outputDir, contextDir, jsonSchemaDir);
 
         var options = RdfGeneratorOptions.builder(packageName)
