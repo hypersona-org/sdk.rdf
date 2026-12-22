@@ -59,8 +59,8 @@ public class JsonLdToRdfConverter {
 	 * kept. A caller can hold what one document may make to a limit of its own: what {@code statements} throws ends
 	 * the conversion and reaches the caller as it is.
 	 *
-	 * @param statements called once for each statement the document makes, repeated ones included, in the order they
-	 *                   are made
+	 * @param statements called for each statement, in the order they are made, after the document is expanded. Equal
+	 *                   values of one property are merged before that; a statement written in two ways can come twice
 	 */
 	public Model toRdf4jModel(String json, Consumer<RdfQuad> statements) {
 		return RdfUtils.toModel(toRdf(asDocument(json), statements));
