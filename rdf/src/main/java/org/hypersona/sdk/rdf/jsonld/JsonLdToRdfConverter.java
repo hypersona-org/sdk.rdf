@@ -1,6 +1,10 @@
 package org.hypersona.sdk.rdf.jsonld;
 
 import com.apicatalog.rdf.model.RdfDataset;
+import com.apicatalog.rdf.model.RdfQuad;
+import com.apicatalog.rdf.model.RdfResource;
+import com.apicatalog.rdf.model.RdfTerm;
+import com.apicatalog.rdf.primitive.Quad;
 import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
 import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
@@ -19,6 +23,7 @@ import tools.jackson.core.TreeNode;
 import org.eclipse.rdf4j.model.Model;
 
 import java.io.StringReader;
+import java.util.function.Consumer;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -46,7 +51,19 @@ public class JsonLdToRdfConverter {
 	public Model toRdf4jModel(String json) {
 		// We can't use Rdf4j Rio to parse directly from JsonLD because it only
 		// supports v1.0, so we use Titanium instead and then convert to Rdf4j.
-		return RdfUtils.toModel(toRdf(asDocument(json)));
+		return toRdf4jModel(json, quad -> { });
+	}
+
+	/**
+	 * Converts the given Json string to an Rdf4j model, and shows each statement to {@code statements} before it is
+	 * kept. A caller can hold what one document may make to a limit of its own: what {@code statements} throws ends
+	 * the conversion and reaches the caller as it is.
+	 *
+	 * @param statements called for each statement, in the order they are made, after the document is expanded. Equal
+	 *                   values of one property are merged before that; a statement written in two ways can come twice
+	 */
+	public Model toRdf4jModel(String json, Consumer<RdfQuad> statements) {
+		return RdfUtils.toModel(toRdf(asDocument(json), statements));
 	}
 	
 	/**
@@ -68,9 +85,21 @@ public class JsonLdToRdfConverter {
 	}
 
 	RdfDataset toRdf(Document doc) {
+		return toRdf(doc, quad -> { });
+	}
+
+	private RdfDataset toRdf(Document doc, Consumer<RdfQuad> statements) {
 		try {
 			var rdfDataset = new OrderedQuadDataset();
-			toRdf(new QuadAcceptor(rdfDataset), doc, new JsonLdOptions(documentLoader));
+			var acceptor = new QuadAcceptor(rdfDataset) {
+				@Override
+				public QuadAcceptor quad(RdfResource subject, RdfResource predicate, RdfTerm object, RdfResource graph) {
+					var quad = Quad.of(subject, predicate, object, graph);
+					statements.accept(quad);
+					return super.quad(quad);
+				}
+			};
+			toRdf(acceptor, doc, new JsonLdOptions(documentLoader));
 			return rdfDataset;
 		} catch(JsonLdError ex) {
 		    throw new JsonLdException("Unable to convert Json-LD to RDF", ex);

@@ -14,7 +14,14 @@ Model model = converter.toRdf4jModel(jsonLdString);
 
 // From a Jackson TreeNode
 Model model = converter.toRdf4jModel(jacksonTreeNode);
+
+// From a JSON string, with each statement shown to a callback before it is kept
+Model model = converter.toRdf4jModel(jsonLdString, quad -> budget.count(quad));
 ```
+
+The callback gets each statement once the document is expanded. Equal values of one property are merged before that; a
+statement written in two ways can come twice. Use it to hold a document to a limit of your own: an exception it throws
+ends the conversion and reaches the caller unchanged.
 
 ## Converting RDF to JSON-LD
 
