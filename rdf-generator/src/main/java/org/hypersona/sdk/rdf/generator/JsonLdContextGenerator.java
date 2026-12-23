@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,8 +41,9 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  * every shape reached through {@code hsd:nodeShape} or {@code hsd:oneOf}, so an embedded node keeps
  * its properties. A nested shape without a target class has no type to scope its terms to: they become a
  * property-scoped {@code @context} on the property that reaches it. Those contexts repeat for every property on
- * the way, so an ontology that needs more than {@value #MAX_TERMS} terms is refused with an
- * {@link IllegalArgumentException}.
+ * the way, so an ontology with more than {@value #MAX_TERMS} terms is refused with an
+ * {@link IllegalArgumentException}. The terms of each shape count once, inherited ones and the members of an
+ * enumeration included, and again for every property that reaches an untyped shape.
  *
  * <pre>{@code
  * {
@@ -63,8 +65,12 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  */
 public class JsonLdContextGenerator {
 
-    /** The most terms the contexts of one ontology may define, counting each repeated one. */
-    static final int MAX_TERMS = 100_000;
+    /**
+     * The most terms one ontology may have: the terms of each shape, inherited ones and the members of an
+     * enumeration included, and again for every property that reaches an untyped shape. The terms of a typed shape
+     * count once, however many contexts define them too.
+     */
+    static final int MAX_TERMS = 1_000_000;
 
     private static final String TYPE = "@type";
     private static final String CONTEXT = "@context";
@@ -100,14 +106,14 @@ public class JsonLdContextGenerator {
     }
 
     private record ShapeTerms(String name, Optional<String> targetClass, Map<String, Object> mappings,
-                              List<String> nested) {}
+                              Set<String> nested) {}
 
     private Map<String, ShapeTerms> shapeTerms(ParsedOntology ontology) {
         var collector = new MappingCollector(ontology.shapesByIri(), ontology.enumerationsByIri());
         var terms = new LinkedHashMap<String, ShapeTerms>();
         for (var shape : ontology.shapes()) {
             var properties = new LinkedHashMap<String, Object>();
-            var nested = new ArrayList<String>();
+            var nested = new LinkedHashSet<String>();
             collector.collect(shape.getId().toString(), properties, nested, new HashSet<>());
             terms.put(shape.getId().toString(),
                     new ShapeTerms(shape.name(), shape.targetClass(), withXsdPrefixIfUsed(properties), nested));
@@ -156,15 +162,22 @@ public class JsonLdContextGenerator {
 
     /** A property as read from the ontology. Its definition is empty when it has no {@code hsd:path}. */
     private record Property(String name, Map<String, Object> definition, Optional<String> nodeShape,
-                            List<String> oneOf) {}
+                            List<String> oneOf) {
+
+        /** The term of the property and those of the members of its enumeration. */
+        int terms() {
+            return definition.get(CONTEXT) instanceof Map<?, ?> members ? 1 + members.size() : 1;
+        }
+    }
 
     /** Collects the mappings of the shapes of one ontology, and counts them against {@link #MAX_TERMS}. */
     private static final class MappingCollector {
 
         private final Map<String, HsdShape> shapes;
         private final Map<String, HsdEnumeration> enumerations;
-        /** The proxies read the model on every call, so each shape is read once. */
+        /** The proxies read the model on every call, so each shape and each enumeration is read once. */
         private final Map<String, ShapeProperties> propertiesByShape = new HashMap<>();
+        private final Map<String, Map<String, Object>> membersByEnumeration = new HashMap<>();
         private final Set<String> untypedInProgress = new HashSet<>();
         private int count;
 
@@ -173,14 +186,14 @@ public class JsonLdContextGenerator {
             this.enumerations = enumerations;
         }
 
-        void collect(String shape, Map<String, Object> mappings, List<String> nested, Set<String> visited) {
+        void collect(String shape, Map<String, Object> mappings, Set<String> nested, Set<String> visited) {
             if (!shapes.containsKey(shape) || !visited.add(shape)) {
                 return;
             }
             var current = properties(shape);
             current.parent().ifPresent(parent -> collect(parent, mappings, nested, visited));
             for (var property : current.properties()) {
-                countTerm();
+                count(property.terms());
                 if (!property.definition().isEmpty()) {
                     mappings.put(property.name(), withUntypedTerms(property, nested));
                 }
@@ -196,16 +209,31 @@ public class JsonLdContextGenerator {
         private ShapeProperties read(HsdShape shape) {
             var properties = shape.properties().stream()
                     .map(prop -> new Property(prop.name(),
-                            prop.pathIri().map(path -> definition(prop, path, enumerations)).orElseGet(Map::of),
+                            prop.pathIri().map(path -> definition(prop, path, memberTerms(prop))).orElseGet(Map::of),
                             prop.nodeShapeRef(), prop.oneOfRefs()))
                     .toList();
             return new ShapeProperties(shape.extendsShape(), properties, shape.targetClass().isEmpty());
         }
 
-        private void countTerm() {
-            if (++count > MAX_TERMS) {
-                throw new IllegalArgumentException(
-                        "The JSON-LD contexts of this ontology need more than %d terms".formatted(MAX_TERMS));
+        /** The terms of the enumeration a property takes its values from, if it has one. */
+        private Optional<Map<String, Object>> memberTerms(HsdPropertyDef prop) {
+            if (prop.isUnion() || prop.isUri() || prop.isAnyValue()) {
+                return Optional.empty();
+            }
+            return prop.enumerationRef().filter(enumerations::containsKey)
+                    .map(iri -> membersByEnumeration.computeIfAbsent(iri, key -> {
+                        var terms = new LinkedHashMap<String, Object>();
+                        enumerations.get(key).members()
+                                .forEach(member -> terms.put(member.name(), member.getId().toString()));
+                        return terms;
+                    }));
+        }
+
+        private void count(int terms) {
+            count += terms;
+            if (count > MAX_TERMS) {
+                throw new IllegalArgumentException(("This ontology has more than %d JSON-LD terms, counting those of "
+                        + "an untyped shape for every property that reaches it").formatted(MAX_TERMS));
             }
         }
 
@@ -214,7 +242,7 @@ public class JsonLdContextGenerator {
          * they become a property-scoped context of the property that reaches it. The shapes it nests in turn are
          * added to {@code nested}, so a typed shape further down keeps its type-scoped terms.
          */
-        private Map<String, Object> untypedTerms(String shape, List<String> nested) {
+        private Map<String, Object> untypedTerms(String shape, Set<String> nested) {
             if (!shapes.containsKey(shape) || !properties(shape).untyped() || !untypedInProgress.add(shape)) {
                 return Map.of();
             }
@@ -227,7 +255,7 @@ public class JsonLdContextGenerator {
             }
         }
 
-        private Object withUntypedTerms(Property property, List<String> nested) {
+        private Object withUntypedTerms(Property property, Set<String> nested) {
             var terms = property.nodeShape().map(shape -> untypedTerms(shape, nested)).orElseGet(Map::of);
             var definition = property.definition();
             if (!terms.isEmpty()) {
@@ -240,21 +268,14 @@ public class JsonLdContextGenerator {
 
     /** The expanded term definition of a property, without the terms of an untyped shape it may nest. */
     private static Map<String, Object> definition(HsdPropertyDef prop, String path,
-                                                  Map<String, HsdEnumeration> enumerations) {
+                                                  Optional<Map<String, Object>> memberTerms) {
         var definition = new LinkedHashMap<String, Object>();
         definition.put("@id", path);
-        var enumeration = prop.isUnion() || prop.isUri() || prop.isAnyValue()
-                ? Optional.<HsdEnumeration>empty()
-                : prop.enumerationRef().map(enumerations::get);
-        coercion(prop, enumeration.isPresent()).ifPresent(type -> definition.put(TYPE, type));
+        coercion(prop, memberTerms.isPresent()).ifPresent(type -> definition.put(TYPE, type));
         if (prop.isMultiValued()) {
             definition.put("@container", "@set");
         }
-        enumeration.ifPresent(members -> {
-            var terms = new LinkedHashMap<String, Object>();
-            members.members().forEach(member -> terms.put(member.name(), member.getId().toString()));
-            definition.put(CONTEXT, terms);
-        });
+        memberTerms.ifPresent(terms -> definition.put(CONTEXT, terms));
         return definition;
     }
 
