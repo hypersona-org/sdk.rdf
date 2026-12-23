@@ -13,8 +13,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,7 +40,10 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  * {@code @set}, so it stays an array when framed. The context also defines the type-scoped terms of
  * every shape reached through {@code hsd:nodeShape} or {@code hsd:oneOf}, so an embedded node keeps
  * its properties. A nested shape without a target class has no type to scope its terms to: they become a
- * property-scoped {@code @context} on the property that reaches it.
+ * property-scoped {@code @context} on the property that reaches it. Those contexts repeat for every property on
+ * the way, so an ontology with more than {@value #MAX_TERMS} terms is refused with an
+ * {@link IllegalArgumentException}. The terms of each shape count once, inherited ones and the members of an
+ * enumeration included, and again for every property that reaches an untyped shape.
  *
  * <pre>{@code
  * {
@@ -59,6 +64,13 @@ import static org.hypersona.sdk.rdf.generator.JsonSchemaNodes.BUILDERS;
  * }</pre>
  */
 public class JsonLdContextGenerator {
+
+    /**
+     * The most terms one ontology may have: the terms of each shape, inherited ones and the members of an
+     * enumeration included, and again for every property that reaches an untyped shape. The terms of a typed shape
+     * count once, however many contexts define them too.
+     */
+    static final int MAX_TERMS = 1_000_000;
 
     private static final String TYPE = "@type";
     private static final String CONTEXT = "@context";
@@ -94,16 +106,15 @@ public class JsonLdContextGenerator {
     }
 
     private record ShapeTerms(String name, Optional<String> targetClass, Map<String, Object> mappings,
-                              List<String> nested) {}
+                              Set<String> nested) {}
 
     private Map<String, ShapeTerms> shapeTerms(ParsedOntology ontology) {
-        var shapes = ontology.shapesByIri();
-        var enumerations = ontology.enumerationsByIri();
+        var collector = new MappingCollector(ontology.shapesByIri(), ontology.enumerationsByIri());
         var terms = new LinkedHashMap<String, ShapeTerms>();
         for (var shape : ontology.shapes()) {
             var properties = new LinkedHashMap<String, Object>();
-            var nested = new ArrayList<String>();
-            collectMappings(shape, shapes, enumerations, properties, nested, new HashSet<>(), new HashSet<>());
+            var nested = new LinkedHashSet<String>();
+            collector.collect(shape.getId().toString(), properties, nested, new HashSet<>());
             terms.put(shape.getId().toString(),
                     new ShapeTerms(shape.name(), shape.targetClass(), withXsdPrefixIfUsed(properties), nested));
         }
@@ -147,68 +158,125 @@ public class JsonLdContextGenerator {
         return false;
     }
 
-    private void collectMappings(HsdShape shape,
-                                 Map<String, HsdShape> shapes,
-                                 Map<String, HsdEnumeration> enumerations,
-                                 Map<String, Object> mappings,
-                                 List<String> nested,
-                                 Set<String> visited,
-                                 Set<String> untypedInProgress) {
-        if (!visited.add(shape.getId().toString())) {
-            return;
-        }
-        shape.extendsShape().map(shapes::get).ifPresent(parent ->
-                collectMappings(parent, shapes, enumerations, mappings, nested, visited, untypedInProgress));
-        for (var prop : shape.properties()) {
-            prop.pathIri().ifPresent(path -> mappings.put(prop.name(),
-                    mapping(prop, path, enumerations, untypedTerms(prop, shapes, enumerations, nested,
-                            untypedInProgress))));
-            prop.nodeShapeRef().ifPresent(nested::add);
-            nested.addAll(prop.oneOfRefs());
+    private record ShapeProperties(Optional<String> parent, List<Property> properties, boolean untyped) {}
+
+    /** A property as read from the ontology. Its definition is empty when it has no {@code hsd:path}. */
+    private record Property(String name, Map<String, Object> definition, Optional<String> nodeShape,
+                            List<String> oneOf) {
+
+        /** The term of the property and those of the members of its enumeration. */
+        int terms() {
+            return definition.get(CONTEXT) instanceof Map<?, ?> members ? 1 + members.size() : 1;
         }
     }
 
-    /**
-     * The terms of a nested shape without a target class. Such a node has no type to scope its terms to, so they
-     * become a property-scoped context of the property that reaches it. The shapes it nests in turn are added to
-     * {@code nested}, so a typed shape further down keeps its type-scoped terms.
-     */
-    private Optional<Map<String, Object>> untypedTerms(HsdPropertyDef prop,
-                                                       Map<String, HsdShape> shapes,
-                                                       Map<String, HsdEnumeration> enumerations,
-                                                       List<String> nested,
-                                                       Set<String> untypedInProgress) {
-        var target = prop.nodeShapeRef().map(shapes::get).filter(shape -> shape.targetClass().isEmpty());
-        if (target.isEmpty() || !untypedInProgress.add(target.get().getId().toString())) {
-            return Optional.empty();
+    /** Collects the mappings of the shapes of one ontology, and counts them against {@link #MAX_TERMS}. */
+    private static final class MappingCollector {
+
+        private final Map<String, HsdShape> shapes;
+        private final Map<String, HsdEnumeration> enumerations;
+        /** The proxies read the model on every call, so each shape and each enumeration is read once. */
+        private final Map<String, ShapeProperties> propertiesByShape = new HashMap<>();
+        private final Map<String, Map<String, Object>> membersByEnumeration = new HashMap<>();
+        private final Set<String> untypedInProgress = new HashSet<>();
+        private int count;
+
+        MappingCollector(Map<String, HsdShape> shapes, Map<String, HsdEnumeration> enumerations) {
+            this.shapes = shapes;
+            this.enumerations = enumerations;
         }
-        try {
-            var terms = new LinkedHashMap<String, Object>();
-            collectMappings(target.get(), shapes, enumerations, terms, nested, new HashSet<>(), untypedInProgress);
-            return terms.isEmpty() ? Optional.empty() : Optional.of(withXsdPrefixIfUsed(terms));
-        } finally {
-            untypedInProgress.remove(target.get().getId().toString());
+
+        void collect(String shape, Map<String, Object> mappings, Set<String> nested, Set<String> visited) {
+            if (!shapes.containsKey(shape) || !visited.add(shape)) {
+                return;
+            }
+            var current = properties(shape);
+            current.parent().ifPresent(parent -> collect(parent, mappings, nested, visited));
+            for (var property : current.properties()) {
+                count(property.terms());
+                if (!property.definition().isEmpty()) {
+                    mappings.put(property.name(), withUntypedTerms(property, nested));
+                }
+                property.nodeShape().ifPresent(nested::add);
+                nested.addAll(property.oneOf());
+            }
+        }
+
+        private ShapeProperties properties(String shape) {
+            return propertiesByShape.computeIfAbsent(shape, iri -> read(shapes.get(iri)));
+        }
+
+        private ShapeProperties read(HsdShape shape) {
+            var properties = shape.properties().stream()
+                    .map(prop -> new Property(prop.name(),
+                            prop.pathIri().map(path -> definition(prop, path, memberTerms(prop))).orElseGet(Map::of),
+                            prop.nodeShapeRef(), prop.oneOfRefs()))
+                    .toList();
+            return new ShapeProperties(shape.extendsShape(), properties, shape.targetClass().isEmpty());
+        }
+
+        /** The terms of the enumeration a property takes its values from, if it has one. */
+        private Optional<Map<String, Object>> memberTerms(HsdPropertyDef prop) {
+            if (prop.isUnion() || prop.isUri() || prop.isAnyValue()) {
+                return Optional.empty();
+            }
+            return prop.enumerationRef().filter(enumerations::containsKey)
+                    .map(iri -> membersByEnumeration.computeIfAbsent(iri, key -> {
+                        var terms = new LinkedHashMap<String, Object>();
+                        enumerations.get(key).members()
+                                .forEach(member -> terms.put(member.name(), member.getId().toString()));
+                        return terms;
+                    }));
+        }
+
+        private void count(int terms) {
+            count += terms;
+            if (count > MAX_TERMS) {
+                throw new IllegalArgumentException(("This ontology has more than %d JSON-LD terms, counting those of "
+                        + "an untyped shape for every property that reaches it").formatted(MAX_TERMS));
+            }
+        }
+
+        /**
+         * The terms of a nested shape without a target class. Such a node has no type to scope its terms to, so
+         * they become a property-scoped context of the property that reaches it. The shapes it nests in turn are
+         * added to {@code nested}, so a typed shape further down keeps its type-scoped terms.
+         */
+        private Map<String, Object> untypedTerms(String shape, Set<String> nested) {
+            if (!shapes.containsKey(shape) || !properties(shape).untyped() || !untypedInProgress.add(shape)) {
+                return Map.of();
+            }
+            try {
+                var terms = new LinkedHashMap<String, Object>();
+                collect(shape, terms, nested, new HashSet<>());
+                return withXsdPrefixIfUsed(terms);
+            } finally {
+                untypedInProgress.remove(shape);
+            }
+        }
+
+        private Object withUntypedTerms(Property property, Set<String> nested) {
+            var terms = property.nodeShape().map(shape -> untypedTerms(shape, nested)).orElseGet(Map::of);
+            var definition = property.definition();
+            if (!terms.isEmpty()) {
+                definition = new LinkedHashMap<>(definition);
+                definition.put(CONTEXT, terms);
+            }
+            return definition.size() == 1 ? definition.get("@id") : definition;
         }
     }
 
-    private Object mapping(HsdPropertyDef prop, String path, Map<String, HsdEnumeration> enumerations,
-                           Optional<Map<String, Object>> untyped) {
+    /** The expanded term definition of a property, without the terms of an untyped shape it may nest. */
+    private static Map<String, Object> definition(HsdPropertyDef prop, String path,
+                                                  Optional<Map<String, Object>> memberTerms) {
         var definition = new LinkedHashMap<String, Object>();
         definition.put("@id", path);
-        var enumeration = prop.isUnion() || prop.isUri() || prop.isAnyValue()
-                ? Optional.<HsdEnumeration>empty()
-                : prop.enumerationRef().map(enumerations::get);
-        coercion(prop, enumeration.isPresent()).ifPresent(type -> definition.put(TYPE, type));
+        coercion(prop, memberTerms.isPresent()).ifPresent(type -> definition.put(TYPE, type));
         if (prop.isMultiValued()) {
             definition.put("@container", "@set");
         }
-        enumeration.ifPresent(members -> {
-            var terms = new LinkedHashMap<String, Object>();
-            members.members().forEach(member -> terms.put(member.name(), member.getId().toString()));
-            definition.put(CONTEXT, terms);
-        });
-        untyped.ifPresent(terms -> definition.put(CONTEXT, terms));
-        return definition.size() == 1 ? path : definition;
+        memberTerms.ifPresent(terms -> definition.put(CONTEXT, terms));
+        return definition;
     }
 
     /**

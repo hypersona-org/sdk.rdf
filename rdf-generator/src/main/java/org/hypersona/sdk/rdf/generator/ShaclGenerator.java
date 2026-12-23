@@ -35,7 +35,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -67,10 +66,10 @@ public class ShaclGenerator {
 
     /** Returns one graph with a node shape for every shape of {@code ontology}. */
     public Model shapes(ParsedOntology ontology) {
-        var index = ontology.shapesByIri();
+        var index = ShapeIndex.of(ontology);
         var model = newModel();
         for (var shape : ontology.shapes()) {
-            addNodeShape(shape, index, ontology.enumerationsByIri(), model);
+            addNodeShape(shape, index, model);
         }
         return model;
     }
@@ -80,12 +79,19 @@ public class ShaclGenerator {
      * through {@code hsd:nodeShape} or {@code hsd:oneOf}, so it stands alone.
      */
     public Map<IRI, Model> shapesByShape(ParsedOntology ontology) {
-        var index = ontology.shapesByIri();
+        var index = ShapeIndex.of(ontology);
+        // A shape is written once, and its statements are copied into the graph of every shape that reaches it.
+        var written = new HashMap<String, Model>();
+        index.shapes().forEach((iri, shape) -> {
+            var own = new LinkedHashModel();
+            addNodeShape(shape, index, own);
+            written.put(iri, own);
+        });
         var result = new LinkedHashMap<IRI, Model>();
         for (var shape : ontology.shapes()) {
             var model = newModel();
-            for (var reached : reached(shape, index)) {
-                addNodeShape(reached, index, ontology.enumerationsByIri(), model);
+            for (var reached : index.reached(shape)) {
+                model.addAll(written.get(reached));
             }
             result.put(Values.iri(shape.getId().toString()), model);
         }
@@ -151,68 +157,25 @@ public class ShaclGenerator {
         return model;
     }
 
-    private static List<HsdShape> reached(HsdShape start, Map<String, HsdShape> index) {
-        var seen = new LinkedHashSet<String>();
-        var queue = new ArrayDeque<HsdShape>();
-        queue.add(start);
-        var result = new ArrayList<HsdShape>();
-        while (!queue.isEmpty()) {
-            var shape = queue.poll();
-            if (!seen.add(shape.getId().toString())) {
-                continue;
-            }
-            result.add(shape);
-            for (var property : properties(shape, index).values()) {
-                if (property.isAnyValue()) {
-                    continue;
-                }
-                property.oneOfRefs().stream().map(index::get).filter(Objects::nonNull).forEach(queue::add);
-                property.nodeShapeRef().map(index::get).ifPresent(queue::add);
-            }
-        }
-        return result;
-    }
-
-    private static void addNodeShape(HsdShape shape, Map<String, HsdShape> shapes,
-                                     Map<String, HsdEnumeration> enumerations, Model model) {
+    private static void addNodeShape(HsdShape shape, ShapeIndex index, Model model) {
         var node = Values.iri(shape.getId().toString());
         model.add(node, RDF.TYPE, SHACL.NODE_SHAPE);
         model.add(node, RDFS.LABEL, Values.literal(shape.name()));
         shape.targetClass().ifPresent(target -> model.add(node, SHACL.TARGET_CLASS, Values.iri(target)));
-        for (var property : properties(shape, shapes).values()) {
+        for (var property : index.properties(shape)) {
             var propertyShape = Values.bnode();
             model.add(node, SHACL.PROPERTY, propertyShape);
-            addPropertyShape(property, propertyShape, shape, shapes, enumerations, model);
-        }
-    }
-
-    private static Map<String, HsdPropertyDef> properties(HsdShape shape, Map<String, HsdShape> shapes) {
-        var properties = new LinkedHashMap<String, HsdPropertyDef>();
-        collect(shape, shapes, properties, new HashSet<>());
-        return properties;
-    }
-
-    private static void collect(HsdShape shape, Map<String, HsdShape> shapes, Map<String, HsdPropertyDef> properties,
-                                Set<String> visited) {
-        if (!visited.add(shape.getId().toString())) {
-            return;
-        }
-        shape.extendsShape().map(shapes::get).ifPresent(parent -> collect(parent, shapes, properties, visited));
-        for (var property : shape.properties()) {
-            if (property.pathIri().isPresent()) {
-                properties.put(property.name(), property);
-            }
+            addPropertyShape(property, propertyShape, shape, index, model);
         }
     }
 
     private static void addPropertyShape(HsdPropertyDef property, Resource node, HsdShape owner,
-                                         Map<String, HsdShape> shapes, Map<String, HsdEnumeration> enumerations,
-                                         Model model) {
+                                         ShapeIndex index, Model model) {
         model.add(node, SHACL.PATH, Values.iri(property.pathIri().orElseThrow()));
         model.add(node, SHACL.NAME, Values.literal(property.name()));
         property.minCount().filter(min -> min > 0)
                 .ifPresent(min -> model.add(node, SHACL.MIN_COUNT, Values.literal(BigInteger.valueOf(min))));
-        var noValueFits = !addValueConstraints(property, node, owner, shapes, enumerations, model);
+        var noValueFits = !addValueConstraints(property, node, owner, index, model);
         if (noValueFits) {
             model.add(node, SHACL.MAX_COUNT, Values.literal(BigInteger.ZERO));
         } else {
@@ -223,23 +186,22 @@ public class ShaclGenerator {
 
     /** Adds what a value must be, in the order {@code ShapeValidator} decides it. False when no value can fit. */
     private static boolean addValueConstraints(HsdPropertyDef property, Resource node, HsdShape owner,
-                                               Map<String, HsdShape> shapes, Map<String, HsdEnumeration> enumerations,
-                                               Model model) {
+                                               ShapeIndex index, Model model) {
         if (property.isAnyValue()) {
             return true;
         }
         if (property.isUnion()) {
-            return addUnion(property, node, owner, shapes, model);
+            return addUnion(property, node, owner, index, model);
         }
         if (property.isUri()) {
             model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
             return true;
         }
         if (property.isEnumeration()) {
-            return addEnumeration(property, node, enumerations, model);
+            return addEnumeration(property, node, index.enumerations(), model);
         }
         if (property.isNestedShape()) {
-            addNested(property, node, owner, shapes, model);
+            addNested(property, node, owner, index, model);
             return true;
         }
         property.datatype().ifPresent(datatype ->
@@ -248,8 +210,8 @@ public class ShaclGenerator {
     }
 
     private static boolean addUnion(HsdPropertyDef property, Resource node, HsdShape owner,
-                                    Map<String, HsdShape> shapes, Model model) {
-        var members = property.oneOfRefs().stream().map(shapes::get).filter(Objects::nonNull).toList();
+                                    ShapeIndex index, Model model) {
+        var members = property.oneOfRefs().stream().map(index::shape).flatMap(Optional::stream).toList();
         if (members.isEmpty()) {
             model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
             return true;
@@ -263,7 +225,7 @@ public class ShaclGenerator {
         for (var member : typed) {
             var alternative = Values.bnode();
             model.add(alternative, SHACL.CLASS, Values.iri(member.targetClass().orElseThrow()));
-            if (!leadsBack(member, owner, shapes)) {
+            if (!index.leadsBack(member, owner)) {
                 model.add(alternative, SHACL.NODE, Values.iri(member.getId().toString()));
             }
             alternatives.add(alternative);
@@ -290,26 +252,16 @@ public class ShaclGenerator {
     }
 
     private static void addNested(HsdPropertyDef property, Resource node, HsdShape owner,
-                                  Map<String, HsdShape> shapes, Model model) {
-        var nested = property.nodeShapeRef().filter(shapes::containsKey);
+                                  ShapeIndex index, Model model) {
+        var nested = property.nodeShapeRef().flatMap(index::shape);
         if (nested.isEmpty()) {
             model.add(node, SHACL.NODE_KIND_PROP, SHACL.IRI);
             return;
         }
         model.add(node, SHACL.NODE_KIND_PROP, SHACL.BLANK_NODE_OR_IRI);
-        if (!leadsBack(shapes.get(nested.get()), owner, shapes)) {
-            model.add(node, SHACL.NODE, Values.iri(nested.get()));
+        if (!index.leadsBack(nested.get(), owner)) {
+            model.add(node, SHACL.NODE, Values.iri(nested.get().getId().toString()));
         }
-    }
-
-    /**
-     * Whether {@code target} reaches {@code owner} again through {@code hsd:nodeShape} or {@code hsd:oneOf}. SHACL
-     * leaves recursive shapes undefined (section 3.4.3) and engines such as RDF4J's fail on them, so such a reference
-     * keeps its node kind and class but no {@code sh:node}.
-     */
-    private static boolean leadsBack(HsdShape target, HsdShape owner, Map<String, HsdShape> shapes) {
-        var ownerIri = owner.getId().toString();
-        return reached(target, shapes).stream().anyMatch(shape -> shape.getId().toString().equals(ownerIri));
     }
 
     private static void addDatatype(LiteralDatatype row, Resource node, Model model) {
@@ -360,5 +312,94 @@ public class ShaclGenerator {
             rest = cell;
         }
         model.add(node, predicate, rest);
+    }
+
+    /**
+     * The shapes, their properties with the inherited ones, and which shapes each one reaches through
+     * {@code hsd:nodeShape} or {@code hsd:oneOf}, worked out once for the whole ontology.
+     */
+    private record ShapeIndex(Map<String, HsdShape> shapes, Map<String, HsdEnumeration> enumerations,
+                              Map<String, List<HsdPropertyDef>> properties, Map<String, Set<String>> reached) {
+
+        static ShapeIndex of(ParsedOntology ontology) {
+            var shapes = ontology.shapesByIri();
+            var properties = new HashMap<String, List<HsdPropertyDef>>();
+            var links = new HashMap<String, Set<String>>();
+            shapes.forEach((iri, shape) -> {
+                var own = withInherited(shape, shapes);
+                properties.put(iri, own);
+                links.put(iri, links(own, shapes));
+            });
+            var reached = new HashMap<String, Set<String>>();
+            shapes.keySet().forEach(iri -> reached.put(iri, reached(iri, links)));
+            return new ShapeIndex(shapes, ontology.enumerationsByIri(), properties, reached);
+        }
+
+        Optional<HsdShape> shape(String iri) {
+            return Optional.ofNullable(shapes.get(iri));
+        }
+
+        List<HsdPropertyDef> properties(HsdShape shape) {
+            return properties.get(shape.getId().toString());
+        }
+
+        /** The IRIs of {@code shape} and every shape it reaches, nearest first. */
+        Set<String> reached(HsdShape shape) {
+            return reached.get(shape.getId().toString());
+        }
+
+        /**
+         * Whether {@code target} reaches {@code owner} again. SHACL leaves recursive shapes undefined (section
+         * 3.4.3) and engines such as RDF4J's fail on them, so such a reference keeps its node kind and class but no
+         * {@code sh:node}.
+         */
+        boolean leadsBack(HsdShape target, HsdShape owner) {
+            return reached(target).contains(owner.getId().toString());
+        }
+
+        private static List<HsdPropertyDef> withInherited(HsdShape shape, Map<String, HsdShape> shapes) {
+            var properties = new LinkedHashMap<String, HsdPropertyDef>();
+            collect(shape, shapes, properties, new HashSet<>());
+            return List.copyOf(properties.values());
+        }
+
+        private static void collect(HsdShape shape, Map<String, HsdShape> shapes,
+                                    Map<String, HsdPropertyDef> properties, Set<String> visited) {
+            if (!visited.add(shape.getId().toString())) {
+                return;
+            }
+            shape.extendsShape().map(shapes::get)
+                    .ifPresent(parent -> collect(parent, shapes, properties, visited));
+            for (var property : shape.properties()) {
+                if (property.pathIri().isPresent()) {
+                    properties.put(property.name(), property);
+                }
+            }
+        }
+
+        private static Set<String> links(List<HsdPropertyDef> properties, Map<String, HsdShape> shapes) {
+            var links = new LinkedHashSet<String>();
+            for (var property : properties) {
+                if (!property.isAnyValue()) {
+                    links.addAll(property.oneOfRefs());
+                    property.nodeShapeRef().ifPresent(links::add);
+                }
+            }
+            links.retainAll(shapes.keySet());
+            return links;
+        }
+
+        private static Set<String> reached(String start, Map<String, Set<String>> links) {
+            var reached = new LinkedHashSet<String>();
+            var queue = new ArrayDeque<String>();
+            queue.add(start);
+            while (!queue.isEmpty()) {
+                var iri = queue.poll();
+                if (reached.add(iri)) {
+                    queue.addAll(links.get(iri));
+                }
+            }
+            return reached;
+        }
     }
 }

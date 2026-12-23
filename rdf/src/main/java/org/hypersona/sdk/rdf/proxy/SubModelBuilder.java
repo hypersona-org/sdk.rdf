@@ -7,7 +7,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.rdf4j.model.*;
 import org.eclipse.rdf4j.model.util.ModelBuilder;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -34,6 +40,10 @@ import java.util.function.Predicate;
  * the subject of the first statement encountered.
  *
  * If multiple statements match the predicate, an exception is thrown.
+ *
+ * A model without named graphs needs no recursion: the submodel is every statement of the
+ * resources that can be reached from the start without passing the parent, so each resource
+ * is visited once.
  */
 @Accessors(fluent = true)
 @Slf4j
@@ -81,6 +91,10 @@ public class SubModelBuilder {
 
 	private RdfProxy buildForStatement(Statement stat, Model result) {
 	    if(stat.getObject() instanceof Resource res) {
+    		if (!graphRef && hasOnlyTheDefaultGraph()) {
+    			addReachable(res, result);
+    			return new RdfProxy(result, res);
+    		}
     		// Continue with all parent statements removed (to avoid unwanted loops)
     		var filteredModel = removeParentStatements();
     		if (graphRef || isGraphRef(res)) {
@@ -149,9 +163,45 @@ public class SubModelBuilder {
 
 	private RdfProxy buildForSubject() {
 		var result = new ModelBuilder().build();
+		if (hasOnlyTheDefaultGraph()) {
+			addReachable(subject, result);
+			return new RdfProxy(result, subject);
+		}
 		var filteredModel = removeParentStatements();
 		addForSubject(filteredModel, subject, result);
 		return new RdfProxy(result, subject);
+	}
+
+	private boolean hasOnlyTheDefaultGraph() {
+		return model.contexts().stream().allMatch(Objects::isNull);
+	}
+
+	/**
+	 * Adds the statements of {@code start} and of every resource it reaches, depth first, leaving out
+	 * those of the parent subject.
+	 */
+	private void addReachable(Resource start, Model result) {
+		var visited = new HashSet<Resource>();
+		visited.add(parentSubject);
+		var pending = new ArrayDeque<Iterator<Statement>>();
+		addSubject(start, visited, pending, result);
+		while (!pending.isEmpty()) {
+			var statements = pending.peek();
+			if (!statements.hasNext()) {
+				pending.pop();
+			} else if (statements.next().getObject() instanceof Resource reached) {
+				addSubject(reached, visited, pending, result);
+			}
+		}
+	}
+
+	private void addSubject(Resource resource, Set<Resource> visited, Deque<Iterator<Statement>> pending,
+							Model result) {
+		if (visited.add(resource)) {
+			var statements = model.filter(resource, null, null);
+			result.addAll(statements);
+			pending.push(statements.iterator());
+		}
 	}
 
 	/**
