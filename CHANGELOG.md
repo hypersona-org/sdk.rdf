@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.8.1](https://github.com/hypersona-org/sdk.rdf/compare/v4.8.0...v4.8.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **generator:** let generateRdfInterfaces run under the configuration cache ([#197](https://github.com/hypersona-org/sdk.rdf/issues/197)) ([ea06b22](https://github.com/hypersona-org/sdk.rdf/commit/ea06b22c6ad7834593d4c77363465a13f0057909))
+
+
+### Performance Improvements
+
+* read shared parts of a model and an ontology once ([#199](https://github.com/hypersona-org/sdk.rdf/issues/199)) ([bca9683](https://github.com/hypersona-org/sdk.rdf/commit/bca96838db0b1c28655d76edb2ea1bf5e92ff229))
+
 ## [4.8.0](https://github.com/hypersona-org/sdk.rdf/compare/v4.7.1...v4.8.0) (2026-12-22)
 
 
