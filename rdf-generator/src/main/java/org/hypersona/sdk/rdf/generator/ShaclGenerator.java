@@ -17,6 +17,7 @@ import org.eclipse.rdf4j.rio.WriterConfig;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
+import org.hypersona.sdk.rdf.generator.ontology.MinLengths;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 
 import java.io.IOException;
@@ -47,8 +48,8 @@ import java.util.Set;
  * {@code ShapeValidator} checks: {@code sh:minCount} and {@code sh:maxCount}, {@code sh:datatype} with the pattern
  * and bounds of its {@link LiteralDatatype} row, {@code sh:in} for an enumeration, {@code sh:node} for a nested shape,
  * {@code sh:or} of {@code sh:class} and {@code sh:node} for {@code hsd:oneOf}, and {@code sh:nodeKind sh:IRI} for a
- * link. {@code hsd:class} is not mapped to {@code sh:class}: the linked resource usually lives in another document,
- * and Hypersona does not check it on write.
+ * link. {@code hsd:minLength} becomes {@code sh:minLength}. {@code hsd:class} is not mapped to {@code sh:class}: the
+ * linked resource usually lives in another document, and Hypersona does not check it on write.
  *
  * <p>Two rules of {@code ShapeValidator} have no SHACL form and are left out: that an {@code rdf:JSON} literal holds
  * one JSON value, and that a node no shape targets is an error ({@code MISSING}).
@@ -162,10 +163,11 @@ public class ShaclGenerator {
         model.add(node, RDF.TYPE, SHACL.NODE_SHAPE);
         model.add(node, RDFS.LABEL, Values.literal(shape.name()));
         shape.targetClass().ifPresent(target -> model.add(node, SHACL.TARGET_CLASS, Values.iri(target)));
-        for (var property : index.properties(shape)) {
+        for (var bound : index.properties(shape)) {
             var propertyShape = Values.bnode();
             model.add(node, SHACL.PROPERTY, propertyShape);
-            addPropertyShape(property, propertyShape, shape, index, model);
+            addPropertyShape(bound.property(), propertyShape, shape, index, model);
+            bound.minLength().ifPresent(min -> addMinLength(bound.property(), min, propertyShape, model));
         }
     }
 
@@ -182,6 +184,26 @@ public class ShaclGenerator {
             property.maxCount().filter(max -> max > 0)
                     .ifPresent(max -> model.add(node, SHACL.MAX_COUNT, Values.literal(BigInteger.valueOf(max))));
         }
+    }
+
+    /**
+     * SHACL counts the characters of an IRI too, and lets no blank node meet {@code sh:minLength}. So a property that
+     * takes both nodes and literals asks for a node or the length, and one that takes nodes only asks nothing.
+     */
+    private static void addMinLength(HsdPropertyDef property, int minLength, Resource node, Model model) {
+        if (!property.takesLiterals()) {
+            return;
+        }
+        var length = Values.literal(BigInteger.valueOf(minLength));
+        if (!property.isAnyValue() && property.isLiteral()) {
+            model.add(node, SHACL.MIN_LENGTH, length);
+            return;
+        }
+        var anyNode = Values.bnode();
+        model.add(anyNode, SHACL.NODE_KIND_PROP, SHACL.BLANK_NODE_OR_IRI);
+        var longEnough = Values.bnode();
+        model.add(longEnough, SHACL.MIN_LENGTH, length);
+        addList(node, SHACL.OR, List.of(anyNode, longEnough), model);
     }
 
     /** Adds what a value must be, in the order {@code ShapeValidator} decides it. False when no value can fit. */
@@ -314,16 +336,19 @@ public class ShaclGenerator {
         model.add(node, predicate, rest);
     }
 
+    /** A property of a shape with the {@code hsd:minLength} that holds for it there, inherited ones included. */
+    private record BoundProperty(HsdPropertyDef property, Optional<Integer> minLength) {}
+
     /**
      * The shapes, their properties with the inherited ones, and which shapes each one reaches through
      * {@code hsd:nodeShape} or {@code hsd:oneOf}, worked out once for the whole ontology.
      */
     private record ShapeIndex(Map<String, HsdShape> shapes, Map<String, HsdEnumeration> enumerations,
-                              Map<String, List<HsdPropertyDef>> properties, Map<String, Set<String>> reached) {
+                              Map<String, List<BoundProperty>> properties, Map<String, Set<String>> reached) {
 
         static ShapeIndex of(ParsedOntology ontology) {
             var shapes = ontology.shapesByIri();
-            var properties = new HashMap<String, List<HsdPropertyDef>>();
+            var properties = new HashMap<String, List<BoundProperty>>();
             var links = new HashMap<String, Set<String>>();
             shapes.forEach((iri, shape) -> {
                 var own = withInherited(shape, shapes);
@@ -339,7 +364,7 @@ public class ShaclGenerator {
             return Optional.ofNullable(shapes.get(iri));
         }
 
-        List<HsdPropertyDef> properties(HsdShape shape) {
+        List<BoundProperty> properties(HsdShape shape) {
             return properties.get(shape.getId().toString());
         }
 
@@ -357,29 +382,31 @@ public class ShaclGenerator {
             return reached(target).contains(owner.getId().toString());
         }
 
-        private static List<HsdPropertyDef> withInherited(HsdShape shape, Map<String, HsdShape> shapes) {
-            var properties = new LinkedHashMap<String, HsdPropertyDef>();
-            collect(shape, shapes, properties, new HashSet<>());
+        private static List<BoundProperty> withInherited(HsdShape shape, Map<String, HsdShape> shapes) {
+            var properties = new LinkedHashMap<String, BoundProperty>();
+            collect(shape, shapes, properties, new MinLengths(), new HashSet<>());
             return List.copyOf(properties.values());
         }
 
         private static void collect(HsdShape shape, Map<String, HsdShape> shapes,
-                                    Map<String, HsdPropertyDef> properties, Set<String> visited) {
+                                    Map<String, BoundProperty> properties, MinLengths minLengths,
+                                    Set<String> visited) {
             if (!visited.add(shape.getId().toString())) {
                 return;
             }
             shape.extendsShape().map(shapes::get)
-                    .ifPresent(parent -> collect(parent, shapes, properties, visited));
+                    .ifPresent(parent -> collect(parent, shapes, properties, minLengths, visited));
             for (var property : shape.properties()) {
                 if (property.pathIri().isPresent()) {
-                    properties.put(property.name(), property);
+                    properties.put(property.name(), new BoundProperty(property, minLengths.add(property)));
                 }
             }
         }
 
-        private static Set<String> links(List<HsdPropertyDef> properties, Map<String, HsdShape> shapes) {
+        private static Set<String> links(List<BoundProperty> properties, Map<String, HsdShape> shapes) {
             var links = new LinkedHashSet<String>();
-            for (var property : properties) {
+            for (var bound : properties) {
+                var property = bound.property();
                 if (!property.isAnyValue()) {
                     links.addAll(property.oneOfRefs());
                     property.nodeShapeRef().ifPresent(links::add);

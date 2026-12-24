@@ -38,6 +38,7 @@ public class JsonSchema {
 
     BigInteger minimum;
     BigInteger maximum;
+    Integer minLength;
     Integer minItems;
     Integer maxItems;
 
@@ -67,6 +68,7 @@ public class JsonSchema {
         }
         add(json, "minimum", minimum);
         add(json, "maximum", maximum);
+        add(json, "minLength", minLength);
         if (items != null) {
             json.add("items", items.toJson());
         }

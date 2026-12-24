@@ -106,6 +106,8 @@ The vocabulary is language-agnostic — ontology files contain no references to 
 | `hsd:oneOf` | List of shape IRIs forming a polymorphic range — generates a sealed interface (see [Polymorphic Properties](#polymorphic-properties-hsdoneof)) |
 | `hsd:minCount` | Minimum cardinality (0 = optional, 1+ = required) |
 | `hsd:maxCount` | Maximum cardinality (1 = single, -1 = unbounded) |
+| `hsd:minLength` | The fewest characters a literal has (see [Minimum length](#minimum-length-hsdminlength)) |
+| `hsd:searchable` | How the property is searched, `"value"` or `"text"` (see [Searchable properties](#searchable-properties-hsdsearchable)) |
 | `hsd:name` | Explicit accessor name override |
 | `rdfs:label` | Fallback name for the generated accessor |
 
@@ -239,7 +241,7 @@ ex:ConstraintShape_rightOperand a hsd:Property ;
 - The Java binding is typed RDF4J `Value` (`Optional<Value>`, `List<Value>` by cardinality). The getter returns the term as it is in the model. The setter writes the term unchanged: build it with `Values.literal(...)` or `Values.iri(...)`.
 - The context maps the term without `@type`, so a string frames as a string, an IRI as `{"@id": ...}` and any other literal as a value object that names its datatype.
 - The schema is `{}` (any JSON), or an array of it for a multi-valued property.
-- `ShapeValidator` accepts every term and still checks `hsd:minCount` and `hsd:maxCount`.
+- `ShapeValidator` accepts every term and still checks `hsd:minCount`, `hsd:maxCount` and `hsd:minLength`.
 
 The marker wins over `hsd:datatype` and `hsd:uri` on the same property. Do not combine it with `hsd:enumeration`, `hsd:nodeShape` or `hsd:oneOf`. Use it only where the vocabulary really leaves the value open: the code that reads the value has to check its kind itself.
 
@@ -262,6 +264,43 @@ ex:Page-author a hsd:Property ;
 - `ShapeValidator` does not check it. The linked resource usually lives in another document that a write does not load, so the class is a statement for readers and tools, not a write rule.
 
 `hsd:class` on a property that is not `hsd:uri` (or that is `hsd:anyValue`) means nothing. The parser records an `OntologyDiagnostic` with code `LINK_CLASS_WITHOUT_URI` and severity `WARNING`.
+
+### Minimum length (`hsd:minLength`)
+
+`hsd:minLength` is the fewest characters a literal of the property has: one non-negative integer. A property without a value is not too short; `hsd:minCount` asks for a value.
+
+```turtle
+ex:Task-title a hsd:Property ;
+    hsd:path schema:name ;
+    hsd:datatype xsd:string ;
+    hsd:minCount 1 ;
+    hsd:maxCount 1 ;
+    hsd:minLength 1 .
+```
+
+- A character is a Unicode code point, as in JSON Schema, so an emoji such as 😀 counts as one.
+- `ShapeValidator` reports a shorter literal as `MIN_LENGTH`. It counts the lexical form of a literal of any datatype, and leaves IRIs and blank nodes alone.
+- The JSON Schema gets `minLength` on the string that carries the text: on `items` for a multi-valued property, and on `@value` for `rdf:langString`. A datatype that JSON carries as a boolean, a number or any JSON value gets none.
+- The SHACL gets `sh:minLength`. A property that takes literals and nodes (`hsd:anyValue`, or no value kind at all) gets `sh:or ( [ sh:nodeKind sh:BlankNodeOrIRI ] [ sh:minLength n ] )`, because SHACL measures an IRI too and refuses every blank node.
+- A shape that `hsd:extends` another keeps the parent's minimum, also when it defines the property again under the same name and path. The higher of both counts.
+- `HsdPropertyDef.minLength()` returns what the property itself says. The Java binding and the JSON-LD context do not change.
+
+Any other value, or more than one, sets no minimum. The parser records an `OntologyDiagnostic` with code `MIN_LENGTH_INVALID` and severity `ERROR`.
+
+### Searchable properties (`hsd:searchable`)
+
+`hsd:searchable` says how a property is searched. Only a marked property is meant for a search index, so long or private values stay out of it:
+
+| Mark | Found by | Allowed on |
+|------|----------|------------|
+| `"value"` | The whole value, or a range of a date or a number | A literal, a link (`hsd:uri`) or an enumeration |
+| `"text"` | The words in it | `xsd:string` and `rdf:langString` |
+
+`HsdPropertyDef.searchable()` returns the mark as a `SearchUse`. The mark changes no schema, context, SHACL or Java binding, and `ShapeValidator` ignores it.
+
+A property has at most one mark. A nested shape, a union, `hsd:anyValue` and `rdf:JSON` cannot be marked. A mark that cannot work is not read: `searchable()` is empty and `searchableProblem()` says why. `SearchMarks.problems(ontology)` lists all of them (`SEARCHABLE_INVALID`), and the properties that mark one path of a shape for two uses (`SEARCHABLE_TWO_USES`). The parser does not add these to `ParsedOntology.diagnostics()`: a registry refuses such a package when it is published, and still loads a version it stored before.
+
+An index keeps a property under its `hsd:path`. A shape inherits the marks of the shapes it extends: where it marks an inherited path again, the nearer mark counts, and where it defines the path again without a mark, the inherited mark stays. How many properties of a shape may be marked is up to the index.
 
 ### Cardinality to Return Type
 
@@ -509,12 +548,14 @@ Each shape becomes a `sh:NodeShape` with the shape's own IRI, `rdfs:label` and `
 | `hsd:nodeShape` | `sh:nodeKind sh:BlankNodeOrIRI` and `sh:node` |
 | `hsd:oneOf` | `sh:nodeKind sh:BlankNodeOrIRI` and `sh:or` of `[ sh:class <targetClass> ; sh:node <shape> ]` per shape that has a target class |
 | `hsd:uri` | `sh:nodeKind sh:IRI` |
-| `hsd:anyValue` | only the counts |
+| `hsd:anyValue` | only the counts and the minimum length |
+| `hsd:minLength` | `sh:minLength`, only on a property that takes literals (see [Minimum length](#minimum-length-hsdminlength)) |
 
 `ShaclGeneratorTest` runs RDF4J's SHACL engine and `ShapeValidator` on the same data and expects the same verdict. Where SHACL cannot say what `ShapeValidator` checks, the two differ:
 
 - A reference that leads back to its own shape (a block with child blocks) gets no `sh:node`, because SHACL leaves recursive shapes undefined and RDF4J's engine fails on them. Its node kind and class stay. `ShapeValidator` checks such a nested node, and a SHACL engine only does when the node has the shape's target class.
 - `hsd:class` is not written as `sh:class`. The linked resource usually lives in another document, and nothing checks it on write.
+- RDF4J's engine counts a character outside the basic plane, such as an emoji, as two for `sh:minLength`. `ShapeValidator` counts one.
 - An `rdf:JSON` literal gets `sh:datatype rdf:JSON` only. That it holds one JSON value has no SHACL form.
 - A node whose type no shape targets is `MISSING` for `ShapeValidator`. SHACL does not look at it.
 - For `hsd:oneOf`, `ShapeValidator` checks a node against every permitted shape whose class it has, and `sh:or` asks for one.
@@ -559,6 +600,7 @@ The validator checks the focus node against every shape whose `hsd:targetClass` 
 | `UNPARSEABLE` | A literal has an accepted datatype but its label is not valid for the declared datatype, such as `"tomorrow"^^xsd:dateTime`, or `"9000000000"^^xsd:integer` for an `xsd:int` property. |
 | `NOT_IN_ENUMERATION` | A value of an `hsd:enumeration` property is an IRI that is not a member. |
 | `NOT_AN_IRI` | A value of an `hsd:uri`, `hsd:enumeration`, `hsd:nodeShape`, or `hsd:oneOf` property is a literal, or an `hsd:uri` value is a blank node. |
+| `MIN_LENGTH` | A literal has fewer characters than `hsd:minLength`, that of a shape it extends included. |
 | `INVALID_SUBPROXY` | A value of an `hsd:oneOf` property has the `hsd:targetClass` of none of the permitted shapes. |
 
 Each error carries the `hsd:Property` (`property`), the node checked (`focus`), and the offending value (`value`, null for a missing value). Its `path` is the property name. Errors in a nested node have the path `<property>.<nested property>` and that node as `focus`.
@@ -585,7 +627,8 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 ├── JsonSchema                    Typed in-memory model (Lombok @Value @Builder) with a jakarta.json tree form
 ├── PrettyJson                    Writes generated JSON files with Jackson's pretty printer
 ├── validation/
-│   └── ShapeValidator            Checks RDF nodes against hsd: shapes at runtime → ValidationResult
+│   ├── ShapeValidator            Checks RDF nodes against hsd: shapes at runtime → ValidationResult
+│   └── SearchMarks               Finds the hsd:searchable marks that cannot work
 ├── LiteralDatatype               Datatype table read by the context, the schema and the validator
 ├── XsdToJsonSchemaType           XSD datatype IRI → JSON Schema type fragment from its LiteralDatatype row
 ├── UnionPlan                     Computes synthetic sealed unions for hsd:oneOf properties
@@ -594,7 +637,9 @@ rdf-generator/                    Core generation logic (no Gradle dependency)
 └── ontology/
     ├── ParsedOntology            Holds shapes, enumerations, packages, and diagnostics with IRI-indexed lookup
     ├── HsdShape                  Shape proxy (name, type IRI, properties, contexts, icon)
-    ├── HsdPropertyDef            Property proxy (path, datatype, cardinality, isUnion/hsd:oneOf members)
+    ├── HsdPropertyDef            Property proxy (path, datatype, cardinality, minimum length, search use, isUnion/hsd:oneOf members)
+    ├── MinLengths                The hsd:minLength of a shape's properties, inherited ones included
+    ├── SearchUse                 How a property is searched (VALUE, TEXT)
     ├── HsdEnumeration            Enumeration proxy (name, members)
     ├── HsdMember                 Enumeration member proxy (name, IRI)
     ├── HsdPackage                Package proxy (slug, version, contains, dependsOn, owner, icon) — parse model only

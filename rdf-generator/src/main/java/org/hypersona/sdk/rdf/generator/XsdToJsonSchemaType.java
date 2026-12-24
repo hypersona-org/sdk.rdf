@@ -29,6 +29,33 @@ final class XsdToJsonSchemaType {
         };
     }
 
+    /**
+     * {@code schema}, which {@link #schemaFor} returned for this datatype, with {@code minLength} on the JSON string
+     * that carries the text. A datatype that JSON carries in another way stays as it is: JSON Schema applies
+     * {@code minLength} to strings only, and a string under {@code rdf:JSON} is not the text of the literal.
+     */
+    static JsonSchema withMinLength(JsonSchema schema, String datatypeIri, int minLength) {
+        if (datatypeIri == null) {
+            return bounded(schema, minLength);
+        }
+        return switch (LiteralDatatype.of(Values.iri(datatypeIri)).json()) {
+            case TEXT, LEXICAL -> bounded(schema, minLength);
+            case TAGGED_TEXT -> {
+                var properties = JsonSchema.newPropertyMap();
+                properties.putAll(schema.getProperties());
+                properties.computeIfPresent("@value", (key, text) -> bounded(text, minLength));
+                yield schema.toBuilder().properties(properties).build();
+            }
+            case LEXICAL_INTEGER -> JsonSchema.oneOf(schema.getOneOf().stream()
+                    .map(form -> "string".equals(form.getType()) ? bounded(form, minLength) : form).toList());
+            case BOOLEAN, INTEGER, NUMBER, JSON -> schema;
+        };
+    }
+
+    private static JsonSchema bounded(JsonSchema string, int minLength) {
+        return string.toBuilder().minLength(minLength).build();
+    }
+
     private static JsonSchema taggedText() {
         var properties = JsonSchema.newPropertyMap();
         properties.put("@value", JsonSchema.string());

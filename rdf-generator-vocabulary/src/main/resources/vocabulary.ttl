@@ -128,6 +128,20 @@ hsd:maxCount
     rdfs:domain hsd:Property ;
     rdfs:range xsd:integer .
 
+hsd:minLength
+    a rdf:Property ;
+    rdfs:label "minimum length" ;
+    rdfs:comment "The fewest characters (Unicode code points) a literal of the property has, like sh:minLength. At most one. A shape that extends another keeps the higher of both minimums." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range xsd:nonNegativeInteger .
+
+hsd:searchable
+    a rdf:Property ;
+    rdfs:label "searchable" ;
+    rdfs:comment "How the property is searched, at most one: \"value\" by its whole value or a range of a date or a number, \"text\" by the words in an xsd:string or rdf:langString. Not on a nested shape, a union, hsd:anyValue or rdf:JSON. Not projected into generated code, contexts or schemas." ;
+    rdfs:domain hsd:Property ;
+    rdfs:range xsd:string .
+
 # ── Enumeration properties ───────────────────────────────────────────────
 
 hsd:member

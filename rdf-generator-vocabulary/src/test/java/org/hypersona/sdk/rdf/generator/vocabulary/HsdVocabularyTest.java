@@ -123,6 +123,31 @@ class HsdVocabularyTest {
         assertThat(declaration).contains("a rdf:Property", "rdfs:domain hsd:Property", "rdfs:range xsd:boolean");
     }
 
+    // ── Minimum length and search ─────────────────────────────────────────
+
+    @Test
+    void minLengthConstantIsDeclaredInTheVocabularyDocument() throws Exception {
+        assertThat(HsdVocabulary.MIN_LENGTH).isEqualTo("https://hypersona.org/sdk/domain#minLength");
+        assertThat(declaration("hsd:minLength"))
+                .contains("a rdf:Property", "rdfs:domain hsd:Property", "rdfs:range xsd:nonNegativeInteger");
+    }
+
+    @Test
+    void searchableConstantIsDeclaredInTheVocabularyDocument() throws Exception {
+        assertThat(HsdVocabulary.SEARCHABLE).isEqualTo("https://hypersona.org/sdk/domain#searchable");
+        assertThat(declaration("hsd:searchable"))
+                .contains("a rdf:Property", "rdfs:domain hsd:Property", "rdfs:range xsd:string");
+    }
+
+    private static String declaration(String term) throws java.io.IOException {
+        try (var in = HsdVocabulary.class.getResourceAsStream("/vocabulary.ttl")) {
+            var turtle = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            int start = turtle.indexOf(term + "\n");
+            assertThat(start).isNotNegative();
+            return turtle.substring(start, turtle.indexOf(" .\n", start));
+        }
+    }
+
     // ── XSD anyURI ────────────────────────────────────────────────────────
 
     @Test

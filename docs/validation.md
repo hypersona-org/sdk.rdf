@@ -67,7 +67,7 @@ public record ValidationError(
 
 public enum ErrorKind {
     MISSING, UNPARSEABLE, INVALID_SUBPROXY,              // proxy and shape validation
-    CARDINALITY, DATATYPE, NOT_IN_ENUMERATION, NOT_AN_IRI // shape validation only
+    CARDINALITY, DATATYPE, NOT_IN_ENUMERATION, NOT_AN_IRI, MIN_LENGTH // shape validation only
 }
 ```
 

@@ -7,5 +7,6 @@ public enum ErrorKind {
     CARDINALITY,
     DATATYPE,
     NOT_IN_ENUMERATION,
-    NOT_AN_IRI
+    NOT_AN_IRI,
+    MIN_LENGTH
 }

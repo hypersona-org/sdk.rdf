@@ -97,6 +97,15 @@ public final class HsdVocabulary {
     /** Maximum cardinality (1 = single value, &gt;1 or absent = multi-valued). */
     public static final String MAX_COUNT = NAMESPACE + "maxCount";
 
+    /** The fewest characters (Unicode code points) a literal of the property has: one non-negative integer. */
+    public static final String MIN_LENGTH = NAMESPACE + "minLength";
+
+    /**
+     * How the property is searched: {@code "value"} (by its whole value, or a range of a date or a number) or
+     * {@code "text"} (by the words in it). A property without it is not meant for a search index.
+     */
+    public static final String SEARCHABLE = NAMESPACE + "searchable";
+
     // ── Enumeration properties ───────────────────────────────────────────
 
     /** A member value of an enumeration (repeatable). */
@@ -137,6 +146,8 @@ public final class HsdVocabulary {
     public static final String XSD_DATE_TIME = XSD_NAMESPACE + "dateTime";
     public static final String XSD_BOOLEAN = XSD_NAMESPACE + "boolean";
     public static final String XSD_ANY_URI = XSD_NAMESPACE + "anyURI";
+    /** {@code rdf:langString}: a text with a language tag. */
+    public static final String RDF_LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString";
     /** {@code rdf:JSON}: a JSON value as a literal (JSON-LD 1.1 {@code "@type": "@json"}). */
     public static final String RDF_JSON = "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON";
 }
