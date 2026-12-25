@@ -220,7 +220,7 @@ The schema is looser than the validator in these cases. The schema accepts the J
 | `hsd:uri true` | `java.net.URI` |
 | `hsd:enumeration <Enum>` | Generated enum type (e.g. `Status`) — annotated with `@RdfEnum` |
 | `hsd:nodeShape <Shape>` | Generated interface type (e.g. `Address`) |
-| `hsd:oneOf (<ShapeA> <ShapeB> ...)` | Generated synthetic sealed interface (e.g. `CollectionItemsValue`) permitting each referenced shape |
+| `hsd:oneOf <ShapeA>, <ShapeB>` | Generated synthetic sealed interface (e.g. `CollectionItemsValue`) permitting each referenced shape. Name the shapes with commas: an RDF list, `( … )`, is not read |
 | `hsd:anyValue true` | `org.eclipse.rdf4j.model.Value` |
 
 ### Any-value properties (`hsd:anyValue`)
@@ -300,7 +300,7 @@ ex:CollectionShape_items
     a hsd:Property ;
     rdfs:label "items" ;
     hsd:path ex:items ;
-    hsd:oneOf ( ex:ContainerShape ex:DataResourceShape ) ;
+    hsd:oneOf ex:ContainerShape, ex:DataResourceShape ;
     hsd:maxCount -1 .
 ```
 
