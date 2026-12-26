@@ -2,11 +2,13 @@ package org.hypersona.sdk.rdf.generator;
 
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
+import org.hypersona.sdk.rdf.generator.ontology.MinLengths;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -41,7 +43,7 @@ final class ShapeSchemaWriter {
         var required = new ArrayList<String>();
 
         addFraming(shape, ctx.shapeIndex(), properties, required);
-        collectProperties(shape, ctx, properties, required, new HashSet<>());
+        collectProperties(shape, ctx, properties, required, new MinLengths(), new HashSet<>());
 
         return JsonSchema.builder()
                 .schemaUri(SCHEMA_URI)
@@ -88,6 +90,7 @@ final class ShapeSchemaWriter {
                                    JsonSchemaGenerator.GenerationContext ctx,
                                    Map<String, JsonSchema> properties,
                                    List<String> required,
+                                   MinLengths minLengths,
                                    Set<String> visited) {
         if (!visited.add(shape.getId().toString())) {
             return;
@@ -97,23 +100,24 @@ final class ShapeSchemaWriter {
         shape.extendsShape().ifPresent(parentIri -> {
             var parent = ctx.shapeIndex().get(parentIri);
             if (parent != null) {
-                collectProperties(parent, ctx, properties, required, visited);
+                collectProperties(parent, ctx, properties, required, minLengths, visited);
             }
         });
 
         for (var prop : shape.properties()) {
             if (prop.pathIri().isEmpty()) continue;
             var name = prop.name();
-            properties.put(name, buildProperty(shape, prop, ctx));
+            properties.put(name, buildProperty(shape, prop, minLengths.add(prop), ctx));
             if (prop.isRequired() && !required.contains(name)) {
                 required.add(name);
             }
         }
     }
 
-    JsonSchema buildProperty(HsdShape shape, HsdPropertyDef prop,
+    JsonSchema buildProperty(HsdShape shape, HsdPropertyDef prop, Optional<Integer> minLength,
                              JsonSchemaGenerator.GenerationContext ctx) {
-        var body = resolveBody(shape, prop, ctx);
+        var unbounded = resolveBody(shape, prop, ctx);
+        var body = minLength.map(min -> withMinLength(prop, unbounded, min)).orElse(unbounded);
         var linksTo = linksTo(prop);
 
         if (!prop.isMultiValued()) {
@@ -131,6 +135,20 @@ final class ShapeSchemaWriter {
             if (max > 0) array.maxItems(max);
         });
         return array.build();
+    }
+
+    /**
+     * {@code body} with the property's {@code hsd:minLength}, where a literal of the property is a JSON string. A link,
+     * a choice, a nested shape and a union take no literal, so they have no minimum.
+     */
+    private static JsonSchema withMinLength(HsdPropertyDef prop, JsonSchema body, int minLength) {
+        if (prop.isAnyValue()) {
+            return body.toBuilder().minLength(minLength).build();
+        }
+        if (!prop.takesLiterals()) {
+            return body;
+        }
+        return XsdToJsonSchemaType.withMinLength(body, prop.datatype().orElse(null), minLength);
     }
 
     /**

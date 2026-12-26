@@ -11,6 +11,7 @@ import org.hypersona.sdk.rdf.generator.LiteralDatatype;
 import org.hypersona.sdk.rdf.generator.ontology.HsdEnumeration;
 import org.hypersona.sdk.rdf.generator.ontology.HsdPropertyDef;
 import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
+import org.hypersona.sdk.rdf.generator.ontology.MinLengths;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.hypersona.sdk.rdf.validation.ErrorKind;
 import org.hypersona.sdk.rdf.validation.ValidationError;
@@ -49,7 +50,7 @@ public final class ShapeValidator {
         var compiled = new LinkedHashMap<String, CompiledShape>();
         for (var shape : ontology.shapes()) {
             var properties = new LinkedHashMap<String, CompiledProperty>();
-            collectProperties(shape, shapeIndex, enumerations, properties, new HashSet<>());
+            collectProperties(shape, shapeIndex, enumerations, properties, new MinLengths(), new HashSet<>());
             compiled.put(shape.getId().toString(), new CompiledShape(
                     shape.name(),
                     shape.targetClass().map(Values::iri),
@@ -85,6 +86,7 @@ public final class ShapeValidator {
             checkCount(property, values.size(), location, errors);
             for (var value : values) {
                 checkValue(data, property.kind(), value, location, errors, visited);
+                checkLength(property, value, location, errors);
             }
         }
     }
@@ -144,6 +146,18 @@ public final class ShapeValidator {
         }
     }
 
+    /** Counts characters as Unicode code points, as JSON Schema does, so an emoji is one character. */
+    private static void checkLength(CompiledProperty property, Value value, Location location,
+                                    List<ValidationError> errors) {
+        if (property.minLength().isEmpty() || !(value instanceof Literal literal)) {
+            return;
+        }
+        var label = literal.getLabel();
+        var length = label.codePointCount(0, label.length());
+        property.minLength().filter(min -> length < min).ifPresent(min -> errors.add(location.error(
+                ErrorKind.MIN_LENGTH, "Expected at least %d characters, found %d".formatted(min, length), value)));
+    }
+
     private static Set<Value> types(Model data, Resource node) {
         return data.filter(node, RDF.TYPE, null).objects();
     }
@@ -152,12 +166,14 @@ public final class ShapeValidator {
                                           Map<String, HsdShape> shapes,
                                           Map<String, HsdEnumeration> enumerations,
                                           Map<String, CompiledProperty> properties,
+                                          MinLengths minLengths,
                                           Set<String> visited) {
         if (!visited.add(shape.getId().toString())) {
             return;
         }
         shape.extendsShape().map(shapes::get)
-                .ifPresent(parent -> collectProperties(parent, shapes, enumerations, properties, visited));
+                .ifPresent(parent -> collectProperties(parent, shapes, enumerations, properties, minLengths,
+                        visited));
         for (var property : shape.properties()) {
             property.pathIri().ifPresent(path -> properties.put(property.name(), new CompiledProperty(
                     property.name(),
@@ -165,6 +181,7 @@ public final class ShapeValidator {
                     Values.iri(path),
                     property.minCount().orElse(0),
                     property.maxCount().filter(max -> max > 0),
+                    minLengths.add(property),
                     kind(property, shapes, enumerations))));
         }
     }
@@ -202,7 +219,7 @@ public final class ShapeValidator {
     private record CompiledShape(String name, Optional<IRI> targetClass, List<CompiledProperty> properties) {}
 
     private record CompiledProperty(String name, IRI id, IRI path, int minCount, Optional<Integer> maxCount,
-                                    ValueKind kind) {}
+                                    Optional<Integer> minLength, ValueKind kind) {}
 
     private sealed interface ValueKind {
         record Typed(LiteralDatatype datatype) implements ValueKind {}
