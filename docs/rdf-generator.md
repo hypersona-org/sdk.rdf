@@ -240,7 +240,7 @@ ex:ConstraintShape_rightOperand a hsd:Property ;
 
 - The Java binding is typed RDF4J `Value` (`Optional<Value>`, `List<Value>` by cardinality). The getter returns the term as it is in the model. The setter writes the term unchanged: build it with `Values.literal(...)` or `Values.iri(...)`.
 - The context maps the term without `@type`, so a string frames as a string, an IRI as `{"@id": ...}` and any other literal as a value object that names its datatype.
-- The schema is `{}` (any JSON), or an array of it for a multi-valued property.
+- The schema is `{}` (any JSON), or an array of it for a multi-valued property. With an `hsd:minLength` of 3 it is `{"minLength": 3}`, which bounds a plain string only: a value object such as `{"@value": "ab", "@type": ...}` passes the schema, and `ShapeValidator` refuses it.
 - `ShapeValidator` accepts every term and still checks `hsd:minCount`, `hsd:maxCount` and `hsd:minLength`.
 
 The marker wins over `hsd:datatype` and `hsd:uri` on the same property. Do not combine it with `hsd:enumeration`, `hsd:nodeShape` or `hsd:oneOf`. Use it only where the vocabulary really leaves the value open: the code that reads the value has to check its kind itself.
@@ -282,7 +282,7 @@ ex:Task-title a hsd:Property ;
 - `ShapeValidator` reports a shorter literal as `MIN_LENGTH`. It counts the lexical form of a literal of any datatype, and leaves IRIs and blank nodes alone.
 - The JSON Schema gets `minLength` on the string that carries the text: on `items` for a multi-valued property, and on `@value` for `rdf:langString`. A datatype that JSON carries as a boolean, a number or any JSON value gets none.
 - The SHACL gets `sh:minLength`. A property that takes literals and nodes (`hsd:anyValue`, or no value kind at all) gets `sh:or ( [ sh:nodeKind sh:BlankNodeOrIRI ] [ sh:minLength n ] )`, because SHACL measures an IRI too and refuses every blank node.
-- A shape that `hsd:extends` another keeps the parent's minimum, also when it defines the property again under the same name and path. The higher of both counts.
+- A shape that `hsd:extends` another keeps the parent's minimum, also when it defines the property again under the same name and path. The higher of both counts. Where it defines the property again under the same name and another path, nothing of the parent's property is checked, its minimum included.
 - `HsdPropertyDef.minLength()` returns what the property itself says. The Java binding and the JSON-LD context do not change.
 
 Any other value, or more than one, sets no minimum. The parser records an `OntologyDiagnostic` with code `MIN_LENGTH_INVALID` and severity `ERROR`.
