@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.9.0](https://github.com/hypersona-org/sdk.rdf/compare/v4.8.1...v4.9.0) (2026-12-26)
+
+
+### Features
+
+* **generator:** read hsd:minLength and hsd:searchable ([#200](https://github.com/hypersona-org/sdk.rdf/issues/200)) ([a355cae](https://github.com/hypersona-org/sdk.rdf/commit/a355cae3129b9d7da492b5c55b66e29d9221d007))
+
 ## [4.8.1](https://github.com/hypersona-org/sdk.rdf/compare/v4.8.0...v4.8.1) (2026-12-23)
 
 
