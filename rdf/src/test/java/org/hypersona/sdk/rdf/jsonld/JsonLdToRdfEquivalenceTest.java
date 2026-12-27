@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -93,6 +94,40 @@ class JsonLdToRdfEquivalenceTest {
 		} else {
 			assertThat(statements(json)).hasSize(Integer.parseInt(now));
 		}
+	}
+
+	/**
+	 * Titanium 2.0.1 keeps the terms of a type one level too deep in a map: the address has no type, so {@code street}
+	 * has no meaning there. This document is not malformed. When it fails after an update of Titanium, take it off here
+	 * and off docs/jsonld.md if the two now agree.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+			@index | {"one":{"@type":"House","address":{"street":"Main"}}}
+			@id    | {"https://e/one":{"@type":"House","address":{"street":"Main"}}}
+			@type  | {"https://e/Home":{"@type":"House","address":{"street":"Main"}}}
+			""")
+	void keepsTheTermsOfATypeOneLevelTooDeepInAMap(String container, String rooms) {
+		var json = """
+				{"@context": {"rooms": {"@id": "https://e/rooms", "@container": "%s"},
+				  "House": {"@id": "https://e/House",
+				    "@context": {"street": "https://e/street", "address": "https://e/address"}}},
+				 "rooms": %s}""".formatted(container, rooms);
+
+		var before = (List<?>) Titanium17Reference.toRdf(json);
+
+		assertThat(before).isNotEmpty().noneMatch(statement -> statement.toString().contains("https://e/street"));
+		assertThat(statements(json)).hasSize(before.size() + 1)
+				.anyMatch(statement -> statement.toString().contains("https://e/street"));
+	}
+
+	/** Each of these was read or refused at once by 1.7. A number of a few characters must not take longer now. */
+	@ParameterizedTest
+	@ValueSource(strings = {"1e-100000000", "-1e-999999999", "123.456e-100000000", "0e-100000000", "0e100000000"})
+	@Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	void readsATinyNumberAtOnce(String number) {
+		assertThat(new JsonLdToRdfConverter(null).toRdf4jModel("{\"https://e/p\": %s}".formatted(number)))
+				.singleElement().extracting(statement -> statement.getObject().stringValue()).isEqualTo("0");
 	}
 
 	/** {@link LinearNodeMapBuilder} is a faster copy of Titanium's own builder, so both make the same node map. */

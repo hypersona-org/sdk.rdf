@@ -158,7 +158,7 @@ final class StatementEmitter {
             case Boolean truth -> typed(truth.toString(), datatype, Terms.XSD_BOOLEAN);
             case BigDecimal number -> isDouble(number, datatype)
                     ? typed(doubles.format(number), datatype, Terms.XSD_DOUBLE)
-                    : typed(number.toBigInteger().toString(), datatype, Terms.XSD_INTEGER);
+                    : typed(integral(number), datatype, Terms.XSD_INTEGER);
             case String text when language != null -> VF.createLiteral(text, (String) language);
             case String text -> typed(text, datatype, Terms.XSD_STRING);
             case null, default -> null;
@@ -170,6 +170,11 @@ final class StatementEmitter {
                 || Terms.XSD_FLOAT.equals(datatype)
                 || (number.scale() != 0 && number.doubleValue() % -1 != 0)
                 || number.compareTo(INTEGER_LIMIT) >= 0;
+    }
+
+    /** The part before the decimal point. A number below one has none, and working that out can take minutes. */
+    private static String integral(BigDecimal number) {
+        return (long) number.precision() - number.scale() <= 0 ? "0" : number.toBigInteger().toString();
     }
 
     private static Literal typed(String label, String datatype, String otherwise) {

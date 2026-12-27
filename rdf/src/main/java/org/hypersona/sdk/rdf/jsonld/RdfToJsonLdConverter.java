@@ -101,6 +101,9 @@ public class RdfToJsonLdConverter {
             return JsonLdDocuments.toJson(JsonLdDocuments.withContextLast(framed)).asJsonObject();
         } catch (com.apicatalog.jsonld.JsonLdException e) {
             throw new JsonLdException("Failed to frame rdf to json-ld", e);
+        } catch (UnsupportedOperationException | NullPointerException | ClassCastException e) {
+            // Titanium 2.0.1 has no other answer to some contexts, such as an index map for an item that is a list.
+            throw new JsonLdException("Failed to frame rdf to json-ld with this context", e);
         }
     }
 

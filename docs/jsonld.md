@@ -2,7 +2,7 @@
 
 The SDK provides classes for converting between RDF and JSON-LD, built on top of [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld) 2.
 
-They read and write a document as SDK 4 did on Titanium 1.7: the same statements in the same order, and the same text. [Moving from SDK 4](#moving-from-sdk-4) lists what changed in the API, and the few malformed documents that read differently.
+They read and write a document as SDK 4 did on Titanium 1.7: the same statements in the same order, and the same text. [Moving from SDK 4](#moving-from-sdk-4) lists what changed in the API, and the few documents that read differently.
 
 ## Converting JSON-LD to RDF
 
@@ -145,7 +145,7 @@ The [`FrameBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/FrameBuil
 
 ## Moving from SDK 4
 
-SDK 5 moves to Titanium JSON-LD 2. A well-formed document that is stored reads and writes as it did; code that calls Titanium's types has to change.
+SDK 5 moves to Titanium JSON-LD 2. A document that is stored reads and writes as it did, apart from the differences below; code that calls Titanium's types has to change.
 
 | SDK 4 | SDK 5 |
 | --- | --- |
@@ -159,7 +159,24 @@ SDK 5 moves to Titanium JSON-LD 2. A well-formed document that is stored reads a
 | `NumberFormatException` from a converter with native types | The literal stays a typed value object |
 | `JsonLdError` as the cause of the SDK's `JsonLdException` | Titanium's `com.apicatalog.jsonld.JsonLdException`, with the same error codes |
 
-Titanium 2.0.1 reads a few malformed documents in another way than 1.7. `JsonLdToRdfEquivalenceTest` holds each of them:
+One kind of well-formed document reads differently: one with an `@index`, `@id` or `@type` map together with a context that ends with its node, which is the `@context` of a type or one with `"@propagate": false`. When the node is in the map, or has the map, Titanium 2.0.1 also uses those terms in the nodes further inside:
+
+```json
+{
+  "@context": {
+    "rooms": { "@id": "https://e/rooms", "@container": "@index" },
+    "House": {
+      "@id": "https://e/House",
+      "@context": { "street": "https://e/street", "address": "https://e/address" }
+    }
+  },
+  "rooms": { "one": { "@type": "House", "address": { "street": "Main" } } }
+}
+```
+
+The address has no type of its own, so `street` has no meaning there and SDK 4 left it out. SDK 5 reads `https://e/street "Main"`. In the same places the type's `@type` coercion also reaches a value written as `{"@list": "x"}` or `{"@set": "x"}`. The contexts this SDK generates have no such map (`JsonLdToRdfEquivalenceTest.keepsTheTermsOfATypeOneLevelTooDeepInAMap`).
+
+Titanium 2.0.1 also reads a few malformed documents in another way than 1.7. `JsonLdToRdfEquivalenceTest` holds each of them:
 
 | Document | SDK 4 | SDK 5 |
 | --- | --- | --- |
@@ -167,12 +184,14 @@ Titanium 2.0.1 reads a few malformed documents in another way than 1.7. `JsonLdT
 | A set without a value: `{"@set": null}`, `{"@set": {"@value": null}}` | Nothing | An empty node |
 | A name whose term is `null` in the context, as an `@id` or as a key in an `@id` map | Nothing | Refused |
 | `{"@list": null}` or `{"@graph": {}}` in a node whose `@id` looks like a keyword | Nothing | Refused |
-| Types of one node in more than one place, such as its `@type` and a `@nest` | In the order written | The same types, in any order |
+| Types of one node in more than one place, such as its `@type` and a `@nest` | In the order written | The same types, in any order, so unnamed nodes can also get each other's labels |
 
 An array around the type or the value (`"@type": ["@foo"]`, `{"@set": [null]}`) reads as before. Some documents that made 1.7 throw a `NullPointerException` or an `IllegalStateException` are now read, or refused with a `JsonLdException`.
 
 Titanium 2.0.1 can also lose a value where it compacts or frames. Check what you write when the context is not your own:
 
 - A language map in a context that has another name for `@value`: each text becomes `null`. 1.7 ended in an error.
-- An index map with an item that also is a list: an `UnsupportedOperationException` or a `ClassCastException`. 1.7 left the other items out.
+- An index map with an item that also is a list: an `UnsupportedOperationException` or a `ClassCastException`, which `RdfToJsonLdConverter` turns into a `JsonLdException`. 1.7 left the other items out.
 - An `@json` value that is an array of one item loses its array, as it did in 1.7.
+
+The text can differ in two places while it means the same: the keys inside an `@json` value can come in another order, and a framed node with a `@graph` has its `@id` first, sometimes where SDK 4 wrote none.

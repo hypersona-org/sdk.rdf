@@ -16,9 +16,10 @@ import java.util.Random;
  * About half of them cannot be read.
  *
  * <p>It leaves out what Titanium 2 is known to read in another way than 1.7, which {@link JsonLdToRdfEquivalenceTest}
- * lists.
+ * lists. So a document has either maps, or contexts that end with the node they are for: the one of the type {@code T}
+ * and the one with {@code @propagate}.
  */
-record RandomTermsDocument(Random random) {
+record RandomTermsDocument(Random random, boolean withMaps) {
 
 	private static final JsonProvider JSON = JsonProvider.provider();
 
@@ -48,19 +49,24 @@ record RandomTermsDocument(Random random) {
 			 "T": {"@id": "https://e/T", "@context": {"same": "https://e/typed", "byIndex": "https://e/plainIndex"}}}""");
 
 	private static final List<JsonObject> INNER_CONTEXTS = List.of(object("{}"), object("{\"@vocab\": null}"),
-			object("{\"@base\": \"https://other/\"}"), object("{\"@language\": \"fr\"}"),
-			object("{\"@propagate\": false, \"same\": \"https://e/here\"}"));
+			object("{\"@base\": \"https://other/\"}"), object("{\"@language\": \"fr\"}"));
+	private static final JsonObject ENDS_WITH_THE_NODE =
+			object("{\"@propagate\": false, \"same\": \"https://e/here\"}");
 
 	private static final List<String> NODES = List.of("nest", "@nest", "included", "@included", "graph", "@graph");
 	private static final List<String> MAPS = List.of("byIndex", "byProperty", "byType", "byId", "graphById", "graphByIndex");
 	private static final List<String> PROPERTIES = List.of("reverse", "inGraph", "other", "link", "word", "json", "typed",
 			"dutch", "plain", "listed", "asSet", "scoped", "same", "x", "https://e/same", "prefix:a", "_:p",
 			"@foo", "", "rel/x", "@1", "x y");
-	private static final List<String> STRINGS = List.of("A", "B", "T", "@type", "@id", "@none", "@1", "https://e/a", "#f",
+	private static final List<String> STRINGS = List.of("A", "B", "@type", "@id", "@none", "@1", "https://e/a", "#f",
 			"", "_:b1", "_:b 2", "prefix:a", "en", "nl-BE", "NL", "a b", "../q", "//h/p", "?q", "urn:x", "e:", "\u00e9",
 			"\u0000", "1", "true");
 	private static final List<String> SCALARS = List.of("1", "1.0", "1.5", "-0", "0.1", "1e21", "1e-7", "1E400",
 			"123456789012345678901", "true", "false");
+
+	RandomTermsDocument(Random random) {
+		this(random, random.nextBoolean());
+	}
 
 	/** A document Titanium 1.7 could read. */
 	String readable() {
@@ -81,14 +87,14 @@ record RandomTermsDocument(Random random) {
 	}
 
 	private String document() {
-		var document = node(2);
+		var document = node(3);
 		return JSON.createObjectBuilder(document).add("@context", CONTEXT).build().toString();
 	}
 
 	private JsonObject node(int depth) {
 		var node = JSON.createObjectBuilder();
 		if (random.nextInt(25) == 0) {
-			node.add("@context", oneOf(INNER_CONTEXTS));
+			node.add("@context", withMaps || random.nextInt(5) > 0 ? oneOf(INNER_CONTEXTS) : ENDS_WITH_THE_NODE);
 		}
 		if (random.nextInt(4) == 0) {
 			node.add(random.nextBoolean() ? "@id" : "id", string());
@@ -107,9 +113,9 @@ record RandomTermsDocument(Random random) {
 	}
 
 	private void addProperty(JsonObjectBuilder node, int depth) {
-		switch (random.nextInt(10)) {
-			case 0 -> node.add(oneOf(NODES), depth == 0 ? JsonValue.EMPTY_JSON_OBJECT : nodes(depth - 1));
-			case 1, 2 -> node.add(oneOf(MAPS), random.nextInt(5) == 0 ? value(depth) : map(depth));
+		switch (withMaps ? random.nextInt(10) : 2 + random.nextInt(8)) {
+			case 0, 1 -> node.add(oneOf(MAPS), random.nextInt(5) == 0 ? value(depth) : map(depth));
+			case 2 -> node.add(oneOf(NODES), depth == 0 ? JsonValue.EMPTY_JSON_OBJECT : nodes(depth - 1));
 			case 3 -> node.add("byLanguage", languages());
 			case 4 -> node.add("@reverse", JSON.createObjectBuilder().add("q", value(depth)));
 			default -> node.add(oneOf(PROPERTIES), value(depth));
@@ -182,7 +188,7 @@ record RandomTermsDocument(Random random) {
 	}
 
 	private JsonValue string() {
-		return JSON.createValue(oneOf(STRINGS));
+		return JSON.createValue(!withMaps && random.nextInt(STRINGS.size()) == 0 ? "T" : oneOf(STRINGS));
 	}
 
 	private JsonValue scalar() {

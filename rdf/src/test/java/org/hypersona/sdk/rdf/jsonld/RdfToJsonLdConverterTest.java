@@ -4,6 +4,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
@@ -23,6 +24,7 @@ import org.eclipse.rdf4j.model.util.ModelBuilder;
 import org.eclipse.rdf4j.model.util.Models;
 import org.hypersona.sdk.rdf.JsonLdHelper;
 import org.hypersona.sdk.rdf.ModelWithId;
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter.JsonStructureContext;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -550,6 +552,18 @@ class RdfToJsonLdConverterTest {
           .add("city", "https://example.org/ns#city")
           .build();
     }
+  }
+
+  @Test
+  void refusesWithItsOwnExceptionWhatTitaniumCannotFrame() {
+    var model = new JsonLdToRdfConverter(null).toRdf4jModel("""
+        {"@id": "https://e/a", "https://e/p": [{"@list": ["item"]}, "text"]}""");
+    var context = JsonStructureContext.of(Json.createObjectBuilder()
+        .add("p", Json.createObjectBuilder().add("@id", "https://e/p").add("@container", "@index"))
+        .build());
+    var converter = new RdfToJsonLdConverter(null);
+
+    assertThrows(JsonLdException.class, () -> converter.convert(model, "https://e/a", context));
   }
 
   private static Statement quad(String subject, String predicate, Value object, String graph) {
