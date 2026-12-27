@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.1](https://github.com/hypersona-org/sdk.rdf/compare/v5.0.0...v5.0.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **rdf:** keep all digits of a number in a JSON literal (THU-1335) ([#207](https://github.com/hypersona-org/sdk.rdf/issues/207)) ([c5a3033](https://github.com/hypersona-org/sdk.rdf/commit/c5a3033c0f578693e55b4f34a813d3ab94ce788c))
+
 ## [5.0.0](https://github.com/hypersona-org/sdk.rdf/compare/v4.9.0...v5.0.0) (2026-12-27)
 
 
