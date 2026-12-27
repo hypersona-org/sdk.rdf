@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.0.0](https://github.com/hypersona-org/sdk.rdf/compare/v4.9.0...v5.0.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* move to Titanium JSON-LD 2 ([#203](https://github.com/hypersona-org/sdk.rdf/issues/203))
+
+### Features
+
+* move to Titanium JSON-LD 2 ([#203](https://github.com/hypersona-org/sdk.rdf/issues/203)) ([ea9fa00](https://github.com/hypersona-org/sdk.rdf/commit/ea9fa00071d7b79774b5fcecf66ffef7412589e9))
+
 ## [4.9.0](https://github.com/hypersona-org/sdk.rdf/compare/v4.8.1...v4.9.0) (2026-12-26)
 
 
