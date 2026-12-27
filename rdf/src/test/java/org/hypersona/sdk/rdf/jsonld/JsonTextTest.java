@@ -3,10 +3,12 @@ package org.hypersona.sdk.rdf.jsonld;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.apicatalog.jcs.Jcs;
+import com.sun.management.ThreadMXBean;
 import jakarta.json.Json;
 import jakarta.json.JsonReader;
 import jakarta.json.JsonValue;
 import java.io.StringReader;
+import java.lang.management.ManagementFactory;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Random;
@@ -61,6 +63,28 @@ class JsonTextTest {
 			"\"half a pair: \\ud83d\"", "{\"\\ud83d\\ude00\": 1, \"\\ufb33\": 2, \"\\u0080\": 3}"})
 	void everythingElseHasTheTextOfTitanium(String text) {
 		assertThat(JsonText.of(json(text))).isEqualTo(Jcs.canonize(json(text)));
+	}
+
+	@Test
+	void aLongTextDeepInAValueIsNotCopiedForEachLevel() {
+		JsonValue value = json("[".repeat(250) + "\"" + "a".repeat(2_000_000) + "\"" + "]".repeat(250));
+		ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+		long before = threads.getCurrentThreadAllocatedBytes();
+
+		String text = JsonText.of(value);
+
+		assertThat(threads.getCurrentThreadAllocatedBytes() - before).isLessThan(100_000_000);
+		assertThat(text).hasSize(2_000_502);
+	}
+
+	@Test
+	void aValueOfThousandsOfLevelsIsRead() {
+		JsonValue value = JsonValue.EMPTY_JSON_ARRAY;
+		for (int i = 1; i < 4_000; i++) {
+			value = Json.createArrayBuilder().add(value).build();
+		}
+
+		assertThat(JsonText.of(value)).isEqualTo("[".repeat(4_000) + "]".repeat(4_000));
 	}
 
 	@Test
