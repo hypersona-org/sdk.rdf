@@ -1,10 +1,8 @@
 package org.hypersona.sdk.rdf.jsonld;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.JsonLdErrorCode;
-import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.loader.DocumentLoaderOptions;
+import com.apicatalog.jsonld.loader.LoaderException;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.CacheLoader.InvalidCacheLoadException;
@@ -34,12 +32,12 @@ public class CachingDocumentLoader implements DocumentLoader {
     }
 
     @Override
-    public Document loadDocument(URI url, DocumentLoaderOptions options) throws JsonLdError {
+    public Document loadDocument(URI url, Options options) throws LoaderException {
         try {
             return cache.get(url);
         } catch (ExecutionException | UncheckedExecutionException e) {
-            if(e.getCause() instanceof JsonLdError jsonLdError) {
-                throw jsonLdError;
+            if(e.getCause() instanceof LoaderException loaderException) {
+                throw loaderException;
             }
             throw loadingFailed(url, e.getCause());
         } catch (InvalidCacheLoadException e) {
@@ -48,9 +46,8 @@ public class CachingDocumentLoader implements DocumentLoader {
         }
     }
 
-    private static JsonLdError loadingFailed(URI url, Throwable cause) {
-        return new JsonLdError(JsonLdErrorCode.LOADING_DOCUMENT_FAILED,
-                "Failed to load document %s: %s".formatted(url, cause), cause);
+    private static LoaderException loadingFailed(URI url, Throwable cause) {
+        return new LoaderException(url, "Failed to load document %s: %s".formatted(url, cause), cause);
     }
     
     private CacheLoader<URI, Document> cacheLoader() {
@@ -58,7 +55,7 @@ public class CachingDocumentLoader implements DocumentLoader {
 
             @Override
             public Document load(URI url) throws Exception {
-                return target.loadDocument(url, new DocumentLoaderOptions());
+                return target.loadDocument(url, DocumentLoader.defaultOptions());
             }
             
         };

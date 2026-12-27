@@ -1,8 +1,8 @@
 package org.hypersona.sdk.rdf.jsonld;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.jsonld.loader.LoaderException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,9 +29,9 @@ class VerboseErrorDocumentLoaderTest {
     class LoadDocument {
         
         @Test
-        void usingTarget() throws JsonLdError {
+        void usingTarget() throws LoaderException {
             var uri = URI.create("http://uri");
-            var doc = mock(Document.class);
+            var doc = new Document(null, java.util.Map.of(), null, null, null);
             when(target.loadDocument(uri, null)).thenReturn(doc);
             
             var result = loader.loadDocument(uri, null);

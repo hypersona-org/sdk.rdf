@@ -1,10 +1,9 @@
 package org.hypersona.sdk.rdf.jsonld;
 
 import org.hypersona.sdk.rdf.exceptions.DisallowedContextException;
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.loader.DocumentLoaderOptions;
+import com.apicatalog.jsonld.loader.LoaderException;
 
 import java.net.URI;
 import java.util.Arrays;
@@ -28,7 +27,7 @@ public class WhitelistDocumentLoader implements DocumentLoader {
     }
 
     @Override
-    public Document loadDocument(URI url, DocumentLoaderOptions options) throws JsonLdError {
+    public Document loadDocument(URI url, Options options) throws LoaderException {
         if(!isAllowedUrl(url)) {
             throw new DisallowedContextException("Context url %s is not accepted.".formatted(url));
         }

@@ -2,9 +2,6 @@ package org.hypersona.sdk.rdf.jsonld;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import com.apicatalog.rdf.model.RdfDataset;
-import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
-import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 import java.io.IOException;
 import java.util.Optional;
 
@@ -16,13 +13,13 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.RepetitionInfo;
 import org.junit.jupiter.api.condition.EnabledIf;
 
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.JsonLd;
-import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.loader.HttpLoader;
 
-import org.hypersona.sdk.rdf.utils.RdfUtils;
+import org.eclipse.rdf4j.model.Model;
 import jakarta.json.Json;
+import jakarta.json.JsonStructure;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -41,26 +38,24 @@ class PerformanceTest {
 		
 		public static final int NUM_ITERATIONS = 50;
 	
-		private static JsonDocument largeDocument;
-		private static JsonDocument frame;
+		private static Document largeDocument;
+		private static Document frame;
 		private static DocumentLoader loader;
 		
 		@BeforeAll
 		static void loadObjects() throws Exception {
-			loader = new CachingDocumentLoader(HttpLoader.defaultInstance());
+			loader = new CachingDocumentLoader(new VerboseErrorDocumentLoader());
 			largeDocument = parseResource("/data/large.jsonld");
 			frame = parseResource("/data/frame-1.jsonld");
 			// Warm up document loader
-			JsonLd.frame(largeDocument, frame)
-				.loader(loader)
-				.get();
+			JsonLd.frame(largeDocument, frame, JsonLdToRdfConverter.options(loader));
 		}
 		
-		private static JsonDocument parseResource(String path) throws Exception {
+		private static Document parseResource(String path) throws Exception {
 			return timeGet("Parsing document %s".formatted(path), () -> {
 				try (var is = PerformanceTest.class.getResourceAsStream(path)) {
 					assertNotNull(is);
-					return JsonDocument.of(is);
+					return JsonLdDocuments.read(is);
 				}
 			});
 		}
@@ -68,26 +63,19 @@ class PerformanceTest {
 		@Nested
 		class Framing {
 
-			private static RdfDataset rdf;
+			private static Model rdf;
 			private static long totalElapsed;
 
 			@BeforeAll
 			static void prepare() throws Exception {
-				rdf = timeGet("Converting to RDF", () -> {
-					var rdf = new OrderedQuadDataset();
-					var e = JsonLd.toRdf(largeDocument).loader(loader);
-					e.provide(new QuadAcceptor(rdf));
-					return rdf;
-				});
+				rdf = timeGet("Converting to RDF", () -> new JsonLdToRdfConverter(loader)
+						.toRdf4jModel(JsonLdDocuments.toJson(largeDocument.content()).toString()));
 			}
 	
 			@RepeatedTest(NUM_ITERATIONS)
 			void timeFramingOfLargeObject() throws Exception {
 				time("Framing a large structure", () -> {
-					var framed = JsonLd
-							.frame(largeDocument, frame)
-							.loader(loader)
-							.get();
+					var framed = JsonLd.frame(largeDocument, frame, JsonLdToRdfConverter.options(loader));
 					assertNotNull(framed);
 				});
 			}
@@ -96,53 +84,10 @@ class PerformanceTest {
 			void timeFramingOfLargeObjectUsingRdfToJsonLdConverter(RepetitionInfo ri) throws Exception {
 				log.info("*** Converting and framing a large dataset, iteration {}/{} ***", ri.getCurrentRepetition(), ri.getTotalRepetitions());
 				var start = System.currentTimeMillis();
-				var model = timeGet("From dataset to model", () -> RdfUtils.toModel(rdf));
 				var converter = new RdfToJsonLdConverter(loader);
-				var framed = timeGet("Framing the model of %d statements".formatted(model.size()), () -> converter.convert(model, frame.getJsonContent().get()));
+				var framed = timeGet("Framing the model of %d statements".formatted(rdf.size()), () -> converter.convert(rdf, (JsonStructure) JsonLdDocuments.toJson(frame.content())));
 				assertNotNull(framed);
 				totalElapsed += System.currentTimeMillis() - start;
-			}
-			
-			@AfterAll
-			static void printResults() {
-				log.info("Total elapsed time: {} ms, avg. time per iteration: {} ms", totalElapsed, (double)totalElapsed/NUM_ITERATIONS);
-			}
-		}
-		
-		/**
-		 * Performance tests the ExpandedDocumentFramer, that starts from an expanded document
-		 * to see how fast framing then works.
-		 */
-		@Nested
-		class ExpandedFraming {
-
-			private static ExpandedDocument expandedInput;
-			private static ExpandedDocument expandedFrame;
-			private static RdfDataset rdf;
-			private static long totalElapsed;
-			
-			@BeforeAll
-			static void prepare() throws Exception {
-				expandedFrame = new ExpandedDocument(frame, JsonLd.expand(frame).get());
-
-				var ds = new OrderedQuadDataset();
-				var c = JsonLd.toRdf(largeDocument).loader(loader);
-				c.provide(new QuadAcceptor(ds));
-				rdf = ds;
-
-				var converter = new RdfToJsonLdConverter(loader);
-				expandedInput = new ExpandedDocument(largeDocument, converter.expanded(rdf));
-			}
-			
-			@RepeatedTest(NUM_ITERATIONS)
-			void timeFramingOfExpandedObject() throws Exception {
-				totalElapsed += time("Framing a large pre-expanded structure", () -> {
-					var options = new com.apicatalog.jsonld.JsonLdOptions();
-					options.setDocumentLoader(loader);
-					var framed = new ExpandedDocumentFramer(expandedInput, expandedFrame, options)
-							.frame();
-					assertNotNull(framed);
-				});
 			}
 			
 			@AfterAll
@@ -159,10 +104,7 @@ class PerformanceTest {
 							.add("https://w3id.org/security/suites/ed25519-2020/v1"))
 					.build();
 			time("Compacting a large structure", () -> {
-				var compacted = JsonLd
-						.compact(largeDocument, JsonDocument.of(ctx))
-						.loader(loader)
-						.get();
+				var compacted = JsonLd.compact(largeDocument, JsonLdDocuments.of(ctx), JsonLdToRdfConverter.options(loader));
 				assertNotNull(compacted);
 			});
 		}

@@ -1,9 +1,9 @@
 package org.hypersona.sdk.rdf.jsonld;
 
 import org.hypersona.sdk.rdf.exceptions.DisallowedContextException;
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.jsonld.loader.LoaderException;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -35,8 +35,8 @@ class WhitelistDocumentLoaderTest {
     class LoadDocument {
         
         @Test
-        void isValueFromLoader_whenUrlMatchesAPattern() throws JsonLdError {
-            var doc = mock(Document.class);
+        void isValueFromLoader_whenUrlMatchesAPattern() throws LoaderException {
+            var doc = new Document(null, java.util.Map.of(), null, null, null);
             when(target.loadDocument(any(), any())).thenReturn(doc);
             
             var loader = createLoader("https://solid.url/.*",
@@ -64,7 +64,7 @@ class WhitelistDocumentLoaderTest {
     	
     	@Test
     	void checkPerformance() throws Exception {
-            var doc = mock(Document.class);
+            var doc = new Document(null, java.util.Map.of(), null, null, null);
             when(target.loadDocument(any(), any())).thenReturn(doc);
             var iterations = 1000;
             var nPatterns = 100;

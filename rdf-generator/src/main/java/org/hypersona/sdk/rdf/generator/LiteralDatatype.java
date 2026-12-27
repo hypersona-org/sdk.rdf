@@ -20,7 +20,7 @@ import java.util.Set;
  * One row of the literal datatype table that {@link JsonLdContextGenerator}, {@link JsonSchemaGenerator} and
  * {@code ShapeValidator} read.
  *
- * <p>The rows follow Titanium 1.7: with native types on, framing turns only {@code xsd:boolean},
+ * <p>The rows follow {@link org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter}: with native types on, framing turns only {@code xsd:boolean},
  * {@code xsd:integer}, {@code xsd:int}, {@code xsd:long}, {@code xsd:double} and {@code xsd:float} literals
  * into JSON natives, so those cannot be coerced. {@link #rejection(Literal)} refuses every label that
  * {@link org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter} cannot frame to a JSON native.

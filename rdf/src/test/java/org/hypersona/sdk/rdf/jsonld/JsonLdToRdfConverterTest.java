@@ -12,9 +12,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.apicatalog.rdf.model.RdfQuad;
 import org.eclipse.rdf4j.model.Literal;
 import org.eclipse.rdf4j.model.Model;
+import org.eclipse.rdf4j.model.Statement;
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.junit.jupiter.api.Nested;
@@ -54,7 +54,7 @@ class JsonLdToRdfConverterTest {
 
 	@Test
 	void showsEachStatementBeforeItIsKept() {
-		var quads = new ArrayList<RdfQuad>();
+		var statements = new ArrayList<Statement>();
 		var result = converter.toRdf4jModel("""
 				{
 				  "@id": "https://example.com/a",
@@ -62,12 +62,12 @@ class JsonLdToRdfConverterTest {
 				  "https://example.com/list": {"@list": [1, 2]},
 				  "https://example.com/graph": {"@graph": {"@id": "https://example.com/b", "@type": "https://example.com/T"}}
 				}
-				""", quads::add);
+				""", statements::add);
 
-		assertThatModel(result).hasSize(quads.size());
-		assertEquals(1, quads.stream().filter(quad -> quad.graphName().isPresent()).count());
-		assertEquals(2, quads.stream().filter(quad -> quad.object().isLiteral()
-				&& quad.object().asLiteral().lexicalValue().equals("Ada")).count());
+		assertThatModel(result).hasSize(statements.size());
+		assertEquals(1, statements.stream().filter(statement -> statement.getContext() != null).count());
+		assertEquals(2, statements.stream().filter(statement -> statement.getObject().isLiteral()
+				&& statement.getObject().stringValue().equals("Ada")).count());
 	}
 
 	@Test
@@ -77,7 +77,7 @@ class JsonLdToRdfConverterTest {
 
 		assertThatThrownBy(() -> converter.toRdf4jModel("""
 				{"https://example.com/list": [1, 2, 3, 4, 5]}
-				""", quad -> {
+				""", statement -> {
 					if (seen.incrementAndGet() == 3) {
 						throw limit;
 					}
@@ -193,6 +193,17 @@ class JsonLdToRdfConverterTest {
 			var result = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> converter.toRdf4jModel(json));
 
 			assertThatModel(result).hasSize(triples);
+		}
+
+		@ParameterizedTest
+		@CsvSource({"PLAIN, 100000", "LIST, 100000", "SHARED_NODE, 50000", "TYPES, 50000"})
+		void areWrittenInLinearTime(JsonLdToRdfScalingTest.Shape shape, int n) {
+			var model = converter.toRdf4jModel(shape.document.apply(n));
+			var writer = new RdfToJsonLdConverter(null);
+
+			var written = assertTimeoutPreemptively(Duration.ofSeconds(10), () -> writer.expanded(model));
+
+			assertThatModel(converter.toRdf4jModel(written.toString())).hasSize(model.size());
 		}
 	}
 

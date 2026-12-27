@@ -1,6 +1,8 @@
 # JSON-LD Support
 
-The SDK provides classes for converting between RDF and JSON-LD, built on top of [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld).
+The SDK provides classes for converting between RDF and JSON-LD, built on top of [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld) 2.
+
+They read and write a document as SDK 4 did on Titanium 1.7: the same statements in the same order, and the same text. [Moving from SDK 4](#moving-from-sdk-4) lists what changed in the API.
 
 ## Converting JSON-LD to RDF
 
@@ -16,7 +18,7 @@ Model model = converter.toRdf4jModel(jsonLdString);
 Model model = converter.toRdf4jModel(jacksonTreeNode);
 
 // From a JSON string, with each statement shown to a callback before it is kept
-Model model = converter.toRdf4jModel(jsonLdString, quad -> budget.count(quad));
+Model model = converter.toRdf4jModel(jsonLdString, statement -> budget.count(statement));
 ```
 
 The callback gets each statement once the document is expanded. Equal values of one property are merged before that; a
@@ -55,9 +57,11 @@ var nativeConverter = converter.withNativeTypes(true);
 // -> "size": 47, "public": true, "ratio": 4.5
 ```
 
-Only those three datatypes are converted, as the JSON-LD algorithm specifies. `xsd:int`, `xsd:long` and friends
-stay value objects, so mint counts as `xsd:integer` literals (for an `@Rdf` setter:
-`@Predicate(value = "...", datatype = "http://www.w3.org/2001/XMLSchema#integer")`). Converting back with
+`xsd:int`, `xsd:long` and `xsd:float` become JSON numbers too. No other datatype does. Converting back gives `xsd:integer`
+and `xsd:double`, so mint counts as `xsd:integer` literals (for an `@Rdf` setter:
+`@Predicate(value = "...", datatype = "http://www.w3.org/2001/XMLSchema#integer")`). A literal that JSON or a Java `long`
+or `double` cannot hold stays a value object: an integer beyond 64 bits, a label that is no number, `INF`, `NaN`, and the
+booleans `1` and `0`. Converting back with
 `JsonLdToRdfConverter` turns JSON integers into `xsd:integer` and JSON doubles into `xsd:double`, so the round trip
 is lossless for those datatypes. Keep the term free of `@type` coercion in the context so the compacted value stays
 a bare number.
@@ -90,7 +94,11 @@ A reader that expands the result has to load those IRIs. Register them on the do
 
 ## Document Loaders
 
-Custom `DocumentLoader` implementations for controlling how JSON-LD contexts are resolved:
+Implementations of Titanium's `com.apicatalog.jsonld.loader.DocumentLoader` for controlling how JSON-LD contexts are resolved. In a loader of your own, [`JsonLdDocuments`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/JsonLdDocuments.java) reads a stream or a `jakarta.json` structure as the `Document` Titanium asks for:
+
+```java
+DocumentLoader loader = (url, options) -> JsonLdDocuments.read(contexts.open(url));
+```
 
 ### CachingDocumentLoader
 
@@ -110,7 +118,7 @@ var loader = ResourceDocumentLoader.fromClasspath("contexts", Map.of(
 ));
 ```
 
-Unmapped URIs fail with `LOADING_DOCUMENT_FAILED`; nothing is fetched over the network. In a Quarkus application
+Unmapped URIs fail with a `LoaderException`, and the conversion with `LOADING_DOCUMENT_FAILED`; nothing is fetched over the network. In a Quarkus application
 with `rdf-quarkus`, configure the same mapping with `rdf.json-ld-contexts` instead (see
 [Quarkus REST Integration](quarkus-rest.md#bundled-json-ld-contexts)).
 
@@ -131,15 +139,22 @@ var loader = new WhitelistDocumentLoader(innerLoader, List.of(
 
 ## Framing
 
-### ExpandedDocumentFramer
-
-The [`ExpandedDocumentFramer`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocumentFramer.java) is a performance optimization for framing large documents. It accepts pre-expanded JSON-LD (wrapped in an [`ExpandedDocument`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocument.java)) and skips the expansion step:
-
-```java
-var framer = new ExpandedDocumentFramer();
-JsonStructure result = framer.frame(expandedDocument);
-```
-
 ### FrameBuilder
 
 The [`FrameBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/FrameBuilder.java) lets you construct JSON-LD frames programmatically instead of loading them from static JSON files.
+
+## Moving from SDK 4
+
+SDK 5 moves to Titanium JSON-LD 2. What is stored stays as it is; code that calls Titanium's types has to change.
+
+| SDK 4 | SDK 5 |
+| --- | --- |
+| `converter.convert(RdfDataset, id, context)`, `converter.expanded(RdfDataset)` | The same methods take an RDF4J `Model` |
+| `RdfUtils.fromModel(model)`, `RdfUtils.toModel(dataset)` | Gone. Pass the `Model` itself |
+| `toRdf4jModel(json, Consumer<RdfQuad>)` | `Consumer<Statement>`, the RDF4J statement |
+| A `DocumentLoader` that throws `JsonLdError` and answers a `JsonDocument` | It throws `LoaderException` and answers a `Document`; make one with `JsonLdDocuments` |
+| `JsonDocument.of(...)` for Titanium's own `JsonLd` methods | `JsonLdDocuments.of(...)` or `read(...)`, and `JsonLdDocuments.toJson(...)` for the answer |
+| `@context` after the properties in what `JsonLd.compact` and `JsonLd.frame` answer | Titanium 2 writes it first. `JsonLdDocuments.withContextLast(...)` keeps the text of a stored document as it was; `RdfToJsonLdConverter` does it already |
+| `ExpandedDocument`, `ExpandedDocumentFramer` | Gone. Titanium 2 has `com.apicatalog.jsonld.processor.Framer` |
+| `NumberFormatException` from a converter with native types | The literal stays a typed value object |
+| `JsonLdError` as the cause of the SDK's `JsonLdException` | Titanium's `com.apicatalog.jsonld.JsonLdException`, with the same error codes |

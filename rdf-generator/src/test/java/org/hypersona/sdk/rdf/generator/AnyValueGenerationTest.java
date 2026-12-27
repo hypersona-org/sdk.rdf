@@ -17,7 +17,6 @@ import org.eclipse.rdf4j.rio.Rio;
 import org.hypersona.sdk.rdf.generator.validation.ShapeValidator;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -124,7 +123,7 @@ class AnyValueGenerationTest {
 
             var model = new JsonLdToRdfConverter(null).toRdf4jModel(document.toString());
             var framed = new RdfToJsonLdConverter(null, true)
-                    .convert(RdfUtils.fromModel(model), "urn:c:1",
+                    .convert(model, "urn:c:1",
                             RdfToJsonLdConverter.JsonStructureContext.of(context, List.of("https://example.org/v1")))
                     .asJsonObject();
 

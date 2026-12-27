@@ -3,25 +3,17 @@ package org.hypersona.sdk.rdf.jsonld;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntFunction;
 
-import org.eclipse.rdf4j.model.Model;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import com.apicatalog.jsonld.JsonLd;
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.JsonDocument;
-import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
-import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
 
 @EnabledIf("org.hypersona.sdk.rdf.jsonld.PerformanceTest#profilingEnabled")
 class JsonLdToRdfScalingTest {
@@ -30,9 +22,8 @@ class JsonLdToRdfScalingTest {
 	private static final double MAX_BYTES = setting("JSONLD_SCALING_MAX_BYTES", 10 * 1024 * 1024);
 	private static final String SHAPES = Optional.ofNullable(System.getenv("JSONLD_SCALING_SHAPES")).orElse("");
 	private static final boolean TITANIUM = "titanium".equals(System.getenv("JSONLD_SCALING_IMPL"));
-	private static final DocumentLoader LOADER = DocumentLoaderHelper.createTestInstance();
 
-	private final JsonLdToRdfConverter converter = new JsonLdToRdfConverter(LOADER);
+	private final JsonLdToRdfConverter converter = new JsonLdToRdfConverter(DocumentLoaderHelper.createTestInstance());
 
 	enum Shape {
 		PLAIN(1_000, n -> "{\"@id\":\"https://e/a\",\"https://e/v\":" + numbers(0, n) + "}"),
@@ -109,7 +100,7 @@ class JsonLdToRdfScalingTest {
 
 	@ParameterizedTest
 	@EnumSource(Shape.class)
-	void scales(Shape shape) throws JsonLdError {
+	void scales(Shape shape) {
 		assumeTrue(SHAPES.isEmpty() || List.of(SHAPES.split(",")).contains(shape.name()));
 		for (int n = shape.start;; n *= 2) {
 			var json = shape.document.apply(n);
@@ -131,13 +122,11 @@ class JsonLdToRdfScalingTest {
 		}
 	}
 
-	private Model convert(String json) throws JsonLdError {
+	private Collection<?> convert(String json) {
 		if (!TITANIUM) {
 			return converter.toRdf4jModel(json);
 		}
-		var dataset = new OrderedQuadDataset();
-		JsonLd.toRdf(JsonDocument.of(new StringReader(json))).loader(LOADER).provide(new QuadAcceptor(dataset));
-		return RdfUtils.toModel(dataset);
+		return (Collection<?>) Titanium17Reference.toRdf(json);
 	}
 
 	private static String sameHashCode(int i) {

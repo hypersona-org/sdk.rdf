@@ -4,95 +4,115 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.StringReader;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.TreeMap;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.eclipse.rdf4j.model.Statement;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import com.apicatalog.jsonld.JsonLd;
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.JsonLdOptions;
-import com.apicatalog.jsonld.JsonLdOptions.RdfDirection;
-import com.apicatalog.jsonld.document.JsonDocument;
-import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.processor.ToRdfProcessor;
-import com.apicatalog.rdf.api.RdfQuadConsumer;
-import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
-import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
+import com.apicatalog.jsonld.flattening.NodeMap;
+import com.apicatalog.jsonld.flattening.NodeMapBuilder;
+import com.apicatalog.jsonld.processor.Expander;
+import com.apicatalog.jsonld.runtime.Execution;
 
-import jakarta.json.Json;
-import jakarta.json.JsonArrayBuilder;
-import jakarta.json.JsonObjectBuilder;
-import jakarta.json.JsonValue;
-
+/**
+ * Holds {@link JsonLdToRdfConverter} against Titanium JSON-LD 1.7.0, which read the documents people stored up to SDK
+ * 4.9.0: the same statements in the same order, or the same error.
+ */
 class JsonLdToRdfEquivalenceTest {
 
-	private static final DocumentLoader LOADER = DocumentLoaderHelper.createTestInstance();
-
-	private final JsonLdToRdfConverter converter = new JsonLdToRdfConverter(LOADER);
+	private final JsonLdToRdfConverter converter = new JsonLdToRdfConverter(DocumentLoaderHelper.createTestInstance());
 
 	static Stream<Long> seeds() {
-		return IntStream.range(0, 1_000).mapToObj(Long::valueOf);
+		return IntStream.range(0, 2_000).mapToObj(Long::valueOf);
 	}
 
 	@ParameterizedTest
 	@MethodSource("seeds")
-	void matchesTitaniumToRdf(long seed) {
+	void readsWhatTitanium17Read(long seed) {
 		var json = new RandomDocument(new Random(seed)).document().toString();
 
-		assertThat(convert(json)).as(json).isEqualTo(titanium(json));
+		assertThat(read(json)).as(json).isEqualTo(Titanium17Reference.toRdf(json));
+	}
+
+	/** {@link LinearNodeMapBuilder} is a faster copy of Titanium's own builder, so both make the same node map. */
+	@ParameterizedTest
+	@MethodSource("seeds")
+	void buildsTitaniumsNodeMap(long seed) throws Exception {
+		var json = new RandomDocument(new Random(seed)).document().toString();
+		var options = JsonLdToRdfConverter.options(DocumentLoaderHelper.createTestInstance());
+		var expanded = Expander.expand(JsonLdDocuments.read(new StringReader(json)), options, Execution.create(options));
+
+		assertThat(nodeMap(() -> LinearNodeMapBuilder.build(expanded))).as(json)
+				.isEqualTo(nodeMap(() -> new NodeMapBuilder(expanded, new NodeMap()).build()));
 	}
 
 	@ParameterizedTest
-	@MethodSource("seeds")
-	void producesTitaniumQuads(long seed) {
-		var json = new RandomDocument(new Random(seed)).document().toString();
-		var direction = direction(seed);
+	@ValueSource(strings = {
+			"0", "-0", "-0.0", "0.0", "1.0", "10", "1E1", "1.5E1", "1E20", "1E21", "-1E21", "1.0E-7", "123.456",
+			"999999999999999999999", "1000000000000000000000", "9007199254740993", "9223372036854775807",
+			"9223372036854775808", "-9223372036854775809", "123456789012345678901234567890", "0.1234567890123456789",
+			"1E400", "true", "false", "null", "\"\"", "{\"@value\":5,\"@type\":\"http://www.w3.org/2001/XMLSchema#double\"}",
+			"{\"@value\":5,\"@type\":\"http://www.w3.org/2001/XMLSchema#float\"}",
+			"{\"@value\":5.5,\"@type\":\"http://www.w3.org/2001/XMLSchema#integer\"}",
+			"{\"@value\":5.5,\"@type\":\"http://www.w3.org/2001/XMLSchema#decimal\"}",
+			"{\"@value\":true,\"@type\":\"http://www.w3.org/2001/XMLSchema#string\"}",
+			"{\"@value\":\"01\",\"@type\":\"http://www.w3.org/2001/XMLSchema#integer\"}",
+			"{\"@value\":\"x\",\"@type\":\"relative\"}", "{\"@value\":\"x\",\"@type\":\"_:b\"}",
+			"{\"@value\":\"x\",\"@language\":\"nl-BE\"}", "{\"@value\":\"x\",\"@language\":\"EN\"}",
+			"{\"@value\":\"x\",\"@language\":\"not a tag\"}", "{\"@value\":\"x\",\"@language\":null}",
+			"{\"@value\":\"x\",\"@language\":\"zh-Hant-TW\",\"@direction\":\"ltr\"}",
+			"{\"@value\":null,\"@type\":\"@json\"}", "{\"@value\":\"text\",\"@type\":\"@json\"}",
+			"{\"@value\":[1.0,1E2,0.1,12345678901234567890,1E30,\"\\u20ac\\n\",{\"b\":null,\"a\":true}],\"@type\":\"@json\"}",
+			"{\"@value\":{},\"@type\":\"@json\"}", "{\"@list\":[]}", "{\"@list\":[[1,[2,3]],[],{\"@id\":\"https://e/n\"}]}",
+			"{\"@id\":\"relative\"}", "{\"@id\":null}", "{\"@id\":\"_:x y\"}", "{\"@id\":\"https://e/a b\"}",
+			"{\"@id\":\"https://e/\u00e9\"}", "{\"@type\":[\"https://e/T\",\"relative\",\"_:t\"]}", "{\"@set\":[1,1]}"
+	})
+	void readsAValueAsTitanium17Did(String value) {
+		var json = "{\"@id\":\"https://e/a\",\"https://e/p\":" + value + "}";
 
-		assertThat(quads(true, json, direction)).as(json).isEqualTo(quads(false, json, direction));
+		assertThat(read(json)).as(json).isEqualTo(Titanium17Reference.toRdf(json));
 	}
 
 	static Stream<Arguments> duplicatesAfterManyValues() {
 		return Stream.of(
-				Arguments.of("language value, keys reordered", "{\"@value\":\"x\",\"@language\":\"en\"},{\"@language\":\"en\",\"@value\":\"x\"}", null),
-				Arguments.of("language value, same key order", "{\"@value\":\"x\",\"@language\":\"en\"},{\"@value\":\"x\",\"@language\":\"en\"}", null),
-				Arguments.of("@json value, keys reordered", "{\"@value\":{\"a\":1,\"b\":{\"c\":2,\"d\":[3,4]}},\"@type\":\"@json\"},{\"@type\":\"@json\",\"@value\":{\"b\":{\"d\":[3,4],\"c\":2},\"a\":1}}", null),
-				Arguments.of("@json true, false and null, keys reordered", "{\"@value\":{\"t\":true,\"f\":false,\"n\":null},\"@type\":\"@json\"},{\"@type\":\"@json\",\"@value\":{\"n\":null,\"f\":false,\"t\":true}}", null),
-				Arguments.of("@json array order kept", "{\"@value\":[1,2],\"@type\":\"@json\"},{\"@value\":[2,1],\"@type\":\"@json\"}", null),
-				Arguments.of("direction, keys reordered, compound literal", "{\"@value\":\"x\",\"@language\":\"en\",\"@direction\":\"rtl\"},{\"@direction\":\"rtl\",\"@value\":\"x\",\"@language\":\"en\"}", RdfDirection.COMPOUND_LITERAL),
-				Arguments.of("direction, keys reordered, i18n datatype", "{\"@value\":\"x\",\"@language\":\"en\",\"@direction\":\"rtl\"},{\"@direction\":\"rtl\",\"@value\":\"x\",\"@language\":\"en\"}", RdfDirection.I18N_DATATYPE),
-				Arguments.of("typed value, keys reordered", "{\"@value\":\"x\",\"@type\":\"https://e/D\"},{\"@type\":\"https://e/D\",\"@value\":\"x\"}", null),
-				Arguments.of("numbers of equal value and different scale", "1.0,1.00,1,1E0,10E-1,0.1E1,1.0", null),
-				Arguments.of("strings that escape alike", "\"a\\\"b\",\"a\\u0022b\",\"\\u00e9\",\"\u00e9\"", null),
-				Arguments.of("node references", "{\"@id\":\"https://e/n\"},{\"@id\":\"https://e/n\"}", null));
+				Arguments.of("language value, keys reordered", "{\"@value\":\"x\",\"@language\":\"en\"},{\"@language\":\"en\",\"@value\":\"x\"}"),
+				Arguments.of("language value, same key order", "{\"@value\":\"x\",\"@language\":\"en\"},{\"@value\":\"x\",\"@language\":\"en\"}"),
+				Arguments.of("@json value, keys reordered", "{\"@value\":{\"a\":1,\"b\":{\"c\":2,\"d\":[3,4]}},\"@type\":\"@json\"},{\"@type\":\"@json\",\"@value\":{\"b\":{\"d\":[3,4],\"c\":2},\"a\":1}}"),
+				Arguments.of("@json true, false and null, keys reordered", "{\"@value\":{\"t\":true,\"f\":false,\"n\":null},\"@type\":\"@json\"},{\"@type\":\"@json\",\"@value\":{\"n\":null,\"f\":false,\"t\":true}}"),
+				Arguments.of("@json array order kept", "{\"@value\":[1,2],\"@type\":\"@json\"},{\"@value\":[2,1],\"@type\":\"@json\"}"),
+				Arguments.of("direction, keys reordered", "{\"@value\":\"x\",\"@language\":\"en\",\"@direction\":\"rtl\"},{\"@direction\":\"rtl\",\"@value\":\"x\",\"@language\":\"en\"}"),
+				Arguments.of("typed value, keys reordered", "{\"@value\":\"x\",\"@type\":\"https://e/D\"},{\"@type\":\"https://e/D\",\"@value\":\"x\"}"),
+				Arguments.of("numbers of equal value and different scale", "1.0,1.00,1,1E0,10E-1,0.1E1,1.0"),
+				Arguments.of("strings that escape alike", "\"a\\\"b\",\"a\\u0022b\",\"\\u00e9\",\"\u00e9\""),
+				Arguments.of("node references", "{\"@id\":\"https://e/n\"},{\"@id\":\"https://e/n\"}"));
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("duplicatesAfterManyValues")
-	void keepsTitaniumDuplicateChecksAfterManyValues(String name, String duplicates, RdfDirection direction) {
+	void keepsTitaniumDuplicateChecksAfterManyValues(String name, String duplicates) {
 		var json = "{\"@id\":\"https://e/a\",\"https://e/p\":[" + manyValues() + duplicates + "]}";
 
-		assertThat(quads(true, json, direction)).as(json).isEqualTo(quads(false, json, direction));
+		assertThat(read(json)).as(json).isEqualTo(Titanium17Reference.toRdf(json));
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("duplicatesAfterManyValues")
-	void keepsTitaniumDuplicateChecksWithContextLanguage(String name, String duplicates, RdfDirection direction) {
+	void keepsTitaniumDuplicateChecksWithContextLanguage(String name, String duplicates) {
 		var json = "{\"@context\":{\"@language\":\"en\",\"p\":\"https://e/p\"},\"@id\":\"https://e/a\",\"p\":[" + manyValues()
 				+ "\"x\",{\"@language\":\"en\",\"@value\":\"x\"}," + duplicates + "]}";
 
-		assertThat(quads(true, json, direction)).as(json).isEqualTo(quads(false, json, direction));
+		assertThat(read(json)).as(json).isEqualTo(Titanium17Reference.toRdf(json));
 	}
 
 	private static String manyValues() {
@@ -103,158 +123,56 @@ class JsonLdToRdfEquivalenceTest {
 		return values.toString();
 	}
 
-	private static RdfDirection direction(long seed) {
-		return switch ((int) (seed % 3)) {
-			case 1 -> RdfDirection.I18N_DATATYPE;
-			case 2 -> RdfDirection.COMPOUND_LITERAL;
-			default -> null;
-		};
-	}
-
-	private static Object quads(boolean sdk, String json, RdfDirection direction) {
-		var quads = new ArrayList<List<String>>();
-		RdfQuadConsumer consumer = (subject, predicate, object, datatype, language, dir, graph) -> {
-			quads.add(Arrays.asList(subject, predicate, object, datatype, language, dir, graph));
-			return null;
-		};
+	private Object read(String json) {
+		var statements = new ArrayList<Statement>();
 		try {
-			var options = new JsonLdOptions(LOADER);
-			options.setRdfDirection(direction);
-			var document = JsonDocument.of(new StringReader(json));
-			if (sdk) {
-				JsonLdToRdfConverter.toRdf(consumer, document, options);
-			} else {
-				ToRdfProcessor.toRdf(consumer, document, options);
-			}
-			return quads;
-		} catch (JsonLdError e) {
-			return e.getCode();
-		}
-	}
-
-	private Object convert(String json) {
-		try {
-			return new ArrayList<>(converter.toRdf4jModel(json));
+			converter.toRdf4jModel(json, statements::add);
+			return statements.stream().map(Titanium17Reference::quad).toList();
 		} catch (JsonLdException e) {
-			return ((JsonLdError) e.getCause()).getCode();
+			return ((com.apicatalog.jsonld.JsonLdException) e.getCause()).code().name();
 		}
 	}
 
-	private static Object titanium(String json) {
+	private static Object nodeMap(NodeMapSource source) {
 		try {
-			var dataset = new OrderedQuadDataset();
-			JsonLd.toRdf(JsonDocument.of(new StringReader(json))).loader(LOADER).provide(new QuadAcceptor(dataset));
-			return new ArrayList<Statement>(RdfUtils.toModel(dataset));
-		} catch (JsonLdError e) {
-			return e.getCode();
+			var nodes = source.build();
+			var graphs = new TreeMap<String, Object>();
+			for (var graph : nodes.graphs()) {
+				var subjects = new TreeMap<String, Object>();
+				for (var subject : nodes.subjects(graph)) {
+					var properties = new TreeMap<String, Object>();
+					for (var property : nodes.properties(graph, subject)) {
+						properties.put(property, nodes.get(graph, subject, property));
+					}
+					subjects.put(subject, properties);
+				}
+				graphs.put(graph, subjects);
+			}
+			return comparable(graphs);
+		} catch (com.apicatalog.jsonld.JsonLdException e) {
+			return e.code();
 		}
 	}
 
-	private record RandomDocument(Random random) {
+	/** Titanium keeps some values as sets, so collections are compared as lists. */
+	private static Object comparable(Object value) {
+		return switch (value) {
+			case Map<?, ?> map -> {
+				var members = new TreeMap<String, Object>();
+				map.forEach((key, member) -> members.put((String) key, comparable(member)));
+				yield members;
+			}
+			case Collection<?> items -> {
+				List<Object> list = new ArrayList<>();
+				items.forEach(item -> list.add(comparable(item)));
+				yield list;
+			}
+			case null, default -> value;
+		};
+	}
 
-		private static final String E = "https://e/";
-
-		JsonValue document() {
-			var nodes = Json.createArrayBuilder();
-			for (int i = 0, n = 1 + random.nextInt(4); i < n; i++) {
-				nodes.add(node(3));
-			}
-			if (random.nextInt(4) == 0) {
-				var context = Json.createObjectBuilder().add("@vocab", E + "v/");
-				if (random.nextBoolean()) {
-					context.add("@language", language());
-				}
-				if (random.nextInt(4) == 0) {
-					context.add("@direction", direction());
-				}
-				return Json.createObjectBuilder()
-						.add("@context", context)
-						.add("@graph", nodes)
-						.build();
-			}
-			return nodes.build();
-		}
-
-		private JsonObjectBuilder node(int depth) {
-			var node = Json.createObjectBuilder();
-			if (random.nextInt(10) < 7) {
-				node.add("@id", random.nextBoolean() ? E + "s" + random.nextInt(5) : "_:b" + random.nextInt(4));
-			}
-			var types = random.nextInt(10);
-			if (types < 2) {
-				node.add("@type", type());
-			} else if (types < 4) {
-				node.add("@type", Json.createArrayBuilder().add(type()).add(type()));
-			}
-			if (random.nextInt(20) == 0) {
-				node.add("@index", "i" + random.nextInt(2));
-			}
-			for (int p = 0, n = random.nextInt(4); p < n; p++) {
-				node.add(random.nextInt(8) == 0 ? "term" + random.nextInt(2) : E + "p" + random.nextInt(4), values(depth));
-			}
-			if (depth > 0 && random.nextInt(10) == 0) {
-				node.add("@reverse", Json.createObjectBuilder().add(E + "r" + random.nextInt(2), node(depth - 1)));
-			}
-			if (depth > 0 && random.nextInt(12) == 0) {
-				node.add("@graph", Json.createArrayBuilder().add(node(depth - 1)).add(node(depth - 1)));
-			}
-			if (depth > 0 && random.nextInt(20) == 0) {
-				node.add("@included", Json.createArrayBuilder().add(node(depth - 1)));
-			}
-			return node;
-		}
-
-		private String type() {
-			return random.nextInt(5) == 0 ? "_:t" + random.nextInt(2) : E + "T" + random.nextInt(4);
-		}
-
-		private JsonArrayBuilder values(int depth) {
-			var values = Json.createArrayBuilder();
-			for (int i = 0, n = random.nextInt(10) == 0 ? 40 : random.nextInt(5); i < n; i++) {
-				values.add(value(depth));
-			}
-			return values;
-		}
-
-		private JsonValue value(int depth) {
-			return switch (random.nextInt(depth > 0 ? 13 : 8)) {
-				case 0 -> Json.createValue(random.nextInt(3));
-				case 1 -> Json.createValue(random.nextInt(2) + 0.5);
-				case 2 -> random.nextBoolean() ? JsonValue.TRUE : JsonValue.FALSE;
-				case 3 -> Json.createValue("v" + random.nextInt(3));
-				case 4 -> shuffled(Map.of("@value", Json.createValue("v" + random.nextInt(2)), "@type", Json.createValue(E + "D" + random.nextInt(2))));
-				case 5 -> languageValue();
-				case 6 -> Json.createObjectBuilder().add("@id", E + "s" + random.nextInt(5)).build();
-				case 7 -> shuffled(Map.of("@value", shuffled(Map.of("k", Json.createValue(random.nextInt(2)), "j", shuffled(Map.of("a", JsonValue.TRUE, "b", Json.createValue(random.nextInt(2)))))), "@type", Json.createValue("@json")));
-				case 8, 9 -> node(depth - 1).build();
-				case 10 -> Json.createObjectBuilder().add("@list", values(depth - 1)).build();
-				case 11 -> Json.createObjectBuilder().add("@set", values(depth - 1)).build();
-				default -> values(depth - 1).build();
-			};
-		}
-
-		private JsonValue languageValue() {
-			if (random.nextBoolean()) {
-				return shuffled(Map.of("@value", Json.createValue("v" + random.nextInt(2)), "@language", Json.createValue(language())));
-			}
-			return shuffled(Map.of("@value", Json.createValue("v" + random.nextInt(2)), "@language", Json.createValue(language()), "@direction", Json.createValue(direction())));
-		}
-
-		private String language() {
-			return random.nextBoolean() ? "en" : "nl";
-		}
-
-		private String direction() {
-			return random.nextBoolean() ? "ltr" : "rtl";
-		}
-
-		private JsonValue shuffled(Map<String, JsonValue> entries) {
-			var keys = new ArrayList<>(entries.keySet());
-			Collections.sort(keys);
-			Collections.shuffle(keys, random);
-			var object = Json.createObjectBuilder();
-			keys.forEach(key -> object.add(key, entries.get(key)));
-			return object.build();
-		}
+	@FunctionalInterface
+	private interface NodeMapSource {
+		NodeMap build() throws com.apicatalog.jsonld.JsonLdException;
 	}
 }

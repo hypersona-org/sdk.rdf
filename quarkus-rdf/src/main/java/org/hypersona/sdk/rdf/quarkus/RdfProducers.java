@@ -1,12 +1,12 @@
 package org.hypersona.sdk.rdf.quarkus;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.loader.DocumentLoader;
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.hypersona.sdk.rdf.jsonld.CachingDocumentLoader;
+import org.hypersona.sdk.rdf.jsonld.JsonLdDocuments;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
 import org.hypersona.sdk.rdf.jsonld.ResourceDocumentLoader;
@@ -104,8 +104,8 @@ public class RdfProducers {
                 throw new IllegalStateException("%s.\"%s\": classpath resource '%s' not found"
                         .formatted(CONTEXTS_KEY, url, resource));
             }
-            JsonDocument.of(input);
-        } catch (JsonLdError | IOException e) {
+            JsonLdDocuments.read(input);
+        } catch (JsonLdException | IOException e) {
             throw new IllegalStateException("%s.\"%s\": classpath resource '%s' is not a valid JSON document: %s"
                     .formatted(CONTEXTS_KEY, url, resource, e.getMessage()), e);
         }
