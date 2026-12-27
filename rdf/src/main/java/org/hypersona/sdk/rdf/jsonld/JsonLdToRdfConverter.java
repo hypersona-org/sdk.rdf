@@ -84,6 +84,9 @@ public class JsonLdToRdfConverter {
 			});
 		} catch (com.apicatalog.jsonld.JsonLdException ex) {
 			throw new JsonLdException("Unable to convert Json-LD to RDF", ex);
+		} catch (NullPointerException | ClassCastException ex) {
+			// Titanium 2.0.1 has no other answer to some malformed documents, such as a "@type" that holds a number.
+			throw new JsonLdException("Unable to convert malformed Json-LD to RDF", ex);
 		}
 		return model.unmodifiable();
 	}

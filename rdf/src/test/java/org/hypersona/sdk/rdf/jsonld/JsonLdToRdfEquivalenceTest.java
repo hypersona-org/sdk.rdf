@@ -1,6 +1,7 @@
 package org.hypersona.sdk.rdf.jsonld;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.StringReader;
 import java.util.ArrayList;
@@ -12,11 +13,11 @@ import java.util.TreeMap;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import org.eclipse.rdf4j.model.Statement;
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
 import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -43,6 +44,55 @@ class JsonLdToRdfEquivalenceTest {
 		var json = new RandomDocument(new Random(seed)).document().toString();
 
 		assertThat(read(json)).as(json).isEqualTo(Titanium17Reference.toRdf(json));
+	}
+
+	/**
+	 * The order can differ here: Titanium 2 gathers the types of a node that names them in more than one place, such as
+	 * in a {@code @nest}, in a set without an order.
+	 */
+	@ParameterizedTest
+	@MethodSource("seeds")
+	void readsWhatTitanium17ReadWithAnyKindOfTerm(long seed) {
+		var json = new RandomTermsDocument(new Random(seed)).readable();
+
+		assertThat(statements(json)).as(json)
+				.containsExactlyInAnyOrderElementsOf((List<?>) Titanium17Reference.toRdf(json));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{\"@context\":{\"g\":{\"@id\":\"https://e/g\",\"@container\":\"@graph\"}},\"g\":\"value\"}",
+			"{\"@context\":{\"g\":{\"@id\":\"https://e/g\",\"@container\":\"@graph\"}},\"g\":{\"@list\":[1]}}",
+			"{\"@context\":{\"nothing\":null},\"nothing\":1,\"https://e/p\":1}",
+			"{\"@type\":[\"@foo\"],\"https://e/p\":1}", "{\"https://e/p\":{\"@set\":[null]}}"
+	})
+	void readsWhatSaysNothingAsTitanium17Did(String json) {
+		assertThat(read(json)).as(json).isEqualTo(Titanium17Reference.toRdf(json));
+	}
+
+	/**
+	 * The malformed documents Titanium 2.0.1 is known to read in another way than 1.7, as docs/jsonld.md tells. When one
+	 * of these fails after an update of Titanium, take it off both lists if the two now agree.
+	 */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+			{"@type":"@foo","https://e/p":1}                                | 1 | refused
+			{"@context":{"t":null},"@type":"t","https://e/p":1}             | 1 | refused
+			{"https://e/p":{"@type":"@foo"}}                                | 1 | 0
+			{"https://e/p":{"@value":"x","@type":"@foo"}}                   | 1 | 0
+			{"https://e/p":{"@set":null}}                                   | 0 | 1
+			{"https://e/p":{"@set":{"@value":null}}}                        | 0 | 1
+			{"@context":{"t":null},"@id":"t","https://e/p":1}               | 0 | refused
+			{"@id":"@foo","https://e/p":{"@list":null}}                     | 0 | refused
+			{"@id":"@foo","https://e/p":{"@graph":{}}}                      | 0 | refused
+			""")
+	void readsTheseMalformedDocumentsInAnotherWay(String json, int before, String now) {
+		assertThat((List<?>) Titanium17Reference.toRdf(json)).hasSize(before);
+		if (now.equals("refused")) {
+			assertThatThrownBy(() -> statements(json)).isInstanceOf(JsonLdException.class);
+		} else {
+			assertThat(statements(json)).hasSize(Integer.parseInt(now));
+		}
 	}
 
 	/** {@link LinearNodeMapBuilder} is a faster copy of Titanium's own builder, so both make the same node map. */
@@ -124,13 +174,17 @@ class JsonLdToRdfEquivalenceTest {
 	}
 
 	private Object read(String json) {
-		var statements = new ArrayList<Statement>();
 		try {
-			converter.toRdf4jModel(json, statements::add);
-			return statements.stream().map(Titanium17Reference::quad).toList();
+			return statements(json);
 		} catch (JsonLdException e) {
 			return ((com.apicatalog.jsonld.JsonLdException) e.getCause()).code().name();
 		}
+	}
+
+	private List<Object> statements(String json) {
+		var statements = new ArrayList<Object>();
+		converter.toRdf4jModel(json, statement -> statements.add(Titanium17Reference.quad(statement)));
+		return statements;
 	}
 
 	private static Object nodeMap(NodeMapSource source) {

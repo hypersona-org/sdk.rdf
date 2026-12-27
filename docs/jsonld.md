@@ -2,7 +2,7 @@
 
 The SDK provides classes for converting between RDF and JSON-LD, built on top of [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld) 2.
 
-They read and write a document as SDK 4 did on Titanium 1.7: the same statements in the same order, and the same text. [Moving from SDK 4](#moving-from-sdk-4) lists what changed in the API.
+They read and write a document as SDK 4 did on Titanium 1.7: the same statements in the same order, and the same text. [Moving from SDK 4](#moving-from-sdk-4) lists what changed in the API, and the few malformed documents that read differently.
 
 ## Converting JSON-LD to RDF
 
@@ -145,7 +145,7 @@ The [`FrameBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/FrameBuil
 
 ## Moving from SDK 4
 
-SDK 5 moves to Titanium JSON-LD 2. What is stored stays as it is; code that calls Titanium's types has to change.
+SDK 5 moves to Titanium JSON-LD 2. A well-formed document that is stored reads and writes as it did; code that calls Titanium's types has to change.
 
 | SDK 4 | SDK 5 |
 | --- | --- |
@@ -158,3 +158,15 @@ SDK 5 moves to Titanium JSON-LD 2. What is stored stays as it is; code that call
 | `ExpandedDocument`, `ExpandedDocumentFramer` | Gone. Titanium 2 has `com.apicatalog.jsonld.processor.Framer` |
 | `NumberFormatException` from a converter with native types | The literal stays a typed value object |
 | `JsonLdError` as the cause of the SDK's `JsonLdException` | Titanium's `com.apicatalog.jsonld.JsonLdException`, with the same error codes |
+
+Titanium 2.0.1 reads a few malformed documents in another way than 1.7. `JsonLdToRdfEquivalenceTest` holds each of them:
+
+| Document | SDK 4 | SDK 5 |
+| --- | --- | --- |
+| A single `@type` that stands for no type: it looks like a keyword (`"@type": "@foo"`), or its term is `null` in the context | Read, without the type | Refused; as the value of a property, left out |
+| A set without a value: `{"@set": null}`, `{"@set": {"@value": null}}` | Nothing | An empty node |
+| A name whose term is `null` in the context, as an `@id` or as a key in an `@id` map | Nothing | Refused |
+| `{"@list": null}` or `{"@graph": {}}` in a node whose `@id` looks like a keyword | Nothing | Refused |
+| Types of one node in more than one place, such as its `@type` and a `@nest` | In the order written | The same types, in any order |
+
+An array around the type or the value (`"@type": ["@foo"]`, `{"@set": [null]}`) reads as before. Some documents that made 1.7 throw a `NullPointerException` or an `IllegalStateException` are now read, or refused with a `JsonLdException`.

@@ -44,6 +44,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -180,7 +181,8 @@ final class StatementEmitter {
     }
 
     private static List<String> sorted(Collection<String> names) {
-        return names.stream().sorted().toList();
+        // A graph that holds a value without a node has it under no name, and it says nothing.
+        return names.stream().filter(Objects::nonNull).sorted().toList();
     }
 
     private static boolean isResource(String id) {
