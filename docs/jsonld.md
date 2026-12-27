@@ -194,6 +194,6 @@ Titanium 2.0.1 can also lose a value where it compacts or frames. Check what you
 - An index map with an item that also is a list: an `UnsupportedOperationException` or a `ClassCastException`, which `RdfToJsonLdConverter` turns into a `JsonLdException`. 1.7 left the other items out.
 - An `@json` value that is an array of one item loses its array, as it did in 1.7.
 
-Since 5.0.1 a number in an `@json` value keeps all its digits. SDK 4 and 5.0.0 kept one digit of a negative number and of a very small or very large one, so `-33.8688` was read as `-3e01`. The literal follows RFC 8785, except that a number is never rounded to 64 bits: `9007199254740993` stays what it is. A number that was read right before has the same text (`JsonTextTest`).
+Since 5.0.1 a number in an `@json` value keeps all its digits. SDK 4 and 5.0.0 kept one digit of a negative number and of a very large one, and one or none of a very small one, so `-33.8688` was read as `-3e01` and `1.5E-9` as `0`. The literal follows RFC 8785, except that a number is never rounded to 64 bits: `9007199254740993` stays what it is. A number that was read right before has the same text (`JsonTextTest`).
 
 The text can differ in two places while it means the same: the keys inside an `@json` value can come in another order, and a framed node with a `@graph` has its `@id` first, sometimes where SDK 4 wrote none.

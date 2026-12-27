@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
  * a digit, where the RFC rounds it to 64 bits.
  *
  * <p>titanium-jcs 1.1.1 writes the texts. It cannot write the numbers: it keeps one digit of a negative number and of a
- * very small or very large one, so {@code -3.75} becomes {@code -4e00}. A number that it does write right has the same
+ * very large one, and one or none of a very small one, so {@code -3.75} becomes {@code -4e00}. A number that it does write right has the same
  * text here, since documents people stored were read with it ({@code JsonTextTest}).
  */
 final class JsonText {
