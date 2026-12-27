@@ -19,7 +19,6 @@
  */
 package org.hypersona.sdk.rdf.jsonld;
 
-import com.apicatalog.jcs.Jcs;
 import com.apicatalog.jsonld.flattening.NodeMap;
 import com.apicatalog.jsonld.lang.JsonLdAdapter;
 import com.apicatalog.jsonld.lang.Keywords;
@@ -144,7 +143,7 @@ final class StatementEmitter {
         Object value = item.get(Keywords.VALUE);
         String datatype = item.get(Keywords.TYPE) instanceof String type ? type : null;
         if (Keywords.JSON.equals(datatype)) {
-            return VF.createLiteral(Jcs.canonize(JsonLdDocuments.toJson(value)), RDF.JSON);
+            return VF.createLiteral(JsonText.of(JsonLdDocuments.toJson(value)), RDF.JSON);
         }
         if (datatype != null && !isAbsolute(datatype)) {
             return null;
