@@ -14,136 +14,44 @@
  * limitations under the License.
  *
  * Modified by Thundr: copied from com.apicatalog.jsonld.flattening.NodeMapBuilder
- * of titanium-json-ld 1.7.0. Property values, @type values and @list items
- * collect in mutable lists with a hash set for the duplicate checks, keyed on
- * a canonical form that is equal exactly when the JSON values are equal. The
- * node map holds a placeholder per entry until the build ends, when each
- * finished array replaces it.
+ * of titanium-json-ld 1.7.0 and moved to the native types of 2.0. Property values
+ * and @type values collect in a DistinctValues. The node map holds a placeholder
+ * per entry until the build ends, when each finished list replaces it.
  */
 package org.hypersona.sdk.rdf.jsonld;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Set;
+import java.util.Objects;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.JsonLdErrorCode;
+import com.apicatalog.jsonld.JsonLdException;
+import com.apicatalog.jsonld.JsonLdException.ErrorCode;
 import com.apicatalog.jsonld.flattening.NodeMap;
-import com.apicatalog.jsonld.json.JsonProvider;
-import com.apicatalog.jsonld.json.JsonUtils;
-import com.apicatalog.jsonld.lang.BlankNode;
+import com.apicatalog.jsonld.lang.JsonLdAdapter;
 import com.apicatalog.jsonld.lang.Keywords;
-import com.apicatalog.jsonld.lang.NodeObject;
-import com.apicatalog.jsonld.lang.Utils;
-
-import jakarta.json.JsonArray;
-import jakarta.json.JsonArrayBuilder;
-import jakarta.json.JsonNumber;
-import jakarta.json.JsonObject;
-import jakarta.json.JsonString;
-import jakarta.json.JsonStructure;
-import jakarta.json.JsonValue;
-import jakarta.json.JsonValue.ValueType;
+import com.apicatalog.web.uri.BlankNode;
 
 final class LinearNodeMapBuilder {
 
-    private static final class PendingArray implements JsonValue {
-
-        private static final int SCAN_LIMIT = 16;
-
-        private final String graph;
-        private final String subject;
-        private final String property;
-        private final List<JsonValue> items = new ArrayList<>();
-        private Set<String> seen;
-
-        PendingArray(String graph, String subject, String property) {
-            this.graph = graph;
-            this.subject = subject;
-            this.property = property;
-        }
-
-        @Override
-        public ValueType getValueType() {
-            return ValueType.ARRAY;
-        }
-
-        void addIfAbsent(JsonValue value) {
-            if (seen == null) {
-                if (!items.contains(value)) {
-                    append(value);
-                }
-            } else if (seen.add(equalityKey(value))) {
-                items.add(value);
-            }
-        }
-
-        void append(JsonValue value) {
-            items.add(value);
-            if (seen != null) {
-                seen.add(equalityKey(value));
-            } else if (items.size() > SCAN_LIMIT) {
-                seen = new HashSet<>();
-                items.forEach(item -> seen.add(equalityKey(item)));
-            }
-        }
-
-        // Equal JsonValues map to equal keys: object keys sorted as Map.equals ignores their order,
-        // numbers as BigDecimal text as JsonNumber.equals compares BigDecimals. String keys keep
-        // colliding HashSet bins treeified.
-        private static String equalityKey(JsonValue value) {
-            final StringBuilder key = new StringBuilder();
-            appendEqualityKey(value, key);
-            return key.toString();
-        }
-
-        private static void appendEqualityKey(JsonValue value, StringBuilder key) {
-            switch (value.getValueType()) {
-                case OBJECT -> {
-                    final JsonObject object = value.asJsonObject();
-                    final String[] names = object.keySet().toArray(String[]::new);
-                    Arrays.sort(names);
-                    key.append('{');
-                    for (final String name : names) {
-                        appendLengthPrefixed(name, key);
-                        appendEqualityKey(object.get(name), key);
-                    }
-                    key.append('}');
-                }
-                case ARRAY -> {
-                    key.append('[');
-                    value.asJsonArray().forEach(item -> appendEqualityKey(item, key));
-                    key.append(']');
-                }
-                case STRING -> appendLengthPrefixed(((JsonString) value).getString(), key);
-                case NUMBER -> key.append('n').append(((JsonNumber) value).bigDecimalValue()).append(';');
-                case TRUE -> key.append('T');
-                case FALSE -> key.append('F');
-                case NULL -> key.append('N');
-            }
-        }
-
-        private static void appendLengthPrefixed(String string, StringBuilder key) {
-            key.append(string.length()).append('"').append(string);
-        }
+    /** The values of one entry, which stands in for them in the node map until the build ends. */
+    private record PendingArray(String graph, String subject, String property, DistinctValues values) {
     }
 
-    private final JsonStructure element;
+    private final Object element;
     private final NodeMap nodeMap;
     private final List<PendingArray> values;
 
     private String activeGraph;
     private String activeSubject;
     private String activeProperty;
-    private Map<String, JsonValue> referencedNode;
-    private List<JsonValue> list;
+    private Map<String, Object> referencedNode;
+    private List<Object> list;
 
-    private LinearNodeMapBuilder(final JsonStructure element, final NodeMap nodeMap, final List<PendingArray> values) {
+    private LinearNodeMapBuilder(final Object element, final NodeMap nodeMap, final List<PendingArray> values) {
         this.element = element;
         this.nodeMap = nodeMap;
         this.values = values;
@@ -155,19 +63,19 @@ final class LinearNodeMapBuilder {
         this.referencedNode = null;
     }
 
-    static NodeMap build(final JsonArray expanded) throws JsonLdError {
+    static NodeMap build(final Collection<?> expanded) throws JsonLdException {
         final NodeMap nodeMap = new NodeMap();
         final List<PendingArray> values = new ArrayList<>();
 
         new LinearNodeMapBuilder(expanded, nodeMap, values).build();
 
         for (final PendingArray entry : values) {
-            nodeMap.set(entry.graph, entry.subject, entry.property, toJsonArray(entry.items));
+            nodeMap.set(entry.graph, entry.subject, entry.property, entry.values.asList());
         }
         return nodeMap;
     }
 
-    private LinearNodeMapBuilder with(final JsonStructure element) {
+    private LinearNodeMapBuilder with(final Object element) {
         return new LinearNodeMapBuilder(element, nodeMap, values);
     }
 
@@ -186,46 +94,34 @@ final class LinearNodeMapBuilder {
         return this;
     }
 
-    private LinearNodeMapBuilder list(List<JsonValue> list) {
+    private LinearNodeMapBuilder list(List<Object> list) {
         this.list = list;
         return this;
     }
 
-    private LinearNodeMapBuilder referencedNode(Map<String, JsonValue> referencedNode) {
+    private LinearNodeMapBuilder referencedNode(Map<String, Object> referencedNode) {
         this.referencedNode = referencedNode;
         return this;
     }
 
-    private PendingArray values(String graph, String subject, String property) {
+    private DistinctValues values(String graph, String subject, String property) {
         if (nodeMap.get(graph, subject, property) instanceof PendingArray existing) {
-            return existing;
+            return existing.values;
         }
-        final PendingArray created = new PendingArray(graph, subject, property);
+        final PendingArray created = new PendingArray(graph, subject, property, new DistinctValues());
         nodeMap.set(graph, subject, property, created);
         values.add(created);
-        return created;
+        return created.values;
     }
 
-    private static JsonArray toJsonArray(List<JsonValue> items) {
-        final JsonArrayBuilder array = JsonProvider.instance().createArrayBuilder();
-        items.forEach(array::add);
-        return array.build();
-    }
-
-    private void build() throws JsonLdError {
-        if (JsonUtils.isArray(element)) {
-            for (JsonValue item : element.asJsonArray()) {
-                JsonStructure itemValue;
-
-                if (JsonUtils.isObject(item)) {
-                    itemValue = item.asJsonObject();
-                } else if (JsonUtils.isArray(item)) {
-                    itemValue = item.asJsonArray();
-                } else {
+    private void build() throws JsonLdException {
+        if (element instanceof Collection<?> items) {
+            for (Object item : items) {
+                if (!(item instanceof Map) && !(item instanceof Collection)) {
                     throw new IllegalStateException();
                 }
 
-                with(itemValue)
+                with(item)
                     .activeGraph(activeGraph)
                     .activeProperty(activeProperty)
                     .activeSubject(activeSubject)
@@ -236,35 +132,25 @@ final class LinearNodeMapBuilder {
             return;
         }
 
-        final Map<String, JsonValue> elementObject = new LinkedHashMap<>(element.asJsonObject());
+        final Map<String, Object> elementObject = new LinkedHashMap<>();
+        ((Map<?, ?>) element).forEach((key, value) -> elementObject.put((String) key, value));
 
         if (elementObject.containsKey(Keywords.TYPE)) {
-            final JsonArrayBuilder types = JsonProvider.instance().createArrayBuilder();
-
-            JsonUtils.toStream(elementObject.get(Keywords.TYPE))
-                    .map(item -> JsonUtils.isString(item) && BlankNode.hasPrefix(((JsonString)item).getString())
-                                    ? JsonProvider.instance().createValue(nodeMap.createIdentifier(((JsonString)item).getString()))
-                                    : item
-                            )
-                    .forEach(types::add);
-
-            elementObject.put(Keywords.TYPE, types.build());
+            elementObject.put(Keywords.TYPE, JsonLdAdapter.asCollection(elementObject.get(Keywords.TYPE)).stream()
+                    .map(this::relabelled)
+                    .toList());
         }
 
         if (elementObject.containsKey(Keywords.VALUE)) {
             if (list == null) {
-                if (nodeMap.contains(activeGraph, activeSubject, activeProperty)) {
-                    values(activeGraph, activeSubject, activeProperty).addIfAbsent(element);
-                } else {
-                    values(activeGraph, activeSubject, activeProperty).append(JsonUtils.toJsonObject(elementObject));
-                }
+                values(activeGraph, activeSubject, activeProperty).addIfAbsent(element);
             } else {
                 list.add(element);
             }
         } else if (elementObject.containsKey(Keywords.LIST)) {
-            final List<JsonValue> result = new ArrayList<>();
+            final List<Object> result = new ArrayList<>();
 
-            with((JsonStructure)elementObject.get(Keywords.LIST))
+            with(elementObject.get(Keywords.LIST))
                     .activeGraph(activeGraph)
                     .activeSubject(activeSubject)
                     .activeProperty(activeProperty)
@@ -272,41 +158,35 @@ final class LinearNodeMapBuilder {
                     .list(result)
                     .build();
 
-            final JsonObject listObject = JsonProvider.instance().createObjectBuilder().add(Keywords.LIST, toJsonArray(result)).build();
+            final Map<String, Object> listObject = Map.of(Keywords.LIST, result);
 
             if (list == null) {
                 values(activeGraph, activeSubject, activeProperty).append(listObject);
             } else {
                 list.add(listObject);
             }
-        } else if (NodeObject.isNodeObject(element)) {
+        } else if (JsonLdAdapter.isNode(element)) {
             String id = null;
 
             if (elementObject.containsKey(Keywords.ID)) {
-                final JsonValue idValue = elementObject.get(Keywords.ID);
-
-                if (JsonUtils.isNull(idValue) || JsonUtils.isNotString(idValue)) {
+                if (!(elementObject.get(Keywords.ID) instanceof String name)) {
                     return;
                 }
 
-                id = ((JsonString)idValue).getString();
-
-                if (BlankNode.hasPrefix(id)) {
-                    id = nodeMap.createIdentifier(id);
-                }
+                id = BlankNode.hasPrefix(name) ? nodeMap.createIdentifier(name) : name;
                 elementObject.remove(Keywords.ID);
             } else {
                 id = nodeMap.createIdentifier();
             }
 
-            if (id != null && !nodeMap.contains(activeGraph, id)) {
-                nodeMap.set(activeGraph, id, Keywords.ID, JsonProvider.instance().createValue(id));
+            if (nodeMap.find(activeGraph, id).isEmpty()) {
+                nodeMap.set(activeGraph, id, Keywords.ID, id);
             }
 
             if (referencedNode != null) {
-                values(activeGraph, id, activeProperty).addIfAbsent(JsonUtils.toJsonObject(referencedNode));
+                values(activeGraph, id, activeProperty).addIfAbsent(referencedNode);
             } else if (activeProperty != null) {
-                final JsonObject reference = JsonProvider.instance().createObjectBuilder().add(Keywords.ID, id).build();
+                final Map<String, Object> reference = Map.of(Keywords.ID, id);
 
                 if (list == null) {
                     values(activeGraph, activeSubject, activeProperty).addIfAbsent(reference);
@@ -316,16 +196,18 @@ final class LinearNodeMapBuilder {
             }
 
             if (elementObject.containsKey(Keywords.TYPE)) {
-                final PendingArray nodeType = values(activeGraph, id, Keywords.TYPE);
+                final DistinctValues nodeType = values(activeGraph, id, Keywords.TYPE);
 
-                JsonUtils.toStream(elementObject.get(Keywords.TYPE)).filter(JsonUtils::isNotNull).forEach(nodeType::addIfAbsent);
+                JsonLdAdapter.asCollection(elementObject.get(Keywords.TYPE)).stream()
+                        .filter(Objects::nonNull)
+                        .forEach(nodeType::addIfAbsent);
 
                 elementObject.remove(Keywords.TYPE);
             }
 
             if (elementObject.containsKey(Keywords.INDEX)) {
                 if (nodeMap.contains(activeGraph, id, Keywords.INDEX)) {
-                    throw new JsonLdError(JsonLdErrorCode.CONFLICTING_INDEXES);
+                    throw new JsonLdException(ErrorCode.CONFLICTING_INDEXES);
                 }
 
                 nodeMap.set(activeGraph, id, Keywords.INDEX, elementObject.get(Keywords.INDEX));
@@ -333,17 +215,14 @@ final class LinearNodeMapBuilder {
             }
 
             if (elementObject.containsKey(Keywords.REVERSE)) {
-                Map<String, JsonValue> referenced = new LinkedHashMap<>();
-                referenced.put(Keywords.ID, JsonProvider.instance().createValue(id));
+                final Map<String, Object> referenced = Map.of(Keywords.ID, id);
 
-                JsonValue reverseMap = elementObject.get(Keywords.REVERSE);
-
-                for (Entry<String, JsonValue> entry : reverseMap.asJsonObject().entrySet()) {
-                    for (JsonValue value : entry.getValue().asJsonArray()) {
-                        with((JsonStructure)value)
+                for (Entry<?, ?> entry : ((Map<?, ?>) elementObject.get(Keywords.REVERSE)).entrySet()) {
+                    for (Object value : (Collection<?>) entry.getValue()) {
+                        with(value)
                             .activeGraph(activeGraph)
                             .referencedNode(referenced)
-                            .activeProperty(entry.getKey())
+                            .activeProperty((String) entry.getKey())
                             .build();
                     }
                 }
@@ -352,7 +231,7 @@ final class LinearNodeMapBuilder {
             }
 
             if (elementObject.containsKey(Keywords.GRAPH)) {
-                with((JsonStructure)elementObject.get(Keywords.GRAPH))
+                with(elementObject.get(Keywords.GRAPH))
                     .activeGraph(id)
                     .build();
 
@@ -360,18 +239,18 @@ final class LinearNodeMapBuilder {
             }
 
             if (elementObject.containsKey(Keywords.INCLUDED)) {
-                with((JsonStructure)elementObject.get(Keywords.INCLUDED))
+                with(elementObject.get(Keywords.INCLUDED))
                     .activeGraph(activeGraph)
                     .build();
 
                 elementObject.remove(Keywords.INCLUDED);
             }
 
-            for (String property : Utils.index(elementObject.keySet(), true)) {
-                final JsonValue value = elementObject.get(property);
+            for (String property : elementObject.keySet().stream().sorted().toList()) {
+                final Object value = elementObject.get(property);
 
                 // ignore invalid expanded values - see expansion test #122
-                if (value == null || !ValueType.ARRAY.equals(value.getValueType()) && !ValueType.OBJECT.equals(value.getValueType())) {
+                if (!(value instanceof Map) && !(value instanceof Collection)) {
                     continue;
                 }
 
@@ -381,12 +260,16 @@ final class LinearNodeMapBuilder {
 
                 values(activeGraph, id, property);
 
-                with((JsonStructure)value)
+                with(value)
                         .activeGraph(activeGraph)
                         .activeSubject(id)
                         .activeProperty(property)
                         .build();
             }
         }
+    }
+
+    private Object relabelled(Object type) {
+        return type instanceof String name && BlankNode.hasPrefix(name) ? nodeMap.createIdentifier(name) : type;
     }
 }

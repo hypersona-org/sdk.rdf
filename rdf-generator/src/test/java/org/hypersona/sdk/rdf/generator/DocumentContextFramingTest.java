@@ -9,7 +9,6 @@ import org.hypersona.sdk.rdf.generator.ontology.HsdShape;
 import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -87,7 +86,7 @@ class DocumentContextFramingTest {
                 .build();
         var model = new JsonLdToRdfConverter(null).toRdf4jModel(json.toString());
         return new RdfToJsonLdConverter(null, true)
-                .convert(RdfUtils.fromModel(model), id,
+                .convert(model, id,
                         RdfToJsonLdConverter.JsonStructureContext.of((JsonStructure) contextDocument.get("@context"), iris))
                 .asJsonObject();
     }

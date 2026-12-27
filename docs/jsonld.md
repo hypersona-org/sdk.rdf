@@ -1,6 +1,8 @@
 # JSON-LD Support
 
-The SDK provides classes for converting between RDF and JSON-LD, built on top of [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld).
+The SDK provides classes for converting between RDF and JSON-LD, built on top of [Titanium JSON-LD](https://github.com/filip26/titanium-json-ld) 2.
+
+They read and write a document as SDK 4 did on Titanium 1.7: the same statements in the same order, and the same text. [Moving from SDK 4](#moving-from-sdk-4) lists what changed in the API, and the few documents that read differently.
 
 ## Converting JSON-LD to RDF
 
@@ -16,7 +18,7 @@ Model model = converter.toRdf4jModel(jsonLdString);
 Model model = converter.toRdf4jModel(jacksonTreeNode);
 
 // From a JSON string, with each statement shown to a callback before it is kept
-Model model = converter.toRdf4jModel(jsonLdString, quad -> budget.count(quad));
+Model model = converter.toRdf4jModel(jsonLdString, statement -> budget.count(statement));
 ```
 
 The callback gets each statement once the document is expanded. Equal values of one property are merged before that; a
@@ -55,9 +57,11 @@ var nativeConverter = converter.withNativeTypes(true);
 // -> "size": 47, "public": true, "ratio": 4.5
 ```
 
-Only those three datatypes are converted, as the JSON-LD algorithm specifies. `xsd:int`, `xsd:long` and friends
-stay value objects, so mint counts as `xsd:integer` literals (for an `@Rdf` setter:
-`@Predicate(value = "...", datatype = "http://www.w3.org/2001/XMLSchema#integer")`). Converting back with
+`xsd:int`, `xsd:long` and `xsd:float` become JSON numbers too. No other datatype does. Converting back gives `xsd:integer`
+and `xsd:double`, so mint counts as `xsd:integer` literals (for an `@Rdf` setter:
+`@Predicate(value = "...", datatype = "http://www.w3.org/2001/XMLSchema#integer")`). A literal that JSON or a Java `long`
+or `double` cannot hold stays a value object: an integer beyond 64 bits, a label that is no number, `INF`, `NaN`, and the
+booleans `1` and `0`. Converting back with
 `JsonLdToRdfConverter` turns JSON integers into `xsd:integer` and JSON doubles into `xsd:double`, so the round trip
 is lossless for those datatypes. Keep the term free of `@type` coercion in the context so the compacted value stays
 a bare number.
@@ -90,7 +94,11 @@ A reader that expands the result has to load those IRIs. Register them on the do
 
 ## Document Loaders
 
-Custom `DocumentLoader` implementations for controlling how JSON-LD contexts are resolved:
+Implementations of Titanium's `com.apicatalog.jsonld.loader.DocumentLoader` for controlling how JSON-LD contexts are resolved. In a loader of your own, [`JsonLdDocuments`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/JsonLdDocuments.java) reads a stream or a `jakarta.json` structure as the `Document` Titanium asks for:
+
+```java
+DocumentLoader loader = (url, options) -> JsonLdDocuments.read(contexts.open(url));
+```
 
 ### CachingDocumentLoader
 
@@ -110,7 +118,7 @@ var loader = ResourceDocumentLoader.fromClasspath("contexts", Map.of(
 ));
 ```
 
-Unmapped URIs fail with `LOADING_DOCUMENT_FAILED`; nothing is fetched over the network. In a Quarkus application
+Unmapped URIs fail with a `LoaderException`, and the conversion with `LOADING_DOCUMENT_FAILED`; nothing is fetched over the network. In a Quarkus application
 with `rdf-quarkus`, configure the same mapping with `rdf.json-ld-contexts` instead (see
 [Quarkus REST Integration](quarkus-rest.md#bundled-json-ld-contexts)).
 
@@ -131,15 +139,59 @@ var loader = new WhitelistDocumentLoader(innerLoader, List.of(
 
 ## Framing
 
-### ExpandedDocumentFramer
-
-The [`ExpandedDocumentFramer`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocumentFramer.java) is a performance optimization for framing large documents. It accepts pre-expanded JSON-LD (wrapped in an [`ExpandedDocument`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocument.java)) and skips the expansion step:
-
-```java
-var framer = new ExpandedDocumentFramer();
-JsonStructure result = framer.frame(expandedDocument);
-```
-
 ### FrameBuilder
 
 The [`FrameBuilder`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/FrameBuilder.java) lets you construct JSON-LD frames programmatically instead of loading them from static JSON files.
+
+## Moving from SDK 4
+
+SDK 5 moves to Titanium JSON-LD 2. A document that is stored reads and writes as it did, apart from the differences below; code that calls Titanium's types has to change.
+
+| SDK 4 | SDK 5 |
+| --- | --- |
+| `converter.convert(RdfDataset, id, context)`, `converter.expanded(RdfDataset)` | The same methods take an RDF4J `Model` |
+| `RdfUtils.fromModel(model)`, `RdfUtils.toModel(dataset)` | Gone. Pass the `Model` itself |
+| `toRdf4jModel(json, Consumer<RdfQuad>)` | `Consumer<Statement>`, the RDF4J statement |
+| A `DocumentLoader` that throws `JsonLdError` and answers a `JsonDocument` | It throws `LoaderException` and answers a `Document`; make one with `JsonLdDocuments` |
+| `JsonDocument.of(...)` for Titanium's own `JsonLd` methods | `JsonLdDocuments.of(...)` or `read(...)`, and `JsonLdDocuments.toJson(...)` for the answer |
+| `@context` after the properties in what `JsonLd.compact` and `JsonLd.frame` answer | Titanium 2 writes it first. `JsonLdDocuments.withContextLast(...)` keeps the text of a stored document as it was; `RdfToJsonLdConverter` does it already |
+| `ExpandedDocument`, `ExpandedDocumentFramer` | Gone. Titanium 2 has `com.apicatalog.jsonld.processor.Framer` |
+| `NumberFormatException` from a converter with native types | The literal stays a typed value object |
+| `JsonLdError` as the cause of the SDK's `JsonLdException` | Titanium's `com.apicatalog.jsonld.JsonLdException`, with the same error codes |
+
+One kind of well-formed document reads differently: one with an `@index`, `@id` or `@type` map together with a context that ends with its node, which is the `@context` of a type or one with `"@propagate": false`. When the node is in the map, or has the map, Titanium 2.0.1 also uses those terms in the nodes further inside:
+
+```json
+{
+  "@context": {
+    "rooms": { "@id": "https://e/rooms", "@container": "@index" },
+    "House": {
+      "@id": "https://e/House",
+      "@context": { "street": "https://e/street", "address": "https://e/address" }
+    }
+  },
+  "rooms": { "one": { "@type": "House", "address": { "street": "Main" } } }
+}
+```
+
+The address has no type of its own, so `street` has no meaning there and SDK 4 left it out. SDK 5 reads `https://e/street "Main"`. In the same places the type's `@type` coercion also reaches a value written as `{"@list": "x"}` or `{"@set": "x"}`. The contexts this SDK generates have no such map (`JsonLdToRdfEquivalenceTest.keepsTheTermsOfATypeOneLevelTooDeepInAMap`).
+
+Titanium 2.0.1 also reads a few malformed documents in another way than 1.7. `JsonLdToRdfEquivalenceTest` holds each of them:
+
+| Document | SDK 4 | SDK 5 |
+| --- | --- | --- |
+| A single `@type` that stands for no type: it looks like a keyword (`"@type": "@foo"`), or its term is `null` in the context | Read, without the type | Refused; as the value of a property, left out |
+| A set without a value: `{"@set": null}`, `{"@set": {"@value": null}}` | Nothing | An empty node |
+| A name whose term is `null` in the context, as an `@id` or as a key in an `@id` map | Nothing | Refused |
+| `{"@list": null}` or `{"@graph": {}}` in a node whose `@id` looks like a keyword | Nothing | Refused |
+| Types of one node in more than one place, such as its `@type` and a `@nest` | In the order written | The same types, in any order, so unnamed nodes can also get each other's labels |
+
+An array around the type or the value (`"@type": ["@foo"]`, `{"@set": [null]}`) reads as before. Some documents that made 1.7 throw a `NullPointerException` or an `IllegalStateException` are now read, or refused with a `JsonLdException`.
+
+Titanium 2.0.1 can also lose a value where it compacts or frames. Check what you write when the context is not your own:
+
+- A language map in a context that has another name for `@value`: each text becomes `null`. 1.7 ended in an error.
+- An index map with an item that also is a list: an `UnsupportedOperationException` or a `ClassCastException`, which `RdfToJsonLdConverter` turns into a `JsonLdException`. 1.7 left the other items out.
+- An `@json` value that is an array of one item loses its array, as it did in 1.7.
+
+The text can differ in two places while it means the same: the keys inside an `@json` value can come in another order, and a framed node with a `@graph` has its `@id` first, sometimes where SDK 4 wrote none.

@@ -135,7 +135,7 @@ class RdfProducersTest {
                 .hasMessageContaining("rdf.json-ld-contexts")
                 .hasMessageContaining("contexts/malformed.jsonld")
                 .hasMessageContaining(LWS_CONTEXT)
-                .hasCauseInstanceOf(com.apicatalog.jsonld.JsonLdError.class);
+                .hasCauseInstanceOf(org.hypersona.sdk.rdf.exceptions.JsonLdException.class);
     }
 
     @Nested

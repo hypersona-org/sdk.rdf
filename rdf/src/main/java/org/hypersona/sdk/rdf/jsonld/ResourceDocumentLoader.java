@@ -1,18 +1,14 @@
 package org.hypersona.sdk.rdf.jsonld;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.Document;
-import com.apicatalog.jsonld.document.JsonDocument;
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.loader.DocumentLoaderOptions;
+import com.apicatalog.jsonld.loader.LoaderException;
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 
-import java.io.Serial;
+import java.io.IOException;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 /**
@@ -40,7 +36,7 @@ public class ResourceDocumentLoader implements DocumentLoader {
 
 	/**
 	 * Creates a loader that resolves URIs from classpath resources under {@code basePath}.
-	 * Throws {@link com.apicatalog.jsonld.JsonLdError} on unmapped URIs instead of NPE.
+	 * Throws {@link LoaderException} on unmapped URIs instead of NPE.
 	 * Uses {@link Thread#getContextClassLoader()} to locate resources, so resources on the
 	 * calling application's classpath are found correctly.
 	 *
@@ -62,8 +58,7 @@ public class ResourceDocumentLoader implements DocumentLoader {
 	public static ResourceDocumentLoader fromClasspath(ClassLoader classLoader, String basePath, Map<URI, String> uriToResourceName) {
       	var uriMap = new HashMap<>(uriToResourceName);
 		DocumentLoader failFast = (url, opts) -> {
-			throw new JsonLdError(
-				com.apicatalog.jsonld.JsonLdErrorCode.LOADING_DOCUMENT_FAILED,
+			throw new LoaderException(LoaderException.ErrorCode.NOT_FOUND, url,
 				"No classpath resource mapped for URI: " + url);
 		};
 		return new ResourceDocumentLoader(basePath, uriMap, failFast, classLoader);
@@ -83,70 +78,20 @@ public class ResourceDocumentLoader implements DocumentLoader {
     }
 	
 	@Override
-	public Document loadDocument(URI url, DocumentLoaderOptions options) throws JsonLdError {
-		try {
-			return Optional.of(staticResources)
-					.map(r -> r.get(url))
-					.flatMap(this::loadResource)
-					.orElseGet(wrapSupplierErrors(() ->  fallbackLoader.loadDocument(url, options)));
-		}
-		catch(JsonLdWrappingException wrapper) {
-			// Unwrap JsonLD errors
-			throw (JsonLdError)wrapper.getCause();
-		}
+	public Document loadDocument(URI url, Options options) throws LoaderException {
+		var filename = staticResources.get(url);
+		var document = filename == null ? null : loadResource(url, filename);
+		return document == null ? fallbackLoader.loadDocument(url, options) : document;
 	}
 
-	private Optional<Document> loadResource(String filename) {
+	private Document loadResource(URI url, String filename) throws LoaderException {
 		var path = String.join("/", basePath, filename);
 		// ClassLoader.getResourceAsStream does not accept a leading slash
 		var resourceName = path.startsWith("/") ? path.substring(1) : path;
-		return Optional.ofNullable(classLoader.getResourceAsStream(resourceName))
-				.map(wrapFunctionErrors(JsonDocument::of));
-	}
-	
-	/**
-	 * Holds a JsonLdException, but is a runtime exception.  This to be able
-	 * to use Java optional, but still being able to keep the checked exceptions
-	 * that are being thrown.
-	 */
-	private class JsonLdWrappingException extends RuntimeException {
-		@Serial
-		private static final long serialVersionUID = 1L;
-		
-		public JsonLdWrappingException(JsonLdError cause) {
-			super(cause);
+		try (var resource = classLoader.getResourceAsStream(resourceName)) {
+			return resource == null ? null : JsonLdDocuments.read(resource);
+		} catch (IOException | JsonLdException e) {
+			throw new LoaderException(url, "Classpath resource '%s' is not readable".formatted(resourceName), e);
 		}
-	}
-
-	@FunctionalInterface
-	private interface ThrowingSupplier<O> {
-		O get() throws JsonLdError;
-	}
-	
-	private <O> Supplier<O> wrapSupplierErrors(ThrowingSupplier<O> t) {
-		return () -> {
-			try {
-				return t.get();
-			}
-			catch(JsonLdError ex) {
-				throw new JsonLdWrappingException(ex);
-			}
-		};
-	}
-
-	@FunctionalInterface
-	private interface ThrowingFunction<I, O> {
-		O apply(I arg) throws JsonLdError;
-	}
-	
-	private <I, O> Function<I, O> wrapFunctionErrors(ThrowingFunction<I, O> t) {
-		return in -> {
-			try {
-				return t.apply(in);
-			}
-			catch(JsonLdError ex) {
-				throw new JsonLdWrappingException(ex);
-			}
-		};
 	}
 }

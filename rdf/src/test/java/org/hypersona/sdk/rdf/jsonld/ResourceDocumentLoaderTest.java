@@ -14,19 +14,17 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.JsonLdErrorCode;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.loader.DocumentLoaderOptions;
+import com.apicatalog.jsonld.loader.LoaderException;
 
 import org.hypersona.sdk.rdf.DocumentLoaderHelper;
 
 class ResourceDocumentLoaderTest {
 
-	private static final DocumentLoaderOptions OPTIONS = new DocumentLoaderOptions();
+	private static final DocumentLoader.Options OPTIONS = DocumentLoader.defaultOptions();
 
 	@Test
-	void loadsDocumentFromResources() throws JsonLdError {
+	void loadsDocumentFromResources() throws LoaderException {
 		var documentLoader = DocumentLoaderHelper.createTestInstance();
 		var uri = URI.create("https://www.w3.org/ns/credentials/v2");
 
@@ -36,7 +34,7 @@ class ResourceDocumentLoaderTest {
 	}
 
 	@Test
-	void loadsFromFallbackIfResourceNotFound() throws JsonLdError {
+	void loadsFromFallbackIfResourceNotFound() throws LoaderException {
 		var fallback = mock(DocumentLoader.class);
 		var documentLoader = new ResourceDocumentLoader(
 				"/jsonld-context",
@@ -50,7 +48,7 @@ class ResourceDocumentLoaderTest {
 	}
 
 	@Test
-	void reThrowsErrorsFromFallback() throws JsonLdError {
+	void reThrowsErrorsFromFallback() throws LoaderException {
 		var fallback = mock(DocumentLoader.class);
 		var documentLoader = new ResourceDocumentLoader(
 				"/jsonld-context",
@@ -58,13 +56,13 @@ class ResourceDocumentLoaderTest {
 				fallback);
 		var uri = URI.create("https://example.org/test.jsonld");
 
-		doThrow(new JsonLdError(JsonLdErrorCode.INVALID_BASE_IRI, "Test error")).when(fallback).loadDocument(any(), any());
+		doThrow(new LoaderException(LoaderException.ErrorCode.REMOTE, URI.create("https://example.org/test.jsonld"), "Test error")).when(fallback).loadDocument(any(), any());
 
-		assertThrows(JsonLdError.class, () -> documentLoader.loadDocument(uri, null));
+		assertThrows(LoaderException.class, () -> documentLoader.loadDocument(uri, null));
 	}
 
 	@Test
-	void reThrowsInvalidFormatErrors() throws JsonLdError {
+	void reThrowsInvalidFormatErrors() throws LoaderException {
 		var fallback = mock(DocumentLoader.class);
 		var invalidUri = URI.create("http://test");
 		var documentLoader = new ResourceDocumentLoader(
@@ -72,13 +70,13 @@ class ResourceDocumentLoaderTest {
 				ResourceDocumentLoader.buildMapping("https://example.org/mapped.jsonld", "mapped.jsonld"),
 				fallback)
 				.addMapping(invalidUri, "invalid.jsonld");
-		doThrow(new JsonLdError(JsonLdErrorCode.INVALID_BASE_IRI, "Test error")).when(fallback).loadDocument(any(), any());
+		doThrow(new LoaderException(LoaderException.ErrorCode.REMOTE, URI.create("https://example.org/test.jsonld"), "Test error")).when(fallback).loadDocument(any(), any());
 
-		assertThrows(JsonLdError.class, () -> documentLoader.loadDocument(invalidUri, null));
+		assertThrows(LoaderException.class, () -> documentLoader.loadDocument(invalidUri, null));
 	}
 
 	@Test
-	void fromClasspath_loadsKnownUri() throws JsonLdError {
+	void fromClasspath_loadsKnownUri() throws LoaderException {
 		var loader = ResourceDocumentLoader.fromClasspath(
 				ResourceDocumentLoaderTest.class.getClassLoader(),
 				"/contexts",
@@ -89,19 +87,19 @@ class ResourceDocumentLoaderTest {
 	}
 
 	@Test
-	void fromClasspath_throwsJsonLdErrorForUnmappedUri() {
+	void fromClasspath_throwsLoaderExceptionForUnmappedUri() {
 		var loader = ResourceDocumentLoader.fromClasspath(
 				"/contexts",
 				Map.of(URI.create("https://example.com/ctx"), "test-context.jsonld"));
 
 		assertThatThrownBy(() ->
 				loader.loadDocument(URI.create("https://unknown.example.com/other"), OPTIONS))
-				.isInstanceOf(JsonLdError.class)
+				.isInstanceOf(LoaderException.class)
 				.hasMessageContaining("No classpath resource mapped for URI");
 	}
 
 	@Test
-	void fromClasspath_withExplicitClassLoader_loadsResource() throws JsonLdError {
+	void fromClasspath_withExplicitClassLoader_loadsResource() throws LoaderException {
 		var loader = ResourceDocumentLoader.fromClasspath(
 				ResourceDocumentLoaderTest.class.getClassLoader(),
 				"/contexts",
@@ -111,7 +109,7 @@ class ResourceDocumentLoaderTest {
 	}
 
 	@Test
-	void fromClasspath_withClassLoaderThatCannotSeeResource_throwsJsonLdError() {
+	void fromClasspath_withClassLoaderThatCannotSeeResource_throwsLoaderException() {
 		// A ClassLoader with no parent that cannot see any resources
 		var emptyLoader = new ClassLoader(null) {
 			@Override
@@ -124,6 +122,6 @@ class ResourceDocumentLoaderTest {
 
 		assertThatThrownBy(() ->
 				loader.loadDocument(URI.create("https://example.com/ctx"), OPTIONS))
-				.isInstanceOf(JsonLdError.class);
+				.isInstanceOf(LoaderException.class);
 	}
 }

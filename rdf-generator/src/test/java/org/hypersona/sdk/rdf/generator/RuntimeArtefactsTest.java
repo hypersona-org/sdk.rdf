@@ -20,7 +20,6 @@ import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.hypersona.sdk.rdf.generator.validation.ShapeValidator;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -270,7 +269,7 @@ class RuntimeArtefactsTest {
 
     private static JsonObject frame(Model model, String id, JsonObject contextDocument) {
         var context = RdfToJsonLdConverter.JsonStructureContext.of((jakarta.json.JsonStructure) contextDocument.get("@context"));
-        return new RdfToJsonLdConverter(null, true).convert(RdfUtils.fromModel(model), id, context).asJsonObject();
+        return new RdfToJsonLdConverter(null, true).convert(model, id, context).asJsonObject();
     }
 
     private static ParsedOntology parseFixture(String resource) throws IOException {

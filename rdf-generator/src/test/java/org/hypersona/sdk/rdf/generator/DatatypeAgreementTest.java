@@ -25,7 +25,6 @@ import org.hypersona.sdk.rdf.generator.ontology.ParsedOntology;
 import org.hypersona.sdk.rdf.generator.validation.ShapeValidator;
 import org.hypersona.sdk.rdf.jsonld.JsonLdToRdfConverter;
 import org.hypersona.sdk.rdf.jsonld.RdfToJsonLdConverter;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
 import org.hypersona.sdk.rdf.validation.ErrorKind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -348,7 +347,7 @@ class DatatypeAgreementTest {
 
         JsonObject frame(Model model) {
             var frameContext = RdfToJsonLdConverter.JsonStructureContext.of((JsonStructure) context.get("@context"));
-            return new RdfToJsonLdConverter(null, true).convert(RdfUtils.fromModel(model), FOCUS, frameContext).asJsonObject();
+            return new RdfToJsonLdConverter(null, true).convert(model, FOCUS, frameContext).asJsonObject();
         }
 
         private static ParsedOntology ontology(IRI datatype) {

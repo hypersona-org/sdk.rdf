@@ -20,10 +20,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.JsonLdErrorCode;
-import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.jsonld.loader.LoaderException;
 
 @ExtendWith(MockitoExtension.class)
 class CachingDocumentLoaderTest {
@@ -36,9 +35,9 @@ class CachingDocumentLoaderTest {
     class LoadDocument {
         
         @Test
-        void valueFromTarget() throws JsonLdError {
+        void valueFromTarget() throws LoaderException {
             var uri = URI.create("uri");
-            var doc = mock(Document.class);
+            var doc = new Document(null, java.util.Map.of(), null, null, null);
             when(target.loadDocument(eq(uri), any())).thenReturn(doc);
 
             var result = loader.loadDocument(uri, null);
@@ -47,9 +46,9 @@ class CachingDocumentLoaderTest {
         }
         
         @Test
-        void cachesResult() throws JsonLdError {
+        void cachesResult() throws LoaderException {
             var uri = URI.create("uri");
-            var doc = mock(Document.class);
+            var doc = new Document(null, java.util.Map.of(), null, null, null);
             when(target.loadDocument(eq(uri), any())).thenReturn(doc);
 
             loader.loadDocument(uri, null);
@@ -60,52 +59,52 @@ class CachingDocumentLoaderTest {
         }
         
         @Test
-        void rethrowsJsonLdError() throws JsonLdError {
+        void rethrowsLoaderException() throws LoaderException {
             var uri = URI.create("uri");
-            var error = new JsonLdError(JsonLdErrorCode.COLLIDING_KEYWORDS);
+            var error = new LoaderException(LoaderException.ErrorCode.NOT_FOUND, uri, "not there");
             when(target.loadDocument(any(), any())).thenThrow(error);
             
-            var result = assertThrows(JsonLdError.class, 
+            var result = assertThrows(LoaderException.class, 
                                       () -> loader.loadDocument(uri, null));
             assertThat(result, is(equalTo(error)));
         }
 
         @Test
-        void shouldFailWithLoadingDocumentFailedWhenTargetThrowsCheckedException() throws JsonLdError {
+        void shouldFailWithLoadingDocumentFailedWhenTargetThrowsCheckedException() throws LoaderException {
             // given
             var uri = URI.create("uri");
             var cause = new java.io.IOException("disk on fire");
             when(target.loadDocument(any(), any())).thenAnswer(invocation -> { throw cause; });
 
             // when / then
-            var result = assertThrows(JsonLdError.class, () -> loader.loadDocument(uri, null));
-            assertThat(result.getCode(), is(JsonLdErrorCode.LOADING_DOCUMENT_FAILED));
+            var result = assertThrows(LoaderException.class, () -> loader.loadDocument(uri, null));
+            assertThat(result.code(), is(LoaderException.ErrorCode.UNSPECIFIED));
             assertThat(result.getCause(), is(cause));
             assertThat(result.getMessage().contains("uri"), is(true));
         }
 
         @Test
-        void shouldFailWithLoadingDocumentFailedWhenTargetThrowsRuntimeException() throws JsonLdError {
+        void shouldFailWithLoadingDocumentFailedWhenTargetThrowsRuntimeException() throws LoaderException {
             // given
             var uri = URI.create("uri");
             var cause = new IllegalStateException("boom");
             when(target.loadDocument(any(), any())).thenThrow(cause);
 
             // when / then
-            var result = assertThrows(JsonLdError.class, () -> loader.loadDocument(uri, null));
-            assertThat(result.getCode(), is(JsonLdErrorCode.LOADING_DOCUMENT_FAILED));
+            var result = assertThrows(LoaderException.class, () -> loader.loadDocument(uri, null));
+            assertThat(result.code(), is(LoaderException.ErrorCode.UNSPECIFIED));
             assertThat(result.getCause(), is(cause));
         }
 
         @Test
-        void shouldFailWithLoadingDocumentFailedWhenTargetReturnsNull() throws JsonLdError {
+        void shouldFailWithLoadingDocumentFailedWhenTargetReturnsNull() throws LoaderException {
             // given
             var uri = URI.create("uri");
             when(target.loadDocument(any(), any())).thenReturn(null);
 
             // when / then
-            var result = assertThrows(JsonLdError.class, () -> loader.loadDocument(uri, null));
-            assertThat(result.getCode(), is(JsonLdErrorCode.LOADING_DOCUMENT_FAILED));
+            var result = assertThrows(LoaderException.class, () -> loader.loadDocument(uri, null));
+            assertThat(result.code(), is(LoaderException.ErrorCode.UNSPECIFIED));
         }
         
     }

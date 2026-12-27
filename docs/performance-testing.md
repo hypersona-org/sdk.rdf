@@ -21,19 +21,9 @@ Measures JSON-LD framing performance using a ~295 KB expanded JSON-LD document (
 | Test | Iterations | What it measures |
 |------|-----------|-----------------|
 | `timeFramingOfLargeObject` | 50 | Direct `JsonLd.frame()` via Titanium |
-| `timeFramingOfLargeObjectUsingRdfToJsonLdConverter` | 50 | Full round-trip: RDF dataset → RDF4J Model → `RdfToJsonLdConverter.convert()` |
+| `timeFramingOfLargeObjectUsingRdfToJsonLdConverter` | 50 | `RdfToJsonLdConverter.convert()` from an RDF4J `Model` |
 
 After all iterations, the total and average elapsed times are logged.
-
-### Titanium.ExpandedFraming
-
-Measures framing performance when starting from pre-expanded JSON-LD, using [`ExpandedDocumentFramer`](../rdf/src/main/java/org/hypersona/sdk/rdf/jsonld/ExpandedDocumentFramer.java):
-
-| Test | Iterations | What it measures |
-|------|-----------|-----------------|
-| `timeFramingOfExpandedObject` | 50 | `ExpandedDocumentFramer.frame()` on pre-expanded input |
-
-This tests the optimization path that skips the expansion step, which can save ~50% of framing time for large documents.
 
 ### Titanium (root level)
 
@@ -51,14 +41,16 @@ PROFILING_ENABLED=true TEST_MAX_HEAP=4g ./gradlew :rdf:test --rerun \
 ```
 
 - `JSONLD_SCALING_SHAPES=PLAIN,LIST` runs only those shapes.
-- `JSONLD_SCALING_IMPL=titanium` times `JsonLd.toRdf` from Titanium instead of `JsonLdToRdfConverter`.
+- `JSONLD_SCALING_IMPL=titanium` times Titanium 1.7.0 instead of `JsonLdToRdfConverter`.
 - `TEST_MAX_HEAP` sets the test JVM heap. It defaults to 2 GiB (`rdf/build.gradle.kts`); 10 MiB documents need more.
 
 The shapes are one array of values, nested arrays, an `@list`, distinct nodes, objects that share an `@id`, one node referenced from many keys, one node with many `@type` values, values and node ids whose `String.hashCode` collide, and a type-scoped context applied to many nodes.
 
-## W3C toRdf equivalence
+## Equivalence with Titanium 1.7.0
 
-[`W3cToRdfEquivalenceTest`](../rdf/src/test/java/org/hypersona/sdk/rdf/jsonld/W3cToRdfEquivalenceTest.java) runs every `.jsonld` input of the W3C toRdf, expand, flatten and compact manifests through the SDK conversion and through Titanium's `ToRdfProcessor`, and expects the same quads in the same order or the same error code. Point `JSONLD_API_TESTS` at the `tests` folder of a [w3c/json-ld-api](https://github.com/w3c/json-ld-api) checkout:
+Documents people stored were read and written with Titanium 1.7.0. `JsonLdToRdfEquivalenceTest` and `RdfToJsonLdEquivalenceTest` run on every build and hold the converters against that version on random documents: the same statements in the same order, and the same text. The `titanium17` source set of `rdf` holds the old version, which the tests load in a class loader of its own.
+
+[`W3cToRdfEquivalenceTest`](../rdf/src/test/java/org/hypersona/sdk/rdf/jsonld/W3cToRdfEquivalenceTest.java) runs every `.jsonld` input of the W3C toRdf, expand, flatten and compact manifests through the SDK conversion and through Titanium 1.7.0, and expects the same statements in the same order or the same error code. Point `JSONLD_API_TESTS` at the `tests` folder of a [w3c/json-ld-api](https://github.com/w3c/json-ld-api) checkout:
 
 ```bash
 JSONLD_API_TESTS=/path/to/json-ld-api/tests ./gradlew :rdf:test \

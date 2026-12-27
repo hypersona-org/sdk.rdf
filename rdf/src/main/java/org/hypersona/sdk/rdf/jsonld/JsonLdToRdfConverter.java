@@ -1,30 +1,21 @@
 package org.hypersona.sdk.rdf.jsonld;
 
-import com.apicatalog.rdf.model.RdfDataset;
-import com.apicatalog.rdf.model.RdfQuad;
-import com.apicatalog.rdf.model.RdfResource;
-import com.apicatalog.rdf.model.RdfTerm;
-import com.apicatalog.rdf.primitive.Quad;
-import com.apicatalog.rdf.primitive.flow.QuadAcceptor;
-import com.apicatalog.rdf.primitive.set.OrderedQuadDataset;
-import org.hypersona.sdk.rdf.exceptions.JsonLdException;
-import org.hypersona.sdk.rdf.utils.RdfUtils;
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.JsonLdOptions;
-import com.apicatalog.jsonld.deseralization.JsonLdToRdf;
-import com.apicatalog.jsonld.document.Document;
-import com.apicatalog.jsonld.document.JsonDocument;
-import com.apicatalog.jsonld.http.media.MediaType;
+import com.apicatalog.jsonld.Document;
+import com.apicatalog.jsonld.Options;
+import com.apicatalog.jsonld.Options.ProcessingPolicy;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.processor.ExpansionProcessor;
-import com.apicatalog.rdf.api.RdfQuadConsumer;
+import com.apicatalog.jsonld.processor.Expander;
+import com.apicatalog.jsonld.runtime.Execution;
+import org.eclipse.rdf4j.model.Model;
+import org.eclipse.rdf4j.model.Statement;
+import org.eclipse.rdf4j.model.impl.LinkedHashModel;
+import org.hypersona.sdk.rdf.exceptions.JsonLdException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.TreeNode;
-import org.eclipse.rdf4j.model.Model;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.StringReader;
 import java.util.function.Consumer;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Converts an object (presumably parsed Json-LD) to an Rdf dataset.
@@ -51,7 +42,7 @@ public class JsonLdToRdfConverter {
 	public Model toRdf4jModel(String json) {
 		// We can't use Rdf4j Rio to parse directly from JsonLD because it only
 		// supports v1.0, so we use Titanium instead and then convert to Rdf4j.
-		return toRdf4jModel(json, quad -> { });
+		return toRdf4jModel(json, statement -> { });
 	}
 
 	/**
@@ -62,8 +53,8 @@ public class JsonLdToRdfConverter {
 	 * @param statements called for each statement, in the order they are made, after the document is expanded. Equal
 	 *                   values of one property are merged before that; a statement written in two ways can come twice
 	 */
-	public Model toRdf4jModel(String json, Consumer<RdfQuad> statements) {
-		return RdfUtils.toModel(toRdf(asDocument(json), statements));
+	public Model toRdf4jModel(String json, Consumer<Statement> statements) {
+		return toModel(JsonLdDocuments.read(new StringReader(json)), statements);
 	}
 	
 	/**
@@ -84,43 +75,33 @@ public class JsonLdToRdfConverter {
 		}
 	}
 
-	RdfDataset toRdf(Document doc) {
-		return toRdf(doc, quad -> { });
-	}
-
-	private RdfDataset toRdf(Document doc, Consumer<RdfQuad> statements) {
+	private Model toModel(Document document, Consumer<Statement> statements) {
+		var model = new LinkedHashModel();
 		try {
-			var rdfDataset = new OrderedQuadDataset();
-			var acceptor = new QuadAcceptor(rdfDataset) {
-				@Override
-				public QuadAcceptor quad(RdfResource subject, RdfResource predicate, RdfTerm object, RdfResource graph) {
-					var quad = Quad.of(subject, predicate, object, graph);
-					statements.accept(quad);
-					return super.quad(quad);
-				}
-			};
-			toRdf(acceptor, doc, new JsonLdOptions(documentLoader));
-			return rdfDataset;
-		} catch(JsonLdError ex) {
-		    throw new JsonLdException("Unable to convert Json-LD to RDF", ex);
+			toStatements(document, options(documentLoader), statement -> {
+				statements.accept(statement);
+				model.add(statement);
+			});
+		} catch (com.apicatalog.jsonld.JsonLdException ex) {
+			throw new JsonLdException("Unable to convert Json-LD to RDF", ex);
+		} catch (NullPointerException | ClassCastException ex) {
+			// Titanium 2.0.1 has no other answer to some malformed documents, such as a "@type" that holds a number.
+			throw new JsonLdException("Unable to convert malformed Json-LD to RDF", ex);
 		}
+		return model.unmodifiable();
 	}
 
-	static void toRdf(RdfQuadConsumer consumer, Document document, JsonLdOptions options) throws JsonLdError {
-		JsonLdToRdf
-				.with(LinearNodeMapBuilder.build(ExpansionProcessor.expand(document, new JsonLdOptions(options), false)))
-				.produceGeneralizedRdf(options.isProduceGeneralizedRdf())
-				.rdfDirection(options.getRdfDirection())
-				.uriValidation(options.getUriValidation())
-				.provide(consumer);
+	/**
+	 * What Titanium 2 leaves out it reports in the log by default, with the name or the value it left out. A document can
+	 * hold personal data, so nothing is reported.
+	 */
+	static Options options(DocumentLoader loader) {
+		return Options.with(loader).processingPolicy(ProcessingPolicy.Ignore);
 	}
-	
-	private Document asDocument(String json) {
-		try (var r = new StringReader(json)) {
-			return JsonDocument.of(MediaType.JSON_LD, r);
-		}
-		catch(JsonLdError ex) {
-			throw new JsonLdException("Unable to parse Json-LD", ex);
-		}
+
+	static void toStatements(Document document, Options options, Consumer<Statement> statements)
+			throws com.apicatalog.jsonld.JsonLdException {
+		var expanded = Expander.expand(document, options, Execution.create(options));
+		new StatementEmitter(LinearNodeMapBuilder.build(expanded), statements).emit();
 	}
 }

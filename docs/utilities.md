@@ -6,8 +6,6 @@
 
 | Method | Description |
 |--------|-------------|
-| `toModel(RdfDataset)` | Converts a Titanium JSON-LD `RdfDataset` to an RDF4J `Model` |
-| `fromModel(Model)` | Converts an RDF4J `Model` to a Titanium JSON-LD `RdfDataset` |
 | `clone(Model)` | Deep-copies a model |
 | `addStatement(Model, subject, predicate, object)` | Adds statements with support for `String`, `OffsetDateTime`, and URI objects |
 
