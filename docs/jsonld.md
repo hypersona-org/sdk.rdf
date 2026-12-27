@@ -170,3 +170,9 @@ Titanium 2.0.1 reads a few malformed documents in another way than 1.7. `JsonLdT
 | Types of one node in more than one place, such as its `@type` and a `@nest` | In the order written | The same types, in any order |
 
 An array around the type or the value (`"@type": ["@foo"]`, `{"@set": [null]}`) reads as before. Some documents that made 1.7 throw a `NullPointerException` or an `IllegalStateException` are now read, or refused with a `JsonLdException`.
+
+Titanium 2.0.1 can also lose a value where it compacts or frames. Check what you write when the context is not your own:
+
+- A language map in a context that has another name for `@value`: each text becomes `null`. 1.7 ended in an error.
+- An index map with an item that also is a list: an `UnsupportedOperationException` or a `ClassCastException`. 1.7 left the other items out.
+- An `@json` value that is an array of one item loses its array, as it did in 1.7.

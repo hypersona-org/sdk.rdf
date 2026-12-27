@@ -1,6 +1,7 @@
 package org.hypersona.sdk.rdf.jsonld;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import com.apicatalog.jsonld.JsonLd;
@@ -87,6 +88,24 @@ class RdfToJsonLdEquivalenceTest {
 
         assertThat(JsonLdDocuments.toJson(JsonLdDocuments.withContextLast(compact)))
                 .hasToString(Titanium17Reference.compact(expanded, context, "https://e/s1"));
+    }
+
+    /**
+     * Titanium 1.7 ended in an error here. Titanium 2.0.1 loses the text, as docs/jsonld.md tells. When this fails after
+     * an update of Titanium, take it off both.
+     */
+    @Test
+    void losesATextOfALanguageMapWhereTheContextRenamesValue() throws Exception {
+        var expanded = json("[{\"https://e/p\": [{\"@value\": \"text\", \"@language\": \"en\"}]}]");
+        var context = json("""
+                {"@context": {"value": "@value", "p": {"@id": "https://e/p", "@container": "@language"}}}""");
+
+        var compact = JsonLd.compact(JsonLdDocuments.of(expanded), JsonLdDocuments.of(context),
+                JsonLdToRdfConverter.options(null));
+
+        assertThat(JsonLdDocuments.toJson(compact.get("p"))).hasToString("{\"en\":null}");
+        assertThatThrownBy(() -> Titanium17Reference.compact(expanded.toString(), context.toString(), "https://e/"))
+                .isInstanceOf(RuntimeException.class);
     }
 
     static Stream<Arguments> frames() {
