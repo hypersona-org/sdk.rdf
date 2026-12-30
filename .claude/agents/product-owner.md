@@ -30,7 +30,7 @@ Product scope, owner decisions and the roadmap live in hypersona-app under `docs
 - Identify when a feature implies a **breaking change** to published API (this is a library — breaking changes ripple into every consumer) and whether that's justified or avoidable via an additive path.
 
 ### Acceptance criteria extraction
-Given an issue (from GitHub or Linear), extract clear, testable acceptance criteria expressed in library terms:
+Given a task from the board, extract clear, testable acceptance criteria expressed in library terms:
 - Which **public API** call (proxy getter/setter, builder method, `RdfProxy.as/asMutable/create`, generator invocation) produces which **observable result** (RDF triples, JSON-LD document, generated Java source, generated JSON Schema)
 - Each criterion should map to at least one test case
 - Include happy path, error cases (missing predicate, ambiguous union `@Type`, unknown enum IRI, malformed ontology), and round-trip properties (read→write→read, RDF→JSON-LD→RDF)
