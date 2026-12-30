@@ -25,7 +25,7 @@ The full rules are the [working agreement](https://github.com/thundr-be/hyperson
 - Never weaken, skip or delete a test to get green. Say what ran and what did not; do not report tests as passing when they did not run.
 - The SDK is MPL-2.0 (`LICENSE`), copyright Thundr CommV, and every published POM says so. A file copied from another project keeps its own license header and ships that license (see `LinearNodeMapBuilder` and `META-INF/LICENSE-titanium-json-ld.txt`). Only add code under a license compatible with MPL-2.0 (Apache-2.0, MIT, BSD, EPL-2.0, MPL-2.0).
 - Synthetic data only. Never read or print secrets or tokens.
-- Linear for issues (team Thundr, `THU-` numbers), never GitHub issues.
+- Work items are on Hypersona's own private board (`HYP-` numbers; work from before 31 December 2026 also carries a `THU-` number), never in GitHub issues.
 
 ## Project Overview
 

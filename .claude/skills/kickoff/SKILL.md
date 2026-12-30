@@ -1,14 +1,14 @@
-Kick off implementation of a Linear issue — gathers context, validates scope, and produces a dependency-aware implementation plan ready for `/implement`.
+Kick off implementation of a task from the board — gathers context, validates scope, and produces a dependency-aware implementation plan ready for `/implement`.
 
 ## Input
 
-The argument is a Linear issue ID (e.g., `THU-123`). Hypersona tracks work in Linear only, never in GitHub issues.
+The argument is a task number (e.g., `HYP-130`), or the `THU-` number of work from before 31 December 2026. Hypersona tracks work on its own private board, never in GitHub issues.
 
-## Step 1: Fetch the issue
+## Step 1: Fetch the task
 
-Use the Linear MCP `get_issue` tool, and `list_comments` for its discussion.
+Use the Hypersona connector: `find` the task by its `number`, or by its `externalId` for a `THU-` number, and `read` it. Pass the board's persona with every call. A task that came from Linear may hold only a link to its old issue; read the full text and the comments there, and change nothing in it.
 
-Read the full issue description. If the issue is too thin to plan against — no acceptance criteria, no clear user story, or ambiguous scope — flag this to the user before continuing. Ask them to flesh out the issue or provide the missing context inline.
+Read the full description. If the task is too thin to plan against — no acceptance criteria, no clear user story, or ambiguous scope — flag this to the user before continuing. Ask them to flesh out the issue or provide the missing context inline.
 
 ## Step 2: Gather context
 
@@ -123,7 +123,7 @@ Write the complete plan to `docs/plans/<issue-id>.md` (e.g. `docs/plans/HYP-130.
 ```
 ## Kickoff: [issue title]
 
-**Source**: [GitHub #N / Linear HYP-NNN]
+**Source**: [HYP-NNN]
 **Scope**: [In scope / Needs clarification / Out of scope]
 
 ### Acceptance Criteria
